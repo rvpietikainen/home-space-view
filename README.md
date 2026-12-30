@@ -78,6 +78,7 @@ show:
 ✧ shows the sky from home as you would see it from the ground: drag to look around, zoom like binoculars, tap a star or planet for its altitude and direction.
 Computed: the stars of the Yale Bright Star Catalogue, the Sun, the Moon with its phase and parallax, the planets, satellites (bright when sunlit, faint in the Earth's shadow) and the sky's colour from the Sun's altitude.
 Illustrations: the Milky Way glow (from Tycho-2 star counts) and an aurora glow on the poleward horizon, from the NOAA OVATION probability near the place.
+The strip at the bottom steps the time by an hour, back to now, or to the next visible ISS pass. Tapping an object shows its distance and today's rise and set; an active meteor shower shows its radiant.
 Not modelled: refraction, haze, light pollution and clouds. The search finds bright stars by name (Betelgeuse, Vega) and turns the sky view to them.
 
 ### Styles
@@ -123,13 +124,15 @@ Without a helper, an automation can fire the event `home_space_view` with the co
 | `find` | Search and go to the best match: planets, moons, small bodies, probes, stars, galaxies, cities, countries, Moon and Mars features and landing sites, the ISS |
 | `az`, `alt`, `fov` | With `view: sky`: where to look (azimuth from north, altitude, field of view in degrees). With `lat`/`lon` the sky is seen from that place |
 | `follow` | With `view: sky`: keep the view on a planet, the Moon or a satellite, e.g. `{"view": "sky", "follow": "ISS"}` during a pass |
+| `time` | With `view: sky`: the sky at another time: `"22:00"` (today, or tomorrow if that is past), `"+3h"`, `"-1d"`, an ISO time, or `"now"` |
+| `pass` | With `view: sky`: jump to the next visible pass of a satellite in the next 72 h and follow it, e.g. `{"view": "sky", "pass": "ISS"}` |
 | `preset` | Change the style (not saved in the browser) |
 | `layers` | e.g. `{"aurora": true, "labels": false}` |
 | `home` | Back to the start view |
 | `hold` | Seconds before the card may return to its start view (`idle_return`) |
 | `card` | Only the card with this `control_id` |
 
-The value can also be short text: `sky 180 30` (south, 30° up), `sky Jupiter`, `sky follow ISS`, `mars`, `moon 0.67 23.47 3` (Apollo 11), `earth 60.17 24.94 6`, `find Betelgeuse`, `preset realistic`, `layer aurora on`, `home`. Writing the same text twice does nothing, because the entity does not change: add something that changes, e.g. `"t": "{{ now() }}"` in JSON.
+The value can also be short text: `sky 180 30` (south, 30° up), `sky Jupiter`, `sky follow ISS`, `sky pass ISS`, `sky time 22:00`, `mars`, `moon 0.67 23.47 3` (Apollo 11), `earth 60.17 24.94 6`, `find Betelgeuse`, `preset realistic`, `layer aurora on`, `home`. Writing the same text twice does nothing, because the entity does not change: add something that changes, e.g. `"t": "{{ now() }}"` in JSON.
 A command older than 30 s is not replayed when a dashboard is opened.
 
 ## What is measured and what is computed

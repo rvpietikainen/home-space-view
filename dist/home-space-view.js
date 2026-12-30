@@ -1253,7 +1253,11 @@ function parseCommand(s) {
   if (k === "layer" && w[1]) return { layers: { [w[1]]: !/^(off|false|0|no)$/i.test(w[2] || "on") } };
   if (k === "sky") {
     const c = { view: "sky" }, a = rest.split(/\s+/);
-    if (a[0] && !Number.isFinite(+a[0])) { c[fold(a[0]) === "follow" ? "follow" : "find"] = fold(a[0]) === "follow" ? a.slice(1).join(" ") : rest; return c; }
+    const w0 = fold(a[0] || ""), more = a.slice(1).join(" ");
+    if (w0 === "follow" || w0 === "seuraa") { c.follow = more; return c; }
+    if (w0 === "pass" || w0 === "ylilento") { c.pass = more || "ISS"; return c; }
+    if (w0 === "time" || w0 === "aika") { c.time = more; return c; }
+    if (a[0] && !Number.isFinite(+a[0])) { c.find = rest; return c; }
     if (Number.isFinite(nums[0])) c.az = nums[0]; if (Number.isFinite(nums[1])) c.alt = nums[1]; if (Number.isFinite(nums[2])) c.zoom = nums[2];
     return c;
   }
@@ -1295,7 +1299,8 @@ const ControlMixin = {
     if (view === "sky") {
       this.skyAt = c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon) ? [clamp(+c.lat, -90, 90), wrap180(+c.lon)] : null; // the sky from another place
       this.navigate("sky", () => {
-        if (c.find || c.follow) this.skyFind(c.find || c.follow, !!c.follow);
+        if (c.time != null) { const o = this.parseSkyTime(c.time); if (o != null) this.skyOff = o; } else if (!c.pass) this.skyOff = 0;
+        if (c.pass) this.skyPass(c.pass === true ? "ISS" : c.pass); else if (c.find || c.follow) this.skyFind(c.find || c.follow, !!c.follow);
         if (c.az != null) this.target.lon = wrap180(+c.az); if (c.alt != null) this.target.lat = clamp(+c.alt, -10, 89);
         if (c.zoom != null) this.target.zoom = clamp(+c.zoom, 0.67, 60); else if (c.fov != null) this.target.zoom = clamp(80 / +c.fov, 0.67, 60);
       });
@@ -1424,11 +1429,11 @@ const ControlMixin = {
 const SKY_N = { en: "Sky", fi: "Taivas", sv: "Himlen", nb: "Himmelen", da: "Himlen", de: "Himmel", fr: "Ciel", es: "Cielo", it: "Cielo", nl: "Hemel", pt: "Céu", pl: "Niebo", zh: "星空", ja: "星空" };
 // [below the horizon, illustration, aurora probability]
 const SKY_T = {
-  en: ["below the horizon", "illustration", "Aurora"], fi: ["horisontin alla", "havainnollistus", "Revontulet"], sv: ["under horisonten", "illustration", "Norrsken"],
-  nb: ["under horisonten", "illustrasjon", "Nordlys"], da: ["under horisonten", "illustration", "Nordlys"], de: ["unter dem Horizont", "Illustration", "Polarlicht"],
-  fr: ["sous l'horizon", "illustration", "Aurore"], es: ["bajo el horizonte", "ilustración", "Aurora"], it: ["sotto l'orizzonte", "illustrazione", "Aurora"],
-  nl: ["onder de horizon", "illustratie", "Poollicht"], pt: ["abaixo do horizonte", "ilustração", "Aurora"], pl: ["pod horyzontem", "ilustracja", "Zorza"],
-  zh: ["地平线以下", "示意", "极光"], ja: ["地平線の下", "イメージ", "オーロラ"],
+  en: ["below the horizon", "illustration", "Aurora", "circumpolar", "does not rise today", "no visible pass in 72 h"], fi: ["horisontin alla", "havainnollistus", "Revontulet", "ei laske tänään", "ei nouse tänään", "ei näkyvää ylilentoa 72 h:n sisällä"], sv: ["under horisonten", "illustration", "Norrsken", "går inte ner i dag", "går inte upp i dag", "ingen synlig passage inom 72 h"],
+  nb: ["under horisonten", "illustrasjon", "Nordlys", "går ikke ned i dag", "står ikke opp i dag", "ingen synlig passering innen 72 t"], da: ["under horisonten", "illustration", "Nordlys", "går ikke ned i dag", "står ikke op i dag", "ingen synlig passage inden for 72 t"], de: ["unter dem Horizont", "Illustration", "Polarlicht", "geht heute nicht unter", "geht heute nicht auf", "kein sichtbarer Überflug in 72 h"],
+  fr: ["sous l'horizon", "illustration", "Aurore", "ne se couche pas aujourd'hui", "ne se lève pas aujourd'hui", "aucun passage visible sous 72 h"], es: ["bajo el horizonte", "ilustración", "Aurora", "no se pone hoy", "no sale hoy", "ningún paso visible en 72 h"], it: ["sotto l'orizzonte", "illustrazione", "Aurora", "non tramonta oggi", "non sorge oggi", "nessun passaggio visibile entro 72 h"],
+  nl: ["onder de horizon", "illustratie", "Poollicht", "gaat vandaag niet onder", "komt vandaag niet op", "geen zichtbare overkomst binnen 72 u"], pt: ["abaixo do horizonte", "ilustração", "Aurora", "não se põe hoje", "não nasce hoje", "nenhuma passagem visível em 72 h"], pl: ["pod horyzontem", "ilustracja", "Zorza", "dziś nie zachodzi", "dziś nie wschodzi", "brak widocznego przelotu w 72 h"],
+  zh: ["地平线以下", "示意", "极光", "今天不落", "今天不升", "72 小时内无可见过境"], ja: ["地平線の下", "イメージ", "オーロラ", "今日は沈まない", "今日は昇らない", "72 時間以内に見える通過なし"],
 };
 const PLANET_MAG = [-0.4, -4.2, 0, -1.0, -2.3, 0.6, 5.7, 7.8, 14.4]; // typical apparent magnitude
 const PLANET_COL = ["#d8cfc2", "#fff6dc", "#fff", "#ffb48c", "#ffeccc", "#f5dfa4", "#c4ecf2", "#a8bfff", "#dccdb6"];
@@ -1445,6 +1450,7 @@ const SkyMixin = {
   skyName() { return SKY_N[this.lang] || SKY_N.en; },
   skyT(i) { return (SKY_T[this.lang] || SKY_T.en)[i]; },
   skyObs() { return this.skyAt || this.home; },
+  skyMs() { return Date.now() + (this.skyOff || 0); },
   /* rows turning an equatorial J2000 unit vector into local east, north, up */
   skyFrame(d) {
     const [la, lo] = this.skyObs(), A = starFrame("earth", d), a = la * RAD, b = lo * RAD;
@@ -1472,12 +1478,12 @@ const SkyMixin = {
     if (this.cfg.show.satellites || this.cfg.show.iss) for (const s of this.sats || []) {
       if (!this.cfg.show.satellites && s.id !== 25544) continue;
       const p = satEcef(s.rec, now); if (!p) continue; const v = enu(p.r); if (v[2] < -0.02) continue;
-      sats.push({ kind: "skysat", ref: s, name: s.name, v, lit: !inShadow(p.r, sE), iss: s.id === 25544 });
+      sats.push({ kind: "skysat", ref: s, name: s.name, v, lit: !inShadow(p.r, sE), iss: s.id === 25544, km: len3(add(p.r, obs, -1)) });
     }
     return { d, M, loc, sun, moon, moonDist: mp.dist, planets, sats };
   },
   drawSkyScene(g, K) {
-    const now = Date.now(), s = this.cfg.show, dp = K.dpr, O = this.skyObjects(now), [hs] = this.altAzOf(O.sun), W = K.W, H = K.H;
+    const now = this.skyMs(), s = this.cfg.show, dp = K.dpr, O = this.skyObjects(now), [hs] = this.altAzOf(O.sun), W = K.W, H = K.H;
     const night = clamp((-hs - 4) / 12, 0, 1), zoomGain = Math.max(0, Math.log2(this.view.zoom)) * 0.9, L = Math.min(6.6, -1.5 + 7.5 * night + zoomGain * night); // faintest magnitude seen
     this.skyHits = [];
     // sky: a gradient from the horizon colour to the zenith colour along the screen's vertical
@@ -1503,6 +1509,10 @@ const SkyMixin = {
       g.globalAlpha = 1;
     }
     if (s.aurora && night > 0.25) this.drawSkyAurora(g, K, night);
+    if (night > 0.3) { const lam = sunPos(O.d).lon; for (const m of METEORS) { if (Math.abs(wrap180(lam - m[1])) > 2.5) continue; const v = O.loc(ll2v(m[4], m[3])), q = v[2] > -0.05 && K.proj(v); if (!q) continue;
+      g.strokeStyle = "rgba(255,214,150,.7)"; g.lineWidth = dp; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r0 = 4 * dp, r1 = (i % 2 ? 9 : 14) * dp; g.moveTo(q[0] + r0 * Math.cos(a), q[1] + r0 * Math.sin(a)); g.lineTo(q[0] + r1 * Math.cos(a), q[1] + r1 * Math.sin(a)); } g.stroke();
+      if (s.labels) this.label(g, `${m[0]} · ZHR ${m[2]}`, q[0], q[1] + 24 * dp, { col: "rgba(255,220,170,.85)", size: 10.5 });
+      this.skyHits.push({ x: q[0], y: q[1], r: 12 * dp, kind: "skymeteor", ref: m[0], name: `${m[0]} (ZHR ${m[2]})`, v, radec: { ra: m[3], dec: m[4] } }); } }
     if (s.grid) this.drawSkyGrid(g, K);
     // planets: visible against the sky when bright enough for its brightness
     for (const P of O.planets) {
@@ -1524,7 +1534,7 @@ const SkyMixin = {
       const seen = S.lit && hs < -4, r = (S.iss ? 2.6 : 1.5) * dp;
       g.globalAlpha = seen ? 1 : 0.3; g.fillStyle = S.iss ? "#ffd166" : "#bff5e4"; g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fill(); g.globalAlpha = 1;
       if (S.iss && (s.labels || s.iss)) this.label(g, "ISS", q[0], q[1] - 10 * dp, { col: "#ffd98a", size: 11 });
-      this.skyHits.push({ x: q[0], y: q[1], r: 8 * dp, kind: "skysat", ref: S.ref, name: S.name, v: S.v });
+      this.skyHits.push({ x: q[0], y: q[1], r: 8 * dp, kind: "skysat", ref: S.ref, name: S.name, v: S.v, km: S.km });
     }
     // ground below the horizon, with the compass points on it
     if (yH < H) {
@@ -1568,18 +1578,60 @@ const SkyMixin = {
     if (this.skyAt) { const [la, lo] = this.skyAt; rows.push(`⌖ ${this.num(Math.abs(la), 2)}° ${la >= 0 ? "N" : "S"} ${this.num(Math.abs(lo), 2)}° ${lo >= 0 ? "E" : "W"}`); }
     if (S?.v) {
       const [al, az] = this.altAzOf(S.v), nm = S.name || "";
-      rows.push(`✧ <b>${this.esc(nm)}</b> · ${al < 0 ? this.esc(this.skyT(0)) : `↑ ${this.num(al)}°`} · ${this.num(az)}° ${this.esc(this.compass(az))}`);
+      rows.push(`✧ <b>${this.esc(nm)}</b> · ${al < 0 ? this.esc(this.skyT(0)) : `↑ ${this.num(al)}°`} · ${this.num(az)}° ${this.esc(this.compass(az))}${this.skyDist(S)}`);
+      const rs = this.skyRiseSet(S); if (rs) rows.push(rs);
     }
+    if (this.skyOff) rows.push(`🕒 <b>${this.fmt("dt", this.skyMs())}</b> (${this.skyOff > 0 ? "+" : "−"}${this.num(Math.abs(this.skyOff) / 36e5, 1)} h)`);
     const p = this.cfg.show.aurora ? this.skyAurora() : 0; if (p >= 3) rows.push(`✦ ${this.esc(this.skyT(2))}: ${this.num(p)} % · <i>${this.esc(this.skyT(1))}</i>`);
     return rows.concat(this.earthRows());
+  },
+  skyDist(S) {
+    const d = days(this.skyMs());
+    if (S.kind === "skyplanet") return ` · ${this.num(planetSky(PLANETS[S.ref], d).dist, 2)} AU`;
+    if (S.kind === "skymoon") return ` · ${this.num(Math.round(moonPos(d).dist / 100) * 100)} km`;
+    if (S.kind === "skysun") return ` · ${this.num(sunPos(d).dist, 3)} AU`;
+    if (S.kind === "skysat" && S.km) return ` · ${this.num(Math.round(S.km))} km`;
+    return "";
+  },
+  /* rise and set on the local day of the view's time; satellites move too fast for this */
+  skyRiseSet(S) {
+    const [la, lo] = this.skyObs(), ms = this.skyMs(); let rs;
+    if (S.kind === "skysun") rs = sunTimes(ms, la, lo); else if (S.kind === "skymoon") rs = moonTimes(ms, la, lo);
+    else if (S.kind === "skyplanet") rs = riseSet(ms, (t) => { const d = days(t); return altitude(d, la, lo, planetSky(PLANETS[S.ref], d)); }, -0.5, 600e3);
+    else if (S.kind === "skystar" || S.kind === "skymeteor") { const p = S.radec || { ra: wrap360(Math.atan2(S.ref.v[1], S.ref.v[0]) * DEG), dec: Math.asin(S.ref.v[2]) * DEG }; rs = riseSet(ms, (t) => altitude(days(t), la, lo, p), -0.5, 600e3); }
+    if (!rs) return "";
+    const tf = (t) => (t == null ? "–" : this.fmt("time", t));
+    if (rs.allUp) return `↻ ${this.esc(this.skyT(3))}`; if (rs.allDown) return `↓ ${this.esc(this.skyT(4))}`;
+    return `↑ ${tf(rs.rise)} · ↓ ${tf(rs.set)}`;
+  },
+  renderSkyTime() { this.stgEl.innerHTML = `<button data-sk="-1">−1 h</button><button data-sk="0">⟳</button><button data-sk="1">+1 h</button><button data-sk="iss">ISS ↗</button>`; },
+  skyTimeBtn(k) {
+    if (k === "iss") { this.skyPass("ISS"); return; }
+    this.skyOff = +k === 0 ? 0 : (this.skyOff || 0) + +k * 36e5; this.lastInfo = 0; this.dirty = true;
+  },
+  /* the next visible pass of a satellite within three days: the view's time moves to just before it and follows it */
+  skyPass(name) {
+    const f = fold(name || "ISS"), S = (this.sats || []).find((x) => (f === "iss" ? x.id === 25544 : fold(x.name) === f || fold(x.name).startsWith(f))); if (!S) return false;
+    const [la, lo] = this.skyObs(), P = satPasses(S.rec, la, lo, Date.now(), 72, 10, 40).find((p) => p.vis);
+    if (!P) { this.msgEl.textContent = this.skyT(5); setTimeout(() => { if (this.msgEl.textContent === this.skyT(5)) this.msgEl.textContent = ""; }, 4000); return false; }
+    this.skyOff = Math.max(0, P.vStart - 30e3 - Date.now()); this.skyFollow = { kind: "skysat", ref: S, t0: performance.now() };
+    this.skySel = { kind: "skysat", ref: S, name: S.name, v: [0, 0, 1] }; const az = P.azA * RAD; this.skyLookV([Math.sin(az) * 0.9, Math.cos(az) * 0.9, 0.42], 1); this.lastInfo = 0;
+    return true;
+  },
+  parseSkyTime(x) {
+    if (x == null || x === "") return null; const s = String(x).trim();
+    let m = s.match(/^([+-])\s*(\d+(?:[.,]\d+)?)\s*(h|min|m|d)?$/i); if (m) { const n = parseFloat(m[2].replace(",", ".")) * (m[1] === "-" ? -1 : 1), u = (m[3] || "h").toLowerCase(); return n * (u === "d" ? 864e5 : u === "h" ? 36e5 : 6e4); }
+    m = s.match(/^(\d{1,2})[:.](\d{2})$/); if (m) { const t = new Date(); t.setHours(+m[1], +m[2], 0, 0); if (t.getTime() < Date.now() - 2 * 36e5) t.setDate(t.getDate() + 1); return t.getTime() - Date.now(); }
+    if (fold(s) === "now" || fold(s) === "nyt") return 0;
+    const t = Date.parse(s); return Number.isFinite(t) ? t - Date.now() : null;
   },
   /* look at a local direction (east, north, up) */
   skyLookV(v, z) { const [al, az] = this.altAzOf(v); this.target.lat = clamp(al, -10, 89); this.target.lon = wrap180(az); if (z) this.target.zoom = Math.max(this.view.zoom, z); this.lastInput = performance.now(); this.dirty = true; },
   /* a star given as an equatorial unit vector */
-  skyLookStar(st) { const M = this.skyFrame(days(Date.now())).M, v = [dot(M[0], st.v), dot(M[1], st.v), dot(M[2], st.v)]; this.skySel = { kind: "skystar", ref: st, name: st.n, v }; this.skyLookV(v, 2.5); this.lastInfo = 0; },
+  skyLookStar(st) { const M = this.skyFrame(days(this.skyMs())).M, v = [dot(M[0], st.v), dot(M[1], st.v), dot(M[2], st.v)]; this.skySel = { kind: "skystar", ref: st, name: st.n, v }; this.skyLookV(v, 2.5); this.lastInfo = 0; },
   skyFind(q, follow) {
     const f = fold(q); if (!f) return false;
-    const O = this.skyObjects(Date.now()), n = this.ss("n"), en = SS.en.n;
+    const O = this.skyObjects(this.skyMs()), n = this.ss("n"), en = SS.en.n;
     const cand = [...O.planets.map((P) => ({ ...P, keys: [P.name, en[P.ref + 1]] })), { kind: "skymoon", name: this.t("moon"), v: O.moon, keys: [this.t("moon"), "moon"] }, { kind: "skysun", name: n[0], v: O.sun, keys: [n[0], "sun"] },
       ...O.sats.map((S) => ({ ...S, keys: [S.name, S.iss ? "iss" : ""] }))];
     let hit = cand.find((c) => c.keys.some((k) => fold(k) === f)) || cand.find((c) => c.keys.some((k) => fold(k).startsWith(f)));
@@ -1769,6 +1821,7 @@ class HomeSpaceView extends HTMLElement {
     this.lyEl = $(".ly"); this.stgEl = $(".stg");
     this.stgEl.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return; this.lastInput = performance.now();
+      if (b.dataset.sk) { this.skyTimeBtn(b.dataset.sk); return; }
       if (b.classList.contains("back")) { this.unfocus(); return; }
       if (b.classList.contains("go")) { if (this.tour) this.tour = false; else { if (this.target.zoom < CZ_STAGES[7] * 1.5) this.target.zoom = this.view.zoom = 1; this.tour = { t0: performance.now(), z0: Math.min(1, this.view.zoom) }; } }
       else { this.tour = false; this.target.zoom = CZ_STAGES[+b.dataset.i]; }
@@ -1956,7 +2009,7 @@ class HomeSpaceView extends HTMLElement {
     if (this.lyEl && !this.lyEl.hidden) this.renderLayers();
     if (this.wrap) this.wrap.classList.toggle("solar", sc === "solar");
     this.focus = null; this.fw = 0; this.fpos = null; this.flight = null; this.leaving = null;
-    if (this.stgEl) { this.stgEl.hidden = sc !== "solar"; this.tour = false; if (sc === "solar") this.renderStages(); }
+    if (this.stgEl) { this.stgEl.hidden = sc !== "solar" && sc !== "sky"; this.tour = false; if (sc === "solar") this.renderStages(); else if (sc === "sky") this.renderSkyTime(); }
   }
   renderSceneBtns() {
     const list = ["earth", "sky", "moon", "mars", "solar"].filter((k) => k === "earth" || this.cfg.show[k] !== false), sym = { earth: "⊕", sky: "✧", moon: "☾", mars: "♂", solar: "☉" };

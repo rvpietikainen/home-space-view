@@ -43,7 +43,11 @@ function parseCommand(s) {
   if (k === "layer" && w[1]) return { layers: { [w[1]]: !/^(off|false|0|no)$/i.test(w[2] || "on") } };
   if (k === "sky") {
     const c = { view: "sky" }, a = rest.split(/\s+/);
-    if (a[0] && !Number.isFinite(+a[0])) { c[fold(a[0]) === "follow" ? "follow" : "find"] = fold(a[0]) === "follow" ? a.slice(1).join(" ") : rest; return c; }
+    const w0 = fold(a[0] || ""), more = a.slice(1).join(" ");
+    if (w0 === "follow" || w0 === "seuraa") { c.follow = more; return c; }
+    if (w0 === "pass" || w0 === "ylilento") { c.pass = more || "ISS"; return c; }
+    if (w0 === "time" || w0 === "aika") { c.time = more; return c; }
+    if (a[0] && !Number.isFinite(+a[0])) { c.find = rest; return c; }
     if (Number.isFinite(nums[0])) c.az = nums[0]; if (Number.isFinite(nums[1])) c.alt = nums[1]; if (Number.isFinite(nums[2])) c.zoom = nums[2];
     return c;
   }
@@ -85,7 +89,8 @@ const ControlMixin = {
     if (view === "sky") {
       this.skyAt = c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon) ? [clamp(+c.lat, -90, 90), wrap180(+c.lon)] : null; // the sky from another place
       this.navigate("sky", () => {
-        if (c.find || c.follow) this.skyFind(c.find || c.follow, !!c.follow);
+        if (c.time != null) { const o = this.parseSkyTime(c.time); if (o != null) this.skyOff = o; } else if (!c.pass) this.skyOff = 0;
+        if (c.pass) this.skyPass(c.pass === true ? "ISS" : c.pass); else if (c.find || c.follow) this.skyFind(c.find || c.follow, !!c.follow);
         if (c.az != null) this.target.lon = wrap180(+c.az); if (c.alt != null) this.target.lat = clamp(+c.alt, -10, 89);
         if (c.zoom != null) this.target.zoom = clamp(+c.zoom, 0.67, 60); else if (c.fov != null) this.target.zoom = clamp(80 / +c.fov, 0.67, 60);
       });

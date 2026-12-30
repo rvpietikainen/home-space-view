@@ -161,6 +161,7 @@ class HomeSpaceView extends HTMLElement {
     this.lyEl = $(".ly"); this.stgEl = $(".stg");
     this.stgEl.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return; this.lastInput = performance.now();
+      if (b.dataset.sk) { this.skyTimeBtn(b.dataset.sk); return; }
       if (b.classList.contains("back")) { this.unfocus(); return; }
       if (b.classList.contains("go")) { if (this.tour) this.tour = false; else { if (this.target.zoom < CZ_STAGES[7] * 1.5) this.target.zoom = this.view.zoom = 1; this.tour = { t0: performance.now(), z0: Math.min(1, this.view.zoom) }; } }
       else { this.tour = false; this.target.zoom = CZ_STAGES[+b.dataset.i]; }
@@ -348,7 +349,7 @@ class HomeSpaceView extends HTMLElement {
     if (this.lyEl && !this.lyEl.hidden) this.renderLayers();
     if (this.wrap) this.wrap.classList.toggle("solar", sc === "solar");
     this.focus = null; this.fw = 0; this.fpos = null; this.flight = null; this.leaving = null;
-    if (this.stgEl) { this.stgEl.hidden = sc !== "solar"; this.tour = false; if (sc === "solar") this.renderStages(); }
+    if (this.stgEl) { this.stgEl.hidden = sc !== "solar" && sc !== "sky"; this.tour = false; if (sc === "solar") this.renderStages(); else if (sc === "sky") this.renderSkyTime(); }
   }
   renderSceneBtns() {
     const list = ["earth", "sky", "moon", "mars", "solar"].filter((k) => k === "earth" || this.cfg.show[k] !== false), sym = { earth: "⊕", sky: "✧", moon: "☾", mars: "♂", solar: "☉" };
