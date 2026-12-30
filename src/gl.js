@@ -5,10 +5,10 @@ const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
 const FS = `#version 300 es
 precision highp float;
-uniform vec2 uCen; uniform float uFoc, uTexW, uNight, uAur, uGrid, uHasNight, uHasAur, uKind, uShine, uHasDet, uHasDetN, uAmb, uHasToday, uHasDetT, uHasToday2, uHasIR;
+uniform vec2 uCen; uniform float uFoc, uTexW, uNight, uAur, uGrid, uHasNight, uHasAur, uKind, uShine, uHasDet, uHasDetN, uAmb, uHasToday, uHasDetT, uHasToday2, uHasIR, uHasTmp;
 uniform vec4 uDet;
 uniform vec3 uCam, uR, uU, uF, uSun;
-uniform sampler2D tDay, tNight, tAur, tDet, tDetN, tToday, tDetT, tToday2, tIR;
+uniform sampler2D tDay, tNight, tAur, tDet, tDetN, tToday, tDetT, tToday2, tIR, tTmp;
 out vec4 o;
 const float PI = 3.14159265;
 void main(){
@@ -71,6 +71,10 @@ void main(){
       float k = smoothstep(.13, .6, max(nl.r, nl.g)) * 1.25 * (1. - .75 * ca); col += k * vec3(1., .8, .5) * (1. - dayf) * uNight;
     }
     col += vec3(.10, .12, .16) * cl * ca * (1. - dayf);                    // clouds stay faintly visible on the night side
+    if (uHasTmp > .5) {                                                       // forecast temperature, readable on the night side too
+      vec3 tc = texture(tTmp, vec2((mod(dlo + 360., 360.) + .5) / 360., (dla + 90.5) / 181.)).rgb;
+      col = mix(col, tc * (.45 + .55 * max(dayf, .35)), .6);
+    }
     if (uHasAur > .5) {
       float a = texture(tAur, vec2((mod(dlo + 360., 360.) + .5) / 360., (dla + 90.5) / 181.)).r; a = smoothstep(.02, .5, a);
       vec3 ac = mix(vec3(.15, 1., .45), vec3(.85, .30, 1.), smoothstep(.6, 1., a)); col += ac * a * .7 * (1. - dayf * .9) * uAur;
@@ -125,10 +129,10 @@ class GlobeGL {
     for (const k of ["uCam", "uR", "uU", "uF", "uSun"]) g.uniform3fv(u(k), v[k]);
     const has = (k) => (k && this.tex[k] ? 1 : 0);
     g.uniform1f(u("uKind"), v.kind); g.uniform1f(u("uShine"), v.shine || 0); g.uniform1f(u("uAmb"), v.amb ?? 0.035); g.uniform1f(u("uHasToday"), v.today && this.tex[v.today] ? 1 : 0);
-    g.uniform1f(u("uNight"), v.nightOn ? 1 : 0); g.uniform1f(u("uAur"), v.aurOn ? 1 : 0); g.uniform1f(u("uGrid"), v.grid ? 1 : 0); g.uniform1f(u("uHasIR"), has(v.ir));
+    g.uniform1f(u("uNight"), v.nightOn ? 1 : 0); g.uniform1f(u("uAur"), v.aurOn ? 1 : 0); g.uniform1f(u("uGrid"), v.grid ? 1 : 0); g.uniform1f(u("uHasIR"), has(v.ir)); g.uniform1f(u("uHasTmp"), has(v.tmp));
     g.uniform1f(u("uHasNight"), has(v.night)); g.uniform1f(u("uHasAur"), has(v.aur)); g.uniform1f(u("uHasDet"), v.detBox ? has(v.det) : 0); g.uniform1f(u("uHasDetN"), v.detBox ? has(v.detN) : 0); g.uniform1f(u("uHasDetT"), v.detBox && v.today ? has(v.detT) : 0); g.uniform1f(u("uHasToday2"), v.today ? has(v.today2) : 0);
     g.uniform4fv(u("uDet"), v.detBox || [0, 0, 1, 1]);
-    [["tDay", v.day], ["tNight", v.night], ["tAur", v.aur], ["tDet", v.det], ["tDetN", v.detN], ["tToday", v.today], ["tDetT", v.detT], ["tToday2", v.today2], ["tIR", v.ir]].forEach(([n, k], i) => {
+    [["tDay", v.day], ["tNight", v.night], ["tAur", v.aur], ["tDet", v.det], ["tDetN", v.detN], ["tToday", v.today], ["tDetT", v.detT], ["tToday2", v.today2], ["tIR", v.ir], ["tTmp", v.tmp]].forEach(([n, k], i) => {
       g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, (k && this.tex[k]) || this.black); g.uniform1i(u(n), i);
     });
     g.bindBuffer(g.ARRAY_BUFFER, this.buf); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLES, 0, 3);

@@ -33,7 +33,7 @@ header = f"""/*!
  */
 const VERSION = "{version}";
 """
-parts = ["i18n.js", "astro.js", "planets.js", "events.js", "ephem.js", "cosmos.js", "stars.js", "skyglow.js", "pluto.js", "cosmic.js", "bodies.js", "sgp4.js", "data.js", "services.js", "gl.js", "control.js", "sky.js", "rovers.js", "card.js"]
+parts = ["i18n.js", "astro.js", "planets.js", "events.js", "ephem.js", "cosmos.js", "stars.js", "skyglow.js", "pluto.js", "cosmic.js", "bodies.js", "sgp4.js", "data.js", "services.js", "grib.js", "weather.js", "gl.js", "control.js", "constellations.js", "sky.js", "rovers.js", "card.js"]
 body = "\n".join((root / "src" / p).read_text() for p in parts)
 out = root / "dist" / "home-space-view.js"
 out.write_text("(() => {\n" + header + body + "\n})();\n")

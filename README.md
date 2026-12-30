@@ -63,7 +63,7 @@ That is enough: the view centres on the location set in Home Assistant. Everythi
 | `satellite_source` | CelesTrak | URL template for orbital elements in CelesTrak CSV format, `{group}` = group name. Use your own cache or proxy if many devices in your network show the card |
 | `launch_source` | `https://ll.thespacedevs.com/2.3.0` | Launch Library 2 base URL, e.g. your own caching proxy |
 | `nasa_api_key` | `DEMO_KEY` | Key for NASA's API (coronal mass ejections). DEMO_KEY allows 30 requests an hour per IP address; the card asks at most once every 3 hours per browser. A free key: [api.nasa.gov](https://api.nasa.gov/) |
-| `show` | all on except `grid` and `today` | Layers: `night_lights`, `today`, `aurora`, `iss`, `satellites`, `launches`, `moon`, `mars`, `solar`, `sun`, `earthquakes`, `people`, `home`, `stars`, `info`, `borders`, `labels`, `grid`; solar system: `orbits`, `probes`, `belts`, `small_bodies`, `space_weather`, `heliosphere`; Moon and Mars: `sites`. `moon`, `mars` and `solar` also turn those views on or off. The in-card ☰ menu overrides these per browser |
+| `show` | all on except `grid` and `today` | Layers: `night_lights`, `today`, `aurora`, `iss`, `satellites`, `launches`, `moon`, `mars`, `solar`, `sun`, `earthquakes`, `people`, `home`, `stars`, `info`, `borders`, `labels`, `grid`, `temperature`, `wind` (both off by default); sky view: `milky_way`, `constellations`, `const_names`, `ground`, `atmosphere`, `night_mode`; solar system: `orbits`, `probes`, `belts`, `small_bodies`, `space_weather`, `heliosphere`; Moon and Mars: `sites`. `moon`, `mars` and `solar` also turn those views on or off. The in-card ☰ menu overrides these per browser |
 
 ```yaml
 type: custom:home-space-view
@@ -79,7 +79,15 @@ show:
 Computed: the stars of the Yale Bright Star Catalogue, the Sun, the Moon with its phase and parallax, the planets, satellites (bright when sunlit, faint in the Earth's shadow) and the sky's colour from the Sun's altitude.
 Illustrations: the Milky Way glow (from Tycho-2 star counts) and an aurora glow on the poleward horizon, from the NOAA OVATION probability near the place.
 The strip at the bottom steps the time by an hour, back to now, or to the next visible ISS pass. Tapping an object shows its distance and today's rise and set; an active meteor shower shows its radiant.
-Not modelled: refraction, haze, light pollution and clouds. The search finds bright stars by name (Betelgeuse, Vega) and turns the sky view to them.
+Not modelled: refraction, haze, light pollution and clouds.
+
+The ☰ menu adjusts the sky view: Milky Way, constellation lines and names, the ground (off: the whole sphere, with the Sun and objects below the horizon), the atmosphere (off: a dark sky even by day) and a red night mode that keeps your eyes dark-adapted. ✶ and ☾ in the strip toggle the constellations and night mode directly.
+
+Search acts on the view you are in. In the sky view it turns the sky to what you search: a star, planet, comet, spacecraft, nearby star or galaxy (the Andromeda Galaxy, M13); searching a place on Earth moves the observer there. In the solar system view it focuses the object at that scale instead of flying into it; elsewhere it travels to it.
+
+### Temperature and wind
+
+The `temperature` and `wind` layers show NOAA's GFS forecast for the hour nearest to now (1° grid, read straight from NOAA's open data on AWS, refreshed every 3 hours): the 2 m air temperature as colour from −40 to +40 °C and the 10 m wind as drifting particles, brighter where it blows harder. The info panel shows the forecast's valid time and the model's temperature and wind at home. These are model values on a 100 km grid, not measurements: coasts, valleys and towns differ.
 
 ### Mars rovers
 
@@ -153,7 +161,7 @@ Some things on the globe are fetched data and some are computed by the card:
 | Shown | How |
 |---|---|
 | Earth and night imagery, today's clouds, Moon and Mars surfaces, the Sun | Fetched images (NASA) |
-| Aurora forecast, Kp, earthquakes, launch schedule | Fetched data (NOAA, USGS, Launch Library 2) |
+| Aurora forecast, Kp, earthquakes, launch schedule, temperature and wind forecast | Fetched data (NOAA, USGS, Launch Library 2, NOAA GFS model) |
 | Satellite and ISS positions, visible passes | **Computed** with SGP4 from CelesTrak orbital elements. Accurate to about a kilometre for fresh elements; deep-space orbits (GPS, GEO) use a simplified model |
 | Sun, Moon, phases, rise/set, libration | **Computed** with low-precision formulas, accurate to a fraction of a degree or about a minute |
 | Planets | **Computed** from JPL Keplerian elements (Standish), within about 0.01 AU of JPL Horizons for 1800–2050 |
@@ -183,6 +191,8 @@ Your browser fetches all data directly from these free services. Only the reques
 | Moon imagery: LRO WAC global mosaic | [NASA Moon Trek](https://trek.nasa.gov/moon/) (NASA / GSFC / Arizona State University) | NASA mission data, no copyright |
 | Aurora forecast (OVATION), planetary K-index | [NOAA SWPC](https://www.swpc.noaa.gov/) | U.S. Government work, public domain |
 | Earthquakes | [USGS](https://earthquake.usgs.gov/earthquakes/feed/) | U.S. Government work, public domain |
+| Temperature and wind: GFS 1° forecast, GRIB2 | [NOAA GFS on AWS Open Data](https://registry.opendata.aws/noaa-gfs-bdp-pds/) | U.S. Government work, public domain. Decoded in the browser |
+| Constellation lines and names (embedded) | [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn | BSD 3-clause; the notice is kept in `src/constellations.js` |
 | Orbital elements | [CelesTrak](https://celestrak.org/) | Free. Following the [usage policy](https://celestrak.org/usage-policy.php), each browser downloads a group at most every 12 h and backs off after errors |
 | Launches | [Launch Library 2](https://thespacedevs.com/llapi) by The Space Devs | Free API, 15 requests per hour. Responses are cached and shared between cards and tabs |
 | Coastlines, lakes, borders, countries, places (embedded) | [Natural Earth](https://www.naturalearthdata.com/) | Public domain. Made with Natural Earth |

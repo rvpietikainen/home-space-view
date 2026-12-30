@@ -2,7 +2,7 @@
 const DEFAULTS = {
   zoom: 1, texture_size: 4096, max_fps: 30, nasa_api_key: "", transition_speed: 1, idle_return: 60, spin: 0, min_magnitude: 2.5,
   satellites: ["stations", "visual"], launches: 10, pass_min_elevation: 10,
-  show: { sky: true, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
+  show: { sky: true, temperature: false, wind: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
 };
 const SHOW_KEYS = Object.keys(DEFAULTS.show);
 const SAT_GROUPS = ["stations", "visual", "starlink", "oneweb", "gps-ops", "galileo", "glo-ops", "beidou", "weather", "noaa", "geo", "science", "amateur"];
@@ -141,6 +141,7 @@ class HomeSpaceView extends HTMLElement {
       .stg button{font-size:11px;padding:3px 8px;white-space:nowrap;background:transparent;border-color:transparent} .stg button.on{background:rgba(50,90,170,.8);border-color:rgba(160,190,255,.35)} .stg .go{border-color:rgba(160,190,255,.35)}
       .wrap.solar .detail{bottom:56px} .wrap.solar .info{max-width:calc(100% - 20px)}
       .detail img{width:100%;border-radius:6px;margin:4px 0;display:block}
+      .wrap.nightmode{filter:grayscale(1) sepia(1) saturate(7) hue-rotate(-38deg) brightness(.78)}
       .credit{position:absolute;right:8px;bottom:5px;font-size:10px;color:rgba(190,210,255,.55);pointer-events:none;text-align:right}
       .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb4dd;font-size:14px;pointer-events:none}
       .sr{right:10px;top:42px;width:min(300px,calc(100% - 20px));padding:8px;cursor:default}
@@ -205,12 +206,12 @@ class HomeSpaceView extends HTMLElement {
     this.countries = NE_COUNTRIES.map((c) => { let name = c[0]; try { name = dn?.of(c[0]) || c[0]; } catch (e) { /* unknown code */ } return { v: ll2v(c[1], c[2]), rank: c[3], name }; });
   }
   updateCredit() {
-    const s = this.cfg.show, parts = this.scene === "sky" ? ["Yale BSC", "Tycho-2", "NASA/JPL", "CelesTrak", "NOAA SWPC"] : this.scene === "body" ? [this.body?.look === "trek" ? this.body.credit : this.body?.kind === "sun" ? "NASA SDO · Helioviewer" : "", "IAU WGCCRE", "Yale BSC"] : this.scene === "moon" ? ["NASA/GSFC/ASU LROC", "IAU"] : this.scene === "mars" ? ["NASA/USGS Viking MDIM 2.1", "IAU", s.sites && "NASA/JPL-Caltech MMGIS"] : this.scene === "solar" ? ["NASA/JPL Horizons", "JPL SBDB", "NOAA SWPC", "NASA DONKI", "Yale BSC", "2MRS"] : ["NASA GIBS", s.aurora && "NOAA SWPC", s.earthquakes && "USGS", (s.satellites || s.iss) && "CelesTrak", s.launches && "Launch Library 2", (s.borders || s.labels) && "Natural Earth", s.labels && "Wikidata"];
+    const s = this.cfg.show, parts = this.scene === "sky" ? ["Yale BSC", "Tycho-2", "NASA/JPL", "CelesTrak", "NOAA SWPC"] : this.scene === "body" ? [this.body?.look === "trek" ? this.body.credit : this.body?.kind === "sun" ? "NASA SDO · Helioviewer" : "", "IAU WGCCRE", "Yale BSC"] : this.scene === "moon" ? ["NASA/GSFC/ASU LROC", "IAU"] : this.scene === "mars" ? ["NASA/USGS Viking MDIM 2.1", "IAU", s.sites && "NASA/JPL-Caltech MMGIS"] : this.scene === "solar" ? ["NASA/JPL Horizons", "JPL SBDB", "NOAA SWPC", "NASA DONKI", "Yale BSC", "2MRS"] : ["NASA GIBS", s.aurora && "NOAA SWPC", s.earthquakes && "USGS", (s.satellites || s.iss) && "CelesTrak", s.launches && "Launch Library 2", (s.borders || s.labels) && "Natural Earth", s.labels && "Wikidata", (s.temperature || s.wind) && "NOAA GFS"];
     this.creditEl.textContent = parts.filter(Boolean).join(" · ");
   }
   renderLayers() {
     const L = LY[this.lang] || LY.en, C = this.czT(), keys = [...(SCENE_LAYERS[this.scene] || LAYER_KEYS), ...(this.cfg.idle_return > 0 ? ["auto_return"] : [])];
-    const nm = (k) => (k === "auto_return" ? C.ret : this.scene === "solar" && k === "labels" ? C.lyr[7] : k in CZ_LYR ? C.lyr[CZ_LYR[k]] : L[2][LAYER_KEYS.indexOf(k)]);
+    const nm = (k) => (k === "auto_return" ? C.ret : SKY_LYR.includes(k) ? this.skyLy(k) : this.scene === "solar" && k === "labels" ? C.lyr[7] : k in CZ_LYR ? C.lyr[CZ_LYR[k]] : L[2][LAYER_KEYS.indexOf(k)]);
     this.lyEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(L[0])}</h3>` + this.presetRow() +
       keys.map((k) => `<label><input type="checkbox" data-k="${k}" ${this.cfg.show[k] ? "checked" : ""}>${this.esc(nm(k))}</label>`).join("") + `<button class="rs">↺ ${this.esc(L[1])}</button>`;
   }
@@ -259,6 +260,7 @@ class HomeSpaceView extends HTMLElement {
     if ((s.satellites || s.iss) && due("sat", 30 * 60e3)) this.loadSats();
     if (s.iss && !this.issRec && due("iss", 4 * 60e3)) this.loadIssFallback().catch(() => {});
     if (s.launches && this.cfg.launches > 0 && due("ll", this.launchSoon ? 5 * 60e3 : 20 * 60e3)) this.loadLaunches();
+    if (s.temperature || s.wind) this.loadWeather();
     if (s.earthquakes && due("eq", 5 * 60e3)) {
       const m = this.cfg.min_magnitude, feed = m >= 4.5 ? "4.5_day" : m >= 2.5 ? "2.5_day" : m >= 1 ? "1.0_day" : "all_day";
       getJSON(`https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/${feed}.geojson`).then((d) => {
@@ -347,7 +349,7 @@ class HomeSpaceView extends HTMLElement {
     this.sel = null; if (this.detailEl) this.detailEl.hidden = true;
     this.lastInfo = 0;
     if (this.lyEl && !this.lyEl.hidden) this.renderLayers();
-    if (this.wrap) this.wrap.classList.toggle("solar", sc === "solar");
+    if (this.wrap) { this.wrap.classList.toggle("solar", sc === "solar"); this.wrap.classList.toggle("nightmode", sc === "sky" && !!this.cfg.show.night_mode); }
     this.focus = null; this.fw = 0; this.fpos = null; this.flight = null; this.leaving = null;
     if (this.stgEl) { this.stgEl.hidden = sc !== "solar" && sc !== "sky"; this.tour = false; if (sc === "solar") this.renderStages(); else if (sc === "sky") this.renderSkyTime(); }
   }
@@ -831,7 +833,7 @@ class HomeSpaceView extends HTMLElement {
     }
     let det = null;
     if (this.det && z >= 2.2) det = this.det.box;
-    const img = this.gl.render({ W: K.W, H: K.H, cx: K.cx, cy: K.cy, f: K.f, uCam: K.C, uR: K.R, uU: K.U, uF: K.F, uSun: sun, kind: 0, day: "day", night: "night", aur: "aur", det: "det", detN: "detN", detT: "detT", today: s.today ? "today" : null, today2: "today2", ir: s.today ? "ir" : null, detBox: det, nightOn: s.night_lights, aurOn: s.aurora ? clamp(1.2 / z, 0.1, 1) : 0, grid: s.grid, amb: 0.04 + 0.16 * clamp((z - 1.5) / 4, 0, 1) });
+    const img = this.gl.render({ W: K.W, H: K.H, cx: K.cx, cy: K.cy, f: K.f, uCam: K.C, uR: K.R, uU: K.U, uF: K.F, uSun: sun, kind: 0, day: "day", night: "night", aur: "aur", det: "det", detN: "detN", detT: "detT", today: s.today ? "today" : null, today2: "today2", ir: s.today ? "ir" : null, tmp: s.temperature ? "tmp" : null, detBox: det, nightOn: s.night_lights, aurOn: s.aurora ? clamp(1.2 / z, 0.1, 1) : 0, grid: s.grid, amb: 0.04 + 0.16 * clamp((z - 1.5) / 4, 0, 1) });
     if (img) g.drawImage(img, 0, 0);
     // borders and place names appear as you zoom in
     const lineSet = (sets, rgba, w) => { g.strokeStyle = rgba; g.lineWidth = w * dp; for (const pts of sets) { g.beginPath(); let on = false; for (let i = 0; i < pts.length; i += 3) { const v = [pts[i], pts[i + 1], pts[i + 2]]; const q = K.onSide(v) && K.proj(v); if (!q) { on = false; continue; } if (on) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); on = true; } g.stroke(); } };
@@ -868,6 +870,7 @@ class HomeSpaceView extends HTMLElement {
       }
       if (top && top.mag >= 4.5) this.label(g, `M ${top.mag.toFixed(1)}`, top.q[0], top.q[1] - 12 * dp, { col: "#ffb199", size: 11 });
     }
+    if (s.wind) this.drawWind(g, K, z);
     if (s.sun) { g.globalAlpha = this.nearA(); this.drawSunlight(g, K, sun, z); g.globalAlpha = 1; }
     this.drawMarks(g, K, "earth");
     this.drawSats(g, K, now);
@@ -1348,6 +1351,7 @@ class HomeSpaceView extends HTMLElement {
       rows.push(`✦ ${this.t("aurora")}${this.kp != null ? `: Kp <b>${this.kp.toFixed(1)}</b>` : ""}${here}`);
       if (s.sun) this.spaceWxRows(rows);
     }
+    this.weatherRows(rows);
     if (s.earthquakes && this.quakes) { const top = this.quakes.reduce((a, b) => (!a || b.mag > a.mag ? b : a), null); rows.push(`◎ ${this.t("quakes")}: <b>${this.quakes.length}</b>${top ? ` · ${this.t("max")} M ${top.mag.toFixed(1)} ${this.esc(top.place || "")}` : ""}`); }
     return rows;
   }
@@ -1546,7 +1550,7 @@ class HomeSpaceViewEditor extends HTMLElement {
   }
 }
 if (!customElements.get("home-space-view-editor")) customElements.define("home-space-view-editor", HomeSpaceViewEditor);
-Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, RoverMixin);
+Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, RoverMixin, WeatherMixin);
 if (!customElements.get("home-space-view")) customElements.define("home-space-view", HomeSpaceView);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "home-space-view"))

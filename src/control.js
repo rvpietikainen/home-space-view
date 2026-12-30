@@ -90,7 +90,8 @@ const ControlMixin = {
       this.skyAt = c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon) ? [clamp(+c.lat, -90, 90), wrap180(+c.lon)] : null; // the sky from another place
       this.navigate("sky", () => {
         if (c.time != null) { const o = this.parseSkyTime(c.time); if (o != null) this.skyOff = o; } else if (!c.pass) this.skyOff = 0;
-        if (c.pass) this.skyPass(c.pass === true ? "ISS" : c.pass); else if (c.find || c.follow) this.skyFind(c.find || c.follow, !!c.follow);
+        if (c.pass) this.skyPass(c.pass === true ? "ISS" : c.pass);
+        else if (c.find || c.follow) { if (!this.skyFind(c.find || c.follow, !!c.follow)) { const r = this.search(c.find || c.follow, 1)[0]; if (r?.sky) r.sky(); } }
         if (c.az != null) this.target.lon = wrap180(+c.az); if (c.alt != null) this.target.lat = clamp(+c.alt, -10, 89);
         if (c.zoom != null) this.target.zoom = clamp(+c.zoom, 0.67, 60); else if (c.fov != null) this.target.zoom = clamp(80 / +c.fov, 0.67, 60);
       });
@@ -108,7 +109,13 @@ const ControlMixin = {
       else this.findGo(view);
     }
   },
-  findGo(q) { const r = this.search(q, 1)[0]; if (r) r.go(); return !!r; },
+  findGo(q) { const r = this.search(q, 1)[0]; if (r) this.searchGo(r); return !!r; },
+  /* the same entry acts by the view: turn the sky to it, focus it in the solar system, or travel to it */
+  searchGo(it) {
+    if (this.scene === "sky" && it.sky) { it.sky(); return; }
+    if (this.scene === "solar" && it.solar && !this.trip) { it.solar(); return; }
+    it.go();
+  },
   /* run fn once the view is in scene sc, travelling there first if needed */
   navigate(sc, fn) { // sc null: wait until the current trip has landed
     if ((sc == null || this.scene === sc) && !this.trip && !this.leaving) { if (fn) fn(); return; }
@@ -165,23 +172,28 @@ const ControlMixin = {
   /* ---- search: one index for the search box and the "find" command */
   searchIndex() {
     if (this.sIdx?.lang === this.lang) return this.sIdx.items;
-    const items = [], n = this.ss("n"), en = SS.en.n, add = (name, keys, ic, go, pri = 5) => items.push({ name, keys: [...new Set([name, ...keys].filter(Boolean).map(fold))], ic, go, pri });
-    add(n[0], [en[0], "sun"], "☉", () => this.goBody({ kind: "sun" }), 0);
-    PLANETS.forEach((p, i) => add(n[i + 1], [en[i + 1], p[0]], ["☿", "♀", "⊕", "♂", "♃", "♄", "⛢", "♆", "♇"][i], i === 2 ? () => this.navigate("earth", () => this.goHome()) : () => this.goBody({ kind: "planet", ref: i }), 0));
-    add(this.t("moon"), ["moon", "luna"], "☾", () => this.navigate("moon", null), 0);
-    for (const row of SMALL_BODIES) add(row[0].replace(/^\d+\s+/, ""), [row[0]], "☄", () => this.goBody({ kind: "small", ref: row }), 2);
-    for (const pr of PROBES) add(pr.name, [], "🛰", () => this.goBody({ kind: "probe", ref: pr }), 2);
+    // each entry: go (from a globe), sky (in the sky view: turn to it) and solar (in the solar system view: focus at that scale)
+    const items = [], n = this.ss("n"), en = SS.en.n, add = (name, keys, ic, go, pri = 5, sky = null, solar = null) => items.push({ name, keys: [...new Set([name, ...keys].filter(Boolean).map(fold))], ic, go, pri, sky, solar });
+    const solarFocus = (h) => () => this.go(h, { z: this.focusZoom(h) });
+    const skyObj = (h, name) => () => { const eq = this.skyEqOf(h); if (eq) this.skyLookEq(eq, name); };
+    add(n[0], [en[0], "sun"], "☉", () => this.goBody({ kind: "sun" }), 0, () => this.skyFind("sun"), solarFocus({ kind: "sun" }));
+    PLANETS.forEach((p, i) => add(n[i + 1], [en[i + 1], p[0]], ["☿", "♀", "⊕", "♂", "♃", "♄", "⛢", "♆", "♇"][i], i === 2 ? () => this.navigate("earth", () => this.goHome()) : () => this.goBody({ kind: "planet", ref: i }), 0,
+      i === 2 ? null : () => this.skyFind(en[i + 1]), solarFocus({ kind: "planet", ref: i })));
+    add(this.t("moon"), ["moon", "luna"], "☾", () => this.navigate("moon", null), 0, () => this.skyFind("moon"), solarFocus({ kind: "planet", ref: 2 }));
+    for (const row of SMALL_BODIES) { const nmB = row[0].replace(/^\d+\s+/, ""), h = { kind: "small", ref: row }; add(nmB, [row[0]], "☄", () => this.goBody(h), 2, skyObj(h, nmB), solarFocus(h)); }
+    for (const pr of PROBES) { const h = { kind: "probe", ref: pr }; add(pr.name, [], "🛰", () => this.goBody(h), 2, skyObj(h, pr.name), solarFocus(h)); }
     const cz = this.cz || (this.cz = buildCosmos()), nm = (x) => czName(x, this.lang), alt = (x) => (typeof x === "string" ? [] : Object.values(x));
-    for (const st of cz.stars) add(nm(st.n), alt(st.n), "✦", () => this.goBody({ kind: "cstar", ref: st }), 3);
-    for (const ga of cz.local) add(nm(ga.n), alt(ga.n), "🌀", () => this.goBody({ kind: "cgal", ref: ga }), 3);
-    for (const cl of cz.clusters) add(nm(cl.n), alt(cl.n), "✺", () => this.goBody({ kind: "ccl", ref: cl }), 4);
-    for (const [la, lo, , name, tr] of NE_PLACES) add(tr?.[this.lang] || name, [name, ...Object.values(tr || {})], "⌖", () => this.navigate("earth", () => this.glideTo(la, lo, 7)), 6);
+    for (const st of cz.stars) { const h = { kind: "cstar", ref: st }; add(nm(st.n), alt(st.n), "✦", () => this.goBody(h), 3, skyObj(h, nm(st.n)), solarFocus(h)); }
+    for (const ga of cz.local) { const h = { kind: "cgal", ref: ga }; add(nm(ga.n), alt(ga.n), "🌀", () => this.goBody(h), 3, skyObj(h, nm(ga.n)), solarFocus(h)); }
+    for (const cl of cz.clusters) { const h = { kind: "ccl", ref: cl }; add(nm(cl.n), alt(cl.n), "✺", () => this.goBody(h), 4, skyObj(h, nm(cl.n)), solarFocus(h)); }
+    const skyFrom = (la, lo) => () => { this.skyAt = [la, lo]; this.lastInfo = 0; this.dirty = true; }; // in the sky view a place on Earth is where the sky is seen from
+    for (const [la, lo, , name, tr] of NE_PLACES) add(tr?.[this.lang] || name, [name, ...Object.values(tr || {})], "⌖", () => this.navigate("earth", () => this.glideTo(la, lo, 7)), 6, skyFrom(la, lo));
     let dn = null; try { dn = new Intl.DisplayNames([this.loc, "en"], { type: "region" }); } catch (e) { /* old browser */ }
-    if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5); } }
-    for (const [name, la, lo] of [...MOON_FEATURES, ...MOON_SITES]) add(name, [], "☾", () => this.navigate("moon", () => this.glideTo(la, lo, 3)), 6);
-    for (const [name, la, lo] of [...MARS_FEATURES, ...MARS_SITES]) add(name, [], "♂", () => this.navigate("mars", () => this.glideTo(la, lo, 3)), 6);
-    for (const st of this.stars || []) if (st.n) add(st.n, [], "✧", () => this.navigate("sky", () => this.skyLookStar(st)), 3);
-    add("ISS", ["international space station", "iss"], "🛰", () => this.navigate("earth", () => { const p = this.issNow(Date.now()); if (p) { const [la, lo] = v2ll(p.v); this.glideTo(la, lo, 2.2); } }), 1);
+    if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5, skyFrom(la, lo)); } }
+    for (const [name, la, lo] of [...MOON_FEATURES, ...MOON_SITES]) add(name, [], "☾", () => this.navigate("moon", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("moon"));
+    for (const [name, la, lo] of [...MARS_FEATURES, ...MARS_SITES]) add(name, [], "♂", () => this.navigate("mars", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("mars"), solarFocus({ kind: "planet", ref: 3 }));
+    for (const st of this.stars || []) if (st.n) add(st.n, [], "✧", () => this.navigate("sky", () => this.skyLookStar(st)), 3, () => this.skyLookStar(st));
+    add("ISS", ["international space station", "iss"], "🛰", () => this.navigate("earth", () => { const p = this.issNow(Date.now()); if (p) { const [la, lo] = v2ll(p.v); this.glideTo(la, lo, 2.2); } }), 1, () => { if (!this.skyFind("iss", true)) this.skyPass("ISS"); });
     this.sIdx = { lang: this.lang, items };
     return items;
   },
@@ -190,9 +202,11 @@ const ControlMixin = {
     const out = [];
     for (const it of this.searchIndex()) {
       let s = 9; for (const k of it.keys) { const v = k === f ? 0 : k.startsWith(f) ? 1 : k.includes(" " + f) || k.includes("-" + f) ? 2 : k.includes(f) ? 3 : 9; if (v < s) s = v; }
-      if (s < 9) out.push([s * 10 + it.pri, it]);
+      const here = (this.scene === "sky" && it.sky) || (this.scene === "solar" && it.solar) ? -3 : 0;
+      if (s < 9) out.push([s * 10 + it.pri + here, it]);
     }
-    return out.sort((a, b) => a[0] - b[0]).slice(0, max).map((x) => x[1]);
+    const seen = new Set();
+    return out.sort((a, b) => a[0] - b[0]).filter(([, it]) => { const k = fold(it.name); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, max).map((x) => x[1]);
   },
   /* to a body or object of the solar system and beyond, from wherever the view is */
   goBody(h) {
@@ -206,5 +220,5 @@ const ControlMixin = {
     this.srHits = list;
     this.srList.innerHTML = !q.trim() ? "" : list.length ? list.map((it, i) => `<div class="it${i === 0 ? " on" : ""}" data-i="${i}"><span class="ic">${it.ic}</span>${this.esc(it.name)}</div>`).join("") : `<div class="em">${this.esc(this.ct(3))}</div>`;
   },
-  pickSearch(i) { const it = this.srHits?.[i]; if (!it) return; this.srEl.hidden = true; this.lastInput = performance.now(); it.go(); },
+  pickSearch(i) { const it = this.srHits?.[i]; if (!it) return; this.srEl.hidden = true; this.lastInput = performance.now(); this.searchGo(it); },
 };

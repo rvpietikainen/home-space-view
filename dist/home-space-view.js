@@ -108,22 +108,22 @@ const STR = {
 };
 const pickLang = (l) => { l = (l || "en").toLowerCase(); if (l === "no" || l === "nn" || l.startsWith("nb")) return "nb"; const b = l.split(/[-_]/)[0]; return STR[l] ? l : STR[b] ? b : "en"; };
 // layer menu: title, reset, and names in the order of LAYER_KEYS
-const LAYER_KEYS = ["night_lights", "today", "sun", "aurora", "satellites", "iss", "launches", "earthquakes", "borders", "labels", "people", "stars", "grid", "info"];
+const LAYER_KEYS = ["night_lights", "today", "sun", "aurora", "satellites", "iss", "launches", "earthquakes", "borders", "labels", "people", "stars", "grid", "info", "temperature", "wind"];
 const LY = {
-  en: ["Layers", "Reset", ["Night lights", "Today's clouds", "Sunlight", "Aurora", "Satellites", "ISS", "Launches", "Earthquakes", "Borders & coasts", "Place names", "People", "Stars", "Grid", "Info panel"]],
-  fi: ["Tasot", "Palauta", ["Yövalot", "Tämän päivän pilvet", "Auringonvalo", "Revontulet", "Satelliitit", "ISS", "Laukaisut", "Maanjäristykset", "Rajat ja rannat", "Paikannimet", "Ihmiset", "Tähdet", "Ruudukko", "Tietopaneeli"]],
-  sv: ["Lager", "Återställ", ["Nattljus", "Dagens moln", "Solljus", "Norrsken", "Satelliter", "ISS", "Uppskjutningar", "Jordbävningar", "Gränser och kuster", "Ortnamn", "Personer", "Stjärnor", "Rutnät", "Infopanel"]],
-  nb: ["Lag", "Tilbakestill", ["Nattlys", "Dagens skyer", "Sollys", "Nordlys", "Satellitter", "ISS", "Oppskytinger", "Jordskjelv", "Grenser og kyster", "Stedsnavn", "Personer", "Stjerner", "Rutenett", "Infopanel"]],
-  da: ["Lag", "Nulstil", ["Natlys", "Dagens skyer", "Sollys", "Nordlys", "Satellitter", "ISS", "Opsendelser", "Jordskælv", "Grænser og kyster", "Stednavne", "Personer", "Stjerner", "Gitter", "Infopanel"]],
-  de: ["Ebenen", "Zurücksetzen", ["Nachtlichter", "Heutige Wolken", "Sonnenlicht", "Polarlicht", "Satelliten", "ISS", "Starts", "Erdbeben", "Grenzen & Küsten", "Ortsnamen", "Personen", "Sterne", "Gitter", "Infofeld"]],
-  fr: ["Calques", "Réinitialiser", ["Lumières nocturnes", "Nuages du jour", "Lumière du Soleil", "Aurores", "Satellites", "ISS", "Lancements", "Séismes", "Frontières et côtes", "Noms de lieux", "Personnes", "Étoiles", "Grille", "Panneau d'infos"]],
-  es: ["Capas", "Restablecer", ["Luces nocturnas", "Nubes de hoy", "Luz solar", "Auroras", "Satélites", "ISS", "Lanzamientos", "Terremotos", "Fronteras y costas", "Topónimos", "Personas", "Estrellas", "Cuadrícula", "Panel de información"]],
-  it: ["Livelli", "Ripristina", ["Luci notturne", "Nuvole di oggi", "Luce solare", "Aurora", "Satelliti", "ISS", "Lanci", "Terremoti", "Confini e coste", "Toponimi", "Persone", "Stelle", "Griglia", "Pannello info"]],
-  nl: ["Lagen", "Herstellen", ["Nachtverlichting", "Wolken van vandaag", "Zonlicht", "Poollicht", "Satellieten", "ISS", "Lanceringen", "Aardbevingen", "Grenzen en kusten", "Plaatsnamen", "Personen", "Sterren", "Raster", "Infopaneel"]],
-  pt: ["Camadas", "Repor", ["Luzes noturnas", "Nuvens de hoje", "Luz solar", "Auroras", "Satélites", "ISS", "Lançamentos", "Sismos", "Fronteiras e costas", "Topónimos", "Pessoas", "Estrelas", "Grelha", "Painel de informação"]],
-  pl: ["Warstwy", "Przywróć", ["Światła nocą", "Dzisiejsze chmury", "Światło słoneczne", "Zorza", "Satelity", "ISS", "Starty", "Trzęsienia ziemi", "Granice i wybrzeża", "Nazwy miejsc", "Osoby", "Gwiazdy", "Siatka", "Panel informacji"]],
-  zh: ["图层", "重置", ["夜间灯光", "今日云图", "阳光", "极光", "卫星", "国际空间站", "发射", "地震", "边界与海岸线", "地名", "人员", "星空", "经纬网", "信息面板"]],
-  ja: ["レイヤー", "リセット", ["夜の明かり", "今日の雲", "太陽光", "オーロラ", "人工衛星", "ISS", "打ち上げ", "地震", "国境と海岸線", "地名", "人物", "星", "経緯線", "情報パネル"]],
+  en: ["Layers", "Reset", ["Night lights", "Today's clouds", "Sunlight", "Aurora", "Satellites", "ISS", "Launches", "Earthquakes", "Borders & coasts", "Place names", "People", "Stars", "Grid", "Info panel", "Temperature", "Wind"]],
+  fi: ["Tasot", "Palauta", ["Yövalot", "Tämän päivän pilvet", "Auringonvalo", "Revontulet", "Satelliitit", "ISS", "Laukaisut", "Maanjäristykset", "Rajat ja rannat", "Paikannimet", "Ihmiset", "Tähdet", "Ruudukko", "Tietopaneeli", "Lämpötila", "Tuuli"]],
+  sv: ["Lager", "Återställ", ["Nattljus", "Dagens moln", "Solljus", "Norrsken", "Satelliter", "ISS", "Uppskjutningar", "Jordbävningar", "Gränser och kuster", "Ortnamn", "Personer", "Stjärnor", "Rutnät", "Infopanel", "Temperatur", "Vind"]],
+  nb: ["Lag", "Tilbakestill", ["Nattlys", "Dagens skyer", "Sollys", "Nordlys", "Satellitter", "ISS", "Oppskytinger", "Jordskjelv", "Grenser og kyster", "Stedsnavn", "Personer", "Stjerner", "Rutenett", "Infopanel", "Temperatur", "Vind"]],
+  da: ["Lag", "Nulstil", ["Natlys", "Dagens skyer", "Sollys", "Nordlys", "Satellitter", "ISS", "Opsendelser", "Jordskælv", "Grænser og kyster", "Stednavne", "Personer", "Stjerner", "Gitter", "Infopanel", "Temperatur", "Vind"]],
+  de: ["Ebenen", "Zurücksetzen", ["Nachtlichter", "Heutige Wolken", "Sonnenlicht", "Polarlicht", "Satelliten", "ISS", "Starts", "Erdbeben", "Grenzen & Küsten", "Ortsnamen", "Personen", "Sterne", "Gitter", "Infofeld", "Temperatur", "Wind"]],
+  fr: ["Calques", "Réinitialiser", ["Lumières nocturnes", "Nuages du jour", "Lumière du Soleil", "Aurores", "Satellites", "ISS", "Lancements", "Séismes", "Frontières et côtes", "Noms de lieux", "Personnes", "Étoiles", "Grille", "Panneau d'infos", "Température", "Vent"]],
+  es: ["Capas", "Restablecer", ["Luces nocturnas", "Nubes de hoy", "Luz solar", "Auroras", "Satélites", "ISS", "Lanzamientos", "Terremotos", "Fronteras y costas", "Topónimos", "Personas", "Estrellas", "Cuadrícula", "Panel de información", "Temperatura", "Viento"]],
+  it: ["Livelli", "Ripristina", ["Luci notturne", "Nuvole di oggi", "Luce solare", "Aurora", "Satelliti", "ISS", "Lanci", "Terremoti", "Confini e coste", "Toponimi", "Persone", "Stelle", "Griglia", "Pannello info", "Temperatura", "Vento"]],
+  nl: ["Lagen", "Herstellen", ["Nachtverlichting", "Wolken van vandaag", "Zonlicht", "Poollicht", "Satellieten", "ISS", "Lanceringen", "Aardbevingen", "Grenzen en kusten", "Plaatsnamen", "Personen", "Sterren", "Raster", "Infopaneel", "Temperatuur", "Wind"]],
+  pt: ["Camadas", "Repor", ["Luzes noturnas", "Nuvens de hoje", "Luz solar", "Auroras", "Satélites", "ISS", "Lançamentos", "Sismos", "Fronteiras e costas", "Topónimos", "Pessoas", "Estrelas", "Grelha", "Painel de informação", "Temperatura", "Vento"]],
+  pl: ["Warstwy", "Przywróć", ["Światła nocą", "Dzisiejsze chmury", "Światło słoneczne", "Zorza", "Satelity", "ISS", "Starty", "Trzęsienia ziemi", "Granice i wybrzeża", "Nazwy miejsc", "Osoby", "Gwiazdy", "Siatka", "Panel informacji", "Temperatura", "Wiatr"]],
+  zh: ["图层", "重置", ["夜间灯光", "今日云图", "阳光", "极光", "卫星", "国际空间站", "发射", "地震", "边界与海岸线", "地名", "人员", "星空", "经纬网", "信息面板", "气温", "风"]],
+  ja: ["レイヤー", "リセット", ["夜の明かり", "今日の雲", "太陽光", "オーロラ", "人工衛星", "ISS", "打ち上げ", "地震", "国境と海岸線", "地名", "人物", "星", "経緯線", "情報パネル", "気温", "風"]],
 };
 // solar system and Mars: [Sun, Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto], then other words
 const SS = {
@@ -225,7 +225,7 @@ const SCENE_LAYERS = {
   moon: ["labels", "sites", "sun", "stars", "grid", "info"],
   mars: ["labels", "sites", "sun", "stars", "grid", "info"],
   body: ["sun", "stars", "info"],
-  sky: ["stars", "labels", "sun", "aurora", "satellites", "iss", "grid", "info"],
+  sky: ["stars", "milky_way", "constellations", "const_names", "labels", "sun", "aurora", "satellites", "iss", "grid", "ground", "atmosphere", "night_mode", "info"],
 };
 const CZ_LYR = { orbits: 0, probes: 1, belts: 2, small_bodies: 3, space_weather: 4, heliosphere: 5, sites: 6 };
 
@@ -1070,6 +1070,162 @@ const SOURCES = [
   { k: "always", name: "Computed in the card", url: "", what: "Sun and Moon positions, phases, rise and set, libration (Meeus, Astronomical Algorithms; Astronomical Almanac); SGP4 (Hoots & Roehrich 1980; Vallado et al. 2006)", lic: "" },
 ];
 
+/* ------------------------------------------------------------- GRIB2
+ * Just enough GRIB edition 2 to read NOAA GFS fields: grid template 3.0 (regular latitude/longitude), data
+ * representation 5.0 (simple packing) and 5.3 (complex packing with spatial differencing), no bitmap.
+ * Written from the WMO Manual on Codes (FM 92 GRIB edition 2) and NCEP's g2clib unpacking (comunpack.c). */
+function gribDecode(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  if (dv.getUint32(0) !== 0x47524942 || u8[7] !== 2) throw new Error("not GRIB2");
+  const sm16 = (o) => { const v = dv.getUint16(o); return v & 0x8000 ? -(v & 0x7fff) : v; }; // sign and magnitude
+  const smN = (o, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + u8[o + i]; const top = 2 ** (8 * n - 1); return v >= top ? -(v - top) : v; };
+  let p = 16, grid = null, drs = null, data = null;
+  while (p < u8.length - 4) {
+    if (dv.getUint32(p) === 0x37373737) break; // "7777"
+    const len = dv.getUint32(p), sec = u8[p + 4];
+    if (sec === 3) {
+      const tpl = dv.getUint16(p + 12); if (tpl !== 0) throw new Error("grid template " + tpl);
+      grid = { ni: dv.getUint32(p + 30), nj: dv.getUint32(p + 34), la1: dv.getInt32(p + 46) / 1e6, lo1: dv.getInt32(p + 50) / 1e6, la2: dv.getInt32(p + 55) / 1e6, lo2: dv.getInt32(p + 59) / 1e6, scan: u8[p + 71] };
+      if (dv.getUint32(p + 46) & 0x80000000) grid.la1 = -(dv.getUint32(p + 46) & 0x7fffffff) / 1e6; // GRIB2 uses sign and magnitude here too
+      if (dv.getUint32(p + 55) & 0x80000000) grid.la2 = -(dv.getUint32(p + 55) & 0x7fffffff) / 1e6;
+    } else if (sec === 5) {
+      const n = dv.getUint32(p + 5), tpl = dv.getUint16(p + 9);
+      drs = { n, tpl, R: dv.getFloat32(p + 11), E: sm16(p + 15), D: sm16(p + 17), nbits: u8[p + 19] };
+      if (tpl === 3) Object.assign(drs, {
+        miss: u8[p + 22], ng: dv.getUint32(p + 31), wref: u8[p + 35], wbits: u8[p + 36], lref: dv.getUint32(p + 37), linc: u8[p + 41],
+        llast: dv.getUint32(p + 42), lbits: u8[p + 46], order: u8[p + 47], ndes: u8[p + 48],
+      });
+      else if (tpl !== 0) throw new Error("data template " + tpl);
+    } else if (sec === 6) { if (u8[p + 5] !== 255) throw new Error("bitmaps are not supported"); }
+    else if (sec === 7) data = { off: p + 5, end: p + len };
+    p += len;
+  }
+  if (!grid || !drs || !data) throw new Error("incomplete message");
+  // bit reader
+  let bit = data.off * 8;
+  const read = (w) => { let v = 0; for (let i = 0; i < w; i++) { v = v * 2 + ((u8[bit >> 3] >> (7 - (bit & 7))) & 1); bit++; } return v; };
+  const align = () => { bit = Math.ceil(bit / 8) * 8; };
+  const n = drs.n, X = new Float64Array(n);
+  if (drs.tpl === 0) { if (drs.nbits) for (let i = 0; i < n; i++) X[i] = read(drs.nbits); }
+  else {
+    if (drs.miss !== 0) throw new Error("missing-value management is not supported");
+    let ival1 = 0, ival2 = 0, minsd = 0;
+    if (drs.order > 0) {
+      const o = bit >> 3, w = drs.ndes;
+      ival1 = smN(o, w); if (drs.order === 2) ival2 = smN(o + w, w); minsd = smN(o + w * drs.order, w);
+      bit += 8 * w * (drs.order + 1);
+    }
+    const ng = drs.ng, ref = new Float64Array(ng), wid = new Uint8Array(ng), len = new Uint32Array(ng);
+    for (let g = 0; g < ng; g++) ref[g] = drs.nbits ? read(drs.nbits) : 0; align();
+    for (let g = 0; g < ng; g++) wid[g] = drs.wref + (drs.wbits ? read(drs.wbits) : 0); align();
+    for (let g = 0; g < ng; g++) len[g] = drs.lref + (drs.lbits ? read(drs.lbits) : 0) * drs.linc; align();
+    len[ng - 1] = drs.llast;
+    let k = 0;
+    for (let g = 0; g < ng; g++) { const w = wid[g], r = ref[g]; for (let i = 0; i < len[g] && k < n; i++) X[k++] = r + (w ? read(w) : 0); }
+    if (drs.order === 1) { X[0] = ival1; for (let i = 1; i < n; i++) X[i] = X[i] + minsd + X[i - 1]; }
+    else if (drs.order === 2) { X[0] = ival1; X[1] = ival2; for (let i = 2; i < n; i++) X[i] = X[i] + minsd + 2 * X[i - 1] - X[i - 2]; }
+  }
+  const out = new Float32Array(n), e2 = 2 ** drs.E, d10 = 10 ** drs.D;
+  for (let i = 0; i < n; i++) out[i] = (drs.R + X[i] * e2) / d10;
+  return { ...grid, values: out };
+}
+/* the newest GFS run on the AWS open data bucket that has the forecast hour nearest to now; fields by their .idx names */
+async function loadGFS(names) {
+  const B = "https://noaa-gfs-bdp-pds.s3.amazonaws.com", now = Date.now();
+  for (let back = 4; back <= 22; back += 6) {
+    const run = new Date(now - back * 36e5); run.setUTCMinutes(0, 0, 0); run.setUTCHours(Math.floor(run.getUTCHours() / 6) * 6);
+    const ymd = run.toISOString().slice(0, 10).replace(/-/g, ""), hh = String(run.getUTCHours()).padStart(2, "0");
+    const fh = Math.max(0, Math.min(120, Math.round((now - run.getTime()) / 108e5) * 3)), f = String(fh).padStart(3, "0");
+    const url = `${B}/gfs.${ymd}/${hh}/atmos/gfs.t${hh}z.pgrb2.1p00.f${f}`;
+    let idx; try { const r = await fetch(url + ".idx"); if (!r.ok) continue; idx = (await r.text()).split("\n"); } catch (e) { continue; }
+    const out = { run: run.getTime(), valid: run.getTime() + fh * 36e5 };
+    for (const [key, name] of Object.entries(names)) {
+      const i = idx.findIndex((l) => l.includes(`:${name}:`)); if (i < 0) throw new Error("no " + name);
+      const a = +idx[i].split(":")[1], b = idx[i + 1] ? +idx[i + 1].split(":")[1] - 1 : "";
+      const r = await fetch(url, { headers: { Range: `bytes=${a}-${b}` } }); if (!r.ok) throw new Error(r.status + " " + name);
+      out[key] = gribDecode(await r.arrayBuffer());
+    }
+    return out;
+  }
+  throw new Error("no GFS run found");
+}
+
+/* ------------------------------------------------------------- weather: temperature and wind
+ * NOAA GFS 1° forecast for the hour nearest to now (public domain, AWS Open Data): 2 m temperature as a colour layer,
+ * 10 m wind as drifting particles. Values are the model's, at the forecast's valid time shown in the info panel. */
+const TMP_STOPS = [[-40, [92, 48, 140]], [-25, [64, 90, 220]], [-10, [80, 170, 245]], [0, [228, 242, 255]], [10, [130, 220, 150]], [20, [255, 214, 70]], [30, [255, 140, 50]], [40, [215, 40, 50]]];
+function tmpRGB(c) {
+  if (c <= TMP_STOPS[0][0]) return TMP_STOPS[0][1]; const L = TMP_STOPS[TMP_STOPS.length - 1]; if (c >= L[0]) return L[1];
+  const k = TMP_STOPS.findIndex((s) => s[0] > c), [a, A] = TMP_STOPS[k - 1], [b, B] = TMP_STOPS[k], w = (c - a) / (b - a);
+  return A.map((x, i) => Math.round(x + (B[i] - x) * w));
+}
+// [temperature, wind, forecast valid, at home]
+const WX_T = {
+  en: ["Temperature", "Wind", "GFS forecast for", "home"], fi: ["Lämpötila", "Tuuli", "GFS-ennuste klo", "kotona"], sv: ["Temperatur", "Vind", "GFS-prognos för", "hemma"],
+  nb: ["Temperatur", "Vind", "GFS-prognose for", "hjemme"], da: ["Temperatur", "Vind", "GFS-prognose for", "hjemme"], de: ["Temperatur", "Wind", "GFS-Vorhersage für", "zu Hause"],
+  fr: ["Température", "Vent", "Prévision GFS pour", "à la maison"], es: ["Temperatura", "Viento", "Pronóstico GFS para", "en casa"], it: ["Temperatura", "Vento", "Previsione GFS per", "a casa"],
+  nl: ["Temperatuur", "Wind", "GFS-verwachting voor", "thuis"], pt: ["Temperatura", "Vento", "Previsão GFS para", "em casa"], pl: ["Temperatura", "Wiatr", "Prognoza GFS na", "w domu"],
+  zh: ["气温", "风", "GFS 预报时间", "家中"], ja: ["気温", "風", "GFS 予報時刻", "自宅"],
+};
+
+const WeatherMixin = {
+  wxT(i) { return (WX_T[this.lang] || WX_T.en)[i]; },
+  loadWeather() {
+    if (this.gfsReq && Date.now() - this.gfsReq < 3 * 36e5) return; this.gfsReq = Date.now();
+    loadGFS({ t: "TMP:2 m above ground", u: "UGRD:10 m above ground", v: "VGRD:10 m above ground" }).then((d) => {
+      this.gfs = d;
+      const T = d.t, px = new Uint8Array(360 * 181 * 4);
+      for (let j = 0; j < T.nj; j++) for (let i = 0; i < T.ni; i++) { const c = tmpRGB(T.values[j * T.ni + i] - 273.15), o = ((180 - j) * 360 + i) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; }
+      this.gl.texture("tmp", px, { w: 360, h: 181 }); this.wind = null; this.dirty = true; this.lastInfo = 0;
+    }).catch(() => { this.gfsReq = Date.now() - 2.5 * 36e5; }); // try again in half an hour
+  },
+  /* bilinear value of a GFS field at a place */
+  gfsAt(G, lat, lon) {
+    const y = clamp(G.la1 - lat, 0, G.nj - 1), x = wrap360(lon - G.lo1), j = Math.min(Math.floor(y), G.nj - 2), i = Math.floor(x) % G.ni, i2 = (i + 1) % G.ni, fy = y - j, fx = x - Math.floor(x), V = G.values, n = G.ni;
+    return (V[j * n + i] * (1 - fx) + V[j * n + i2] * fx) * (1 - fy) + (V[(j + 1) * n + i] * (1 - fx) + V[(j + 1) * n + i2] * fx) * fy;
+  },
+  /* particles drift with the 10 m wind: a few hundred to a few thousand, depending on the zoom; each keeps a short trail */
+  drawWind(g, K, z) {
+    const G = this.gfs; if (!G) return;
+    const H = 9, N = Math.round(clamp(1400 * Math.sqrt(Math.min(z, 6)), 900, 3000)), dp = this.dpr, now = performance.now();
+    let W = this.wind;
+    if (!W || W.n !== N) W = this.wind = { n: N, lat: new Float32Array(N), lon: new Float32Array(N), age: new Float32Array(N), max: new Float32Array(N), tr: new Float32Array(N * H * 2), len: new Uint8Array(N), t: now, acc: 0 };
+    const dt = Math.min(0.1, (now - W.t) / 1000); W.t = now; W.acc += dt; const shift = W.acc >= 0.07; if (shift) W.acc = 0; // trails keep a point every 70 ms, whatever the frame rate
+    const cv = v2ll(K.C), cap = clamp(160 / z, 8, 89) * RAD; // spawn inside the visible cap around the view's centre
+    const spawn = (k) => {
+      const c = ll2v(cv[0], cv[1]), e = norm(cross([0, 0, 1], c)), nn = cross(c, e), a = Math.random() * 2 * Math.PI, r = Math.acos(1 - Math.random() * (1 - Math.cos(cap)));
+      const v = add(scale(c, Math.cos(r)), add(scale(e, Math.sin(r) * Math.cos(a)), nn, Math.sin(r) * Math.sin(a)));
+      const [la, lo] = v2ll(v); W.lat[k] = la; W.lon[k] = lo; W.age[k] = 0; W.max[k] = 2 + Math.random() * 3; W.len[k] = 0;
+    };
+    const step = (3.2 / Math.pow(z, 0.8)) * dt; // degrees per second per m/s, so the drift looks alike at every zoom
+    const buckets = [[], [], [], []];
+    for (let k = 0; k < N; k++) {
+      if (W.age[k] >= W.max[k] || W.max[k] === 0) spawn(k);
+      const la = W.lat[k], lo = W.lon[k], u = this.gfsAt(G.u, la, lo), v = this.gfsAt(G.v, la, lo), sp = Math.hypot(u, v);
+      W.lat[k] = clamp(la + v * step * 0.12, -89, 89); W.lon[k] = lo + (u * step * 0.12) / Math.max(0.2, Math.cos(la * RAD)); W.age[k] += dt;
+      // trail: newest first
+      const o = k * H * 2; if (shift || W.len[k] === 0) { W.tr.copyWithin(o + 2, o, o + (H - 1) * 2); if (W.len[k] < H) W.len[k]++; } W.tr[o] = W.lat[k]; W.tr[o + 1] = W.lon[k];
+      if (W.len[k] < 2) continue;
+      const pts = []; let ok = true;
+      for (let h = 0; h < W.len[k]; h++) { const p = ll2v(W.tr[o + h * 2], W.tr[o + h * 2 + 1]); if (!K.onSide(p)) { ok = false; break; } const q = K.proj(p); if (!q) { ok = false; break; } pts.push(q); }
+      if (!ok) { W.age[k] = W.max[k]; continue; }
+      buckets[sp < 4 ? 0 : sp < 8 ? 1 : sp < 14 ? 2 : 3].push(pts);
+    }
+    g.lineCap = "round";
+    buckets.forEach((B, b) => {
+      g.strokeStyle = ["rgba(255,255,255,.28)", "rgba(255,255,255,.5)", "rgba(255,255,255,.75)", "rgba(255,236,200,.95)"][b]; g.lineWidth = (0.8 + b * 0.25) * dp;
+      g.beginPath(); for (const pts of B) { g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); } g.stroke();
+    });
+    this.dirty = true;
+  },
+  weatherRows(rows) {
+    const s = this.cfg.show, G = this.gfs; if (!(s.temperature || s.wind) || !G) return;
+    const [la, lo] = this.home, T = this.gfsAt(G.t, la, lo) - 273.15, u = this.gfsAt(G.u, la, lo), v = this.gfsAt(G.v, la, lo), from = wrap360(Math.atan2(-u, -v) * DEG);
+    const bar = s.temperature ? ` <span style="display:inline-block;width:70px;height:7px;border-radius:3px;vertical-align:middle;background:linear-gradient(90deg,${TMP_STOPS.map(([c, x]) => `rgb(${x.join(",")}) ${((c + 40) / 80 * 100).toFixed(0)}%`).join(",")})"></span> <small>−40…+40 °C</small>` : "";
+    rows.unshift(`🌡 ${this.esc(this.wxT(2))} <b>${this.fmt("dt", G.valid)}</b> · ${this.esc(this.wxT(3))} <b>${this.num(T, 1)} °C</b> · ${this.num(Math.hypot(u, v), 1)} m/s ${this.esc(this.compass(from))}${bar}`);
+  },
+};
+
 /* ------------------------------------------------------------- renderer
  * One full-screen triangle; the fragment shader ray-casts a unit sphere, so the globe stays perfectly
  * round at any zoom and needs no mesh. Used for the Earth and the Moon. */
@@ -1077,10 +1233,10 @@ const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
 const FS = `#version 300 es
 precision highp float;
-uniform vec2 uCen; uniform float uFoc, uTexW, uNight, uAur, uGrid, uHasNight, uHasAur, uKind, uShine, uHasDet, uHasDetN, uAmb, uHasToday, uHasDetT, uHasToday2, uHasIR;
+uniform vec2 uCen; uniform float uFoc, uTexW, uNight, uAur, uGrid, uHasNight, uHasAur, uKind, uShine, uHasDet, uHasDetN, uAmb, uHasToday, uHasDetT, uHasToday2, uHasIR, uHasTmp;
 uniform vec4 uDet;
 uniform vec3 uCam, uR, uU, uF, uSun;
-uniform sampler2D tDay, tNight, tAur, tDet, tDetN, tToday, tDetT, tToday2, tIR;
+uniform sampler2D tDay, tNight, tAur, tDet, tDetN, tToday, tDetT, tToday2, tIR, tTmp;
 out vec4 o;
 const float PI = 3.14159265;
 void main(){
@@ -1143,6 +1299,10 @@ void main(){
       float k = smoothstep(.13, .6, max(nl.r, nl.g)) * 1.25 * (1. - .75 * ca); col += k * vec3(1., .8, .5) * (1. - dayf) * uNight;
     }
     col += vec3(.10, .12, .16) * cl * ca * (1. - dayf);                    // clouds stay faintly visible on the night side
+    if (uHasTmp > .5) {                                                       // forecast temperature, readable on the night side too
+      vec3 tc = texture(tTmp, vec2((mod(dlo + 360., 360.) + .5) / 360., (dla + 90.5) / 181.)).rgb;
+      col = mix(col, tc * (.45 + .55 * max(dayf, .35)), .6);
+    }
     if (uHasAur > .5) {
       float a = texture(tAur, vec2((mod(dlo + 360., 360.) + .5) / 360., (dla + 90.5) / 181.)).r; a = smoothstep(.02, .5, a);
       vec3 ac = mix(vec3(.15, 1., .45), vec3(.85, .30, 1.), smoothstep(.6, 1., a)); col += ac * a * .7 * (1. - dayf * .9) * uAur;
@@ -1197,10 +1357,10 @@ class GlobeGL {
     for (const k of ["uCam", "uR", "uU", "uF", "uSun"]) g.uniform3fv(u(k), v[k]);
     const has = (k) => (k && this.tex[k] ? 1 : 0);
     g.uniform1f(u("uKind"), v.kind); g.uniform1f(u("uShine"), v.shine || 0); g.uniform1f(u("uAmb"), v.amb ?? 0.035); g.uniform1f(u("uHasToday"), v.today && this.tex[v.today] ? 1 : 0);
-    g.uniform1f(u("uNight"), v.nightOn ? 1 : 0); g.uniform1f(u("uAur"), v.aurOn ? 1 : 0); g.uniform1f(u("uGrid"), v.grid ? 1 : 0); g.uniform1f(u("uHasIR"), has(v.ir));
+    g.uniform1f(u("uNight"), v.nightOn ? 1 : 0); g.uniform1f(u("uAur"), v.aurOn ? 1 : 0); g.uniform1f(u("uGrid"), v.grid ? 1 : 0); g.uniform1f(u("uHasIR"), has(v.ir)); g.uniform1f(u("uHasTmp"), has(v.tmp));
     g.uniform1f(u("uHasNight"), has(v.night)); g.uniform1f(u("uHasAur"), has(v.aur)); g.uniform1f(u("uHasDet"), v.detBox ? has(v.det) : 0); g.uniform1f(u("uHasDetN"), v.detBox ? has(v.detN) : 0); g.uniform1f(u("uHasDetT"), v.detBox && v.today ? has(v.detT) : 0); g.uniform1f(u("uHasToday2"), v.today ? has(v.today2) : 0);
     g.uniform4fv(u("uDet"), v.detBox || [0, 0, 1, 1]);
-    [["tDay", v.day], ["tNight", v.night], ["tAur", v.aur], ["tDet", v.det], ["tDetN", v.detN], ["tToday", v.today], ["tDetT", v.detT], ["tToday2", v.today2], ["tIR", v.ir]].forEach(([n, k], i) => {
+    [["tDay", v.day], ["tNight", v.night], ["tAur", v.aur], ["tDet", v.det], ["tDetN", v.detN], ["tToday", v.today], ["tDetT", v.detT], ["tToday2", v.today2], ["tIR", v.ir], ["tTmp", v.tmp]].forEach(([n, k], i) => {
       g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, (k && this.tex[k]) || this.black); g.uniform1i(u(n), i);
     });
     g.bindBuffer(g.ARRAY_BUFFER, this.buf); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLES, 0, 3);
@@ -1300,7 +1460,8 @@ const ControlMixin = {
       this.skyAt = c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon) ? [clamp(+c.lat, -90, 90), wrap180(+c.lon)] : null; // the sky from another place
       this.navigate("sky", () => {
         if (c.time != null) { const o = this.parseSkyTime(c.time); if (o != null) this.skyOff = o; } else if (!c.pass) this.skyOff = 0;
-        if (c.pass) this.skyPass(c.pass === true ? "ISS" : c.pass); else if (c.find || c.follow) this.skyFind(c.find || c.follow, !!c.follow);
+        if (c.pass) this.skyPass(c.pass === true ? "ISS" : c.pass);
+        else if (c.find || c.follow) { if (!this.skyFind(c.find || c.follow, !!c.follow)) { const r = this.search(c.find || c.follow, 1)[0]; if (r?.sky) r.sky(); } }
         if (c.az != null) this.target.lon = wrap180(+c.az); if (c.alt != null) this.target.lat = clamp(+c.alt, -10, 89);
         if (c.zoom != null) this.target.zoom = clamp(+c.zoom, 0.67, 60); else if (c.fov != null) this.target.zoom = clamp(80 / +c.fov, 0.67, 60);
       });
@@ -1318,7 +1479,13 @@ const ControlMixin = {
       else this.findGo(view);
     }
   },
-  findGo(q) { const r = this.search(q, 1)[0]; if (r) r.go(); return !!r; },
+  findGo(q) { const r = this.search(q, 1)[0]; if (r) this.searchGo(r); return !!r; },
+  /* the same entry acts by the view: turn the sky to it, focus it in the solar system, or travel to it */
+  searchGo(it) {
+    if (this.scene === "sky" && it.sky) { it.sky(); return; }
+    if (this.scene === "solar" && it.solar && !this.trip) { it.solar(); return; }
+    it.go();
+  },
   /* run fn once the view is in scene sc, travelling there first if needed */
   navigate(sc, fn) { // sc null: wait until the current trip has landed
     if ((sc == null || this.scene === sc) && !this.trip && !this.leaving) { if (fn) fn(); return; }
@@ -1375,23 +1542,28 @@ const ControlMixin = {
   /* ---- search: one index for the search box and the "find" command */
   searchIndex() {
     if (this.sIdx?.lang === this.lang) return this.sIdx.items;
-    const items = [], n = this.ss("n"), en = SS.en.n, add = (name, keys, ic, go, pri = 5) => items.push({ name, keys: [...new Set([name, ...keys].filter(Boolean).map(fold))], ic, go, pri });
-    add(n[0], [en[0], "sun"], "☉", () => this.goBody({ kind: "sun" }), 0);
-    PLANETS.forEach((p, i) => add(n[i + 1], [en[i + 1], p[0]], ["☿", "♀", "⊕", "♂", "♃", "♄", "⛢", "♆", "♇"][i], i === 2 ? () => this.navigate("earth", () => this.goHome()) : () => this.goBody({ kind: "planet", ref: i }), 0));
-    add(this.t("moon"), ["moon", "luna"], "☾", () => this.navigate("moon", null), 0);
-    for (const row of SMALL_BODIES) add(row[0].replace(/^\d+\s+/, ""), [row[0]], "☄", () => this.goBody({ kind: "small", ref: row }), 2);
-    for (const pr of PROBES) add(pr.name, [], "🛰", () => this.goBody({ kind: "probe", ref: pr }), 2);
+    // each entry: go (from a globe), sky (in the sky view: turn to it) and solar (in the solar system view: focus at that scale)
+    const items = [], n = this.ss("n"), en = SS.en.n, add = (name, keys, ic, go, pri = 5, sky = null, solar = null) => items.push({ name, keys: [...new Set([name, ...keys].filter(Boolean).map(fold))], ic, go, pri, sky, solar });
+    const solarFocus = (h) => () => this.go(h, { z: this.focusZoom(h) });
+    const skyObj = (h, name) => () => { const eq = this.skyEqOf(h); if (eq) this.skyLookEq(eq, name); };
+    add(n[0], [en[0], "sun"], "☉", () => this.goBody({ kind: "sun" }), 0, () => this.skyFind("sun"), solarFocus({ kind: "sun" }));
+    PLANETS.forEach((p, i) => add(n[i + 1], [en[i + 1], p[0]], ["☿", "♀", "⊕", "♂", "♃", "♄", "⛢", "♆", "♇"][i], i === 2 ? () => this.navigate("earth", () => this.goHome()) : () => this.goBody({ kind: "planet", ref: i }), 0,
+      i === 2 ? null : () => this.skyFind(en[i + 1]), solarFocus({ kind: "planet", ref: i })));
+    add(this.t("moon"), ["moon", "luna"], "☾", () => this.navigate("moon", null), 0, () => this.skyFind("moon"), solarFocus({ kind: "planet", ref: 2 }));
+    for (const row of SMALL_BODIES) { const nmB = row[0].replace(/^\d+\s+/, ""), h = { kind: "small", ref: row }; add(nmB, [row[0]], "☄", () => this.goBody(h), 2, skyObj(h, nmB), solarFocus(h)); }
+    for (const pr of PROBES) { const h = { kind: "probe", ref: pr }; add(pr.name, [], "🛰", () => this.goBody(h), 2, skyObj(h, pr.name), solarFocus(h)); }
     const cz = this.cz || (this.cz = buildCosmos()), nm = (x) => czName(x, this.lang), alt = (x) => (typeof x === "string" ? [] : Object.values(x));
-    for (const st of cz.stars) add(nm(st.n), alt(st.n), "✦", () => this.goBody({ kind: "cstar", ref: st }), 3);
-    for (const ga of cz.local) add(nm(ga.n), alt(ga.n), "🌀", () => this.goBody({ kind: "cgal", ref: ga }), 3);
-    for (const cl of cz.clusters) add(nm(cl.n), alt(cl.n), "✺", () => this.goBody({ kind: "ccl", ref: cl }), 4);
-    for (const [la, lo, , name, tr] of NE_PLACES) add(tr?.[this.lang] || name, [name, ...Object.values(tr || {})], "⌖", () => this.navigate("earth", () => this.glideTo(la, lo, 7)), 6);
+    for (const st of cz.stars) { const h = { kind: "cstar", ref: st }; add(nm(st.n), alt(st.n), "✦", () => this.goBody(h), 3, skyObj(h, nm(st.n)), solarFocus(h)); }
+    for (const ga of cz.local) { const h = { kind: "cgal", ref: ga }; add(nm(ga.n), alt(ga.n), "🌀", () => this.goBody(h), 3, skyObj(h, nm(ga.n)), solarFocus(h)); }
+    for (const cl of cz.clusters) { const h = { kind: "ccl", ref: cl }; add(nm(cl.n), alt(cl.n), "✺", () => this.goBody(h), 4, skyObj(h, nm(cl.n)), solarFocus(h)); }
+    const skyFrom = (la, lo) => () => { this.skyAt = [la, lo]; this.lastInfo = 0; this.dirty = true; }; // in the sky view a place on Earth is where the sky is seen from
+    for (const [la, lo, , name, tr] of NE_PLACES) add(tr?.[this.lang] || name, [name, ...Object.values(tr || {})], "⌖", () => this.navigate("earth", () => this.glideTo(la, lo, 7)), 6, skyFrom(la, lo));
     let dn = null; try { dn = new Intl.DisplayNames([this.loc, "en"], { type: "region" }); } catch (e) { /* old browser */ }
-    if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5); } }
-    for (const [name, la, lo] of [...MOON_FEATURES, ...MOON_SITES]) add(name, [], "☾", () => this.navigate("moon", () => this.glideTo(la, lo, 3)), 6);
-    for (const [name, la, lo] of [...MARS_FEATURES, ...MARS_SITES]) add(name, [], "♂", () => this.navigate("mars", () => this.glideTo(la, lo, 3)), 6);
-    for (const st of this.stars || []) if (st.n) add(st.n, [], "✧", () => this.navigate("sky", () => this.skyLookStar(st)), 3);
-    add("ISS", ["international space station", "iss"], "🛰", () => this.navigate("earth", () => { const p = this.issNow(Date.now()); if (p) { const [la, lo] = v2ll(p.v); this.glideTo(la, lo, 2.2); } }), 1);
+    if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5, skyFrom(la, lo)); } }
+    for (const [name, la, lo] of [...MOON_FEATURES, ...MOON_SITES]) add(name, [], "☾", () => this.navigate("moon", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("moon"));
+    for (const [name, la, lo] of [...MARS_FEATURES, ...MARS_SITES]) add(name, [], "♂", () => this.navigate("mars", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("mars"), solarFocus({ kind: "planet", ref: 3 }));
+    for (const st of this.stars || []) if (st.n) add(st.n, [], "✧", () => this.navigate("sky", () => this.skyLookStar(st)), 3, () => this.skyLookStar(st));
+    add("ISS", ["international space station", "iss"], "🛰", () => this.navigate("earth", () => { const p = this.issNow(Date.now()); if (p) { const [la, lo] = v2ll(p.v); this.glideTo(la, lo, 2.2); } }), 1, () => { if (!this.skyFind("iss", true)) this.skyPass("ISS"); });
     this.sIdx = { lang: this.lang, items };
     return items;
   },
@@ -1400,9 +1572,11 @@ const ControlMixin = {
     const out = [];
     for (const it of this.searchIndex()) {
       let s = 9; for (const k of it.keys) { const v = k === f ? 0 : k.startsWith(f) ? 1 : k.includes(" " + f) || k.includes("-" + f) ? 2 : k.includes(f) ? 3 : 9; if (v < s) s = v; }
-      if (s < 9) out.push([s * 10 + it.pri, it]);
+      const here = (this.scene === "sky" && it.sky) || (this.scene === "solar" && it.solar) ? -3 : 0;
+      if (s < 9) out.push([s * 10 + it.pri + here, it]);
     }
-    return out.sort((a, b) => a[0] - b[0]).slice(0, max).map((x) => x[1]);
+    const seen = new Set();
+    return out.sort((a, b) => a[0] - b[0]).filter(([, it]) => { const k = fold(it.name); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, max).map((x) => x[1]);
   },
   /* to a body or object of the solar system and beyond, from wherever the view is */
   goBody(h) {
@@ -1416,8 +1590,28 @@ const ControlMixin = {
     this.srHits = list;
     this.srList.innerHTML = !q.trim() ? "" : list.length ? list.map((it, i) => `<div class="it${i === 0 ? " on" : ""}" data-i="${i}"><span class="ic">${it.ic}</span>${this.esc(it.name)}</div>`).join("") : `<div class="em">${this.esc(this.ct(3))}</div>`;
   },
-  pickSearch(i) { const it = this.srHits?.[i]; if (!it) return; this.srEl.hidden = true; this.lastInput = performance.now(); it.go(); },
+  pickSearch(i) { const it = this.srHits?.[i]; if (!it) return; this.srEl.hidden = true; this.lastInput = performance.now(); this.searchGo(it); },
 };
+
+/* ------------------------------------------------------------- constellations
+ * Lines (stick figures), names and label positions from d3-celestial by Olaf Frohn, data/constellations*.json,
+ * used under its licence:
+ *
+ * Copyright (c) 2015, Olaf Frohn
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+ *
+ * 3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ * Rows: [abbreviation, Latin name, label RA°, label Dec°, rank 1–3, {language: name}, [[RA°, Dec°, …] per line]]. */
+const CONSTELLATIONS = [["And","Andromeda",0.8,43,1,{"fr":"Andromède","es":"Andrómeda","zh":"仙女座","ja":"アンドロメダ座"},[[30.97,42.33,17.43,35.62,9.83,30.86,2.1,29.09],[14.3,23.42,11.83,24.27,9.64,29.31,9.83,30.86,9.22,33.72,354.53,43.27,345.48,42.33],[354.53,43.27,355.1,44.33,354.39,46.46],[17.43,35.62,14.19,38.5,12.45,41.08,17.38,47.24,24.5,48.63],[355.1,44.33,356.51,46.42]]],["Ant","Antlia",156,-36,3,{"en":"Air Pump","fi":"Ilmapumppu","de":"Luftpumpe","fr":"Machine Pneumatique","es":"Máquina Neumática","it":"Macchina Pneumatica","zh":"唧筒座","ja":"ポンプ座"},[[142.31,-35.95,156.79,-31.07,164.18,-37.14]]],["Aps","Apus",240,-74,3,{"en":"Bird of Paradise","fi":"Paratiisilintu","de":"Paradiesvogel","fr":"Oiseau de Paradis","es":"Ave del Paraíso","it":"Uccello del Paradiso","zh":"天燕座","ja":"ふうちょう座"},[[221.97,-79.04,245.09,-78.7,250.77,-77.52,248.36,-78.9]]],["Aqr","Aquarius",337.5,-5,2,{"fi":"Vesimies","de":"Wassermann","fr":"Verseau","es":"Acuario","it":"Acquario","zh":"寶瓶座","ja":"みずがめ座"},[[311.92,-9.5,313.16,-8.98,322.89,-5.57,331.45,-0.32,335.41,-1.39,337.21,-0.02,338.84,-0.12,343.15,-7.58,349.48,-9.18,347.36,-21.17],[322.89,-5.57,331.61,-13.87],[331.45,-0.32,334.21,-7.78],[337.21,-0.02,336.32,1.38],[350.74,-20.1,349.48,-9.18,355.44,-17.82]]],["Aql","Aquila",291,8,1,{"en":"Eagle","fi":"Kotka","de":"Adler","fr":"Aigle","es":"Águila","zh":"天鷹座","ja":"わし座"},[[296.56,10.61,297.7,8.87,298.83,6.41,302.83,-0.82,298.12,1.01,291.37,3.11,286.35,13.86,297.7,8.87,291.37,3.11,286.56,-4.88]]],["Ara","Ara",258,-56,3,{"en":"Altar","fi":"Alttari","de":"Altar","fr":"Autel","es":"Altar","it":"Altare","zh":"天壇座","ja":"さいだん座"},[[261.35,-56.38,262.77,-60.68,252.45,-59.04,254.66,-55.99,254.9,-53.16,262.96,-49.88,261.32,-55.53]]],["Ari","Aries",42,22,1,{"en":"Ram","fi":"Oinas","de":"Widder","fr":"Bélier","es":"Carnero","it":"Ariete","zh":"白羊座","ja":"おひつじ座"},[[42.5,27.26,31.79,23.46,28.66,20.81,28.38,19.29]]],["Aur","Auriga",82.5,37,1,{"en":"Charioteer","fi":"Ajomies","de":"Fuhrmann","fr":"Cocher","es":"Cochero","zh":"御夫座","ja":"ぎょしゃ座"},[[89.88,44.95,79.17,46.0,76.63,41.23,74.25,33.17,81.57,28.61,89.93,37.21,89.88,44.95,89.88,54.28,79.17,46.0,75.49,43.82,75.62,41.08]]],["Boo","Boötes",223.5,35,1,{"en":"Herdsman","fi":"Karhunvartija","de":"Bärenhüter","fr":"Bouvier","es":"Boyero","it":"Boote","zh":"牧夫座","ja":"うしかい座"},[[206.82,17.46,208.67,18.4,213.92,19.18,217.96,30.37,218.02,38.31,225.49,40.39,228.88,33.31,221.25,27.07,213.92,19.18,220.29,13.73],[218.02,38.31,214.1,46.09,213.37,51.79,216.3,51.85,214.1,46.09]]],["Cae","Caelum",73.5,-42,3,{"en":"Graving tool","fi":"Veistotaltta","de":"Grabstichel","fr":"Burin","es":"Cincel","it":"Bulino dello Incisore","zh":"雕具座","ja":"ちょうこくぐ座"},[[67.71,-44.95,70.14,-41.86,70.51,-37.14,76.1,-35.48]]],["Cam","Camelopardalis",84,72,2,{"en":"Giraffe","fi":"Kirahvi","de":"Giraffe","fr":"Girafe","es":"Jirafa","it":"Giraffa","zh":"鹿豹座","ja":"きりん座"},[[74.32,53.75,75.85,60.44,73.51,66.34,57.59,71.33,57.38,65.53,52.27,59.94],[73.51,66.34,94.71,69.32,105.02,76.98]]],["Cnc","Cancer",128.2,27,2,{"en":"Crab","fi":"Krapu","de":"Krebs","es":"Cangrejo","it":"Cancro","zh":"巨蟹座","ja":"かに座"},[[134.62,11.86,131.17,18.15,130.82,21.47,131.67,28.77],[131.17,18.15,124.13,9.19]]],["CVn","Canes Venatici",192,43,2,{"en":"Hunting Dogs","fi":"Ajokoirat","de":"Jagdhunde","fr":"Chiens de Chasse","es":"Lebreles","it":"Cani da Caccia","zh":"獵犬座","ja":"りょうけん座"},[[194.0,38.31,188.44,41.36]]],["CMa","Canis Major",97.5,-26,1,{"en":"Great Dog","fi":"Iso koira","de":"Großer Hund","fr":"Grand Chien","es":"Perro Mayor","it":"Cane Maggiore","zh":"大犬座","ja":"おおいぬ座"},[[95.67,-17.96,101.29,-16.72,105.76,-23.83,107.1,-26.39,105.43,-27.93,104.66,-28.97,95.08,-30.06],[111.02,-29.3,107.1,-26.39],[101.29,-16.72,104.03,-17.05,105.94,-15.63,103.55,-12.04,104.03,-17.05]]],["CMi","Canis Minor",109.5,5,2,{"en":"Little Dog","fi":"Pieni koira","de":"Kleiner Hund","fr":"Petit Chien","es":"Perro Menor","it":"Cane Minore","zh":"小犬座","ja":"こいぬ座"},[[114.83,5.22,111.79,8.29]]],["Cap","Capricornus",315,-22,2,{"en":"Capricorn","fi":"Kauris","de":"Steinbock","fr":"Capricorne","es":"Capricornio","it":"Capricorno","zh":"摩羯座","ja":"やぎ座"},[[304.41,-12.51,305.25,-14.78,307.22,-17.81,311.52,-25.27,312.96,-26.92,321.67,-22.41,326.76,-16.13,325.02,-16.66,320.56,-16.83,316.49,-17.23,304.41,-12.51]]],["Car","Carina",144,-66,1,{"en":"Keel","fi":"Köli","de":"Kiel des Schiffs","fr":"Carène","it":"Carena","zh":"船底座","ja":"りゅうこつ座"},[[99.44,-43.2,95.99,-52.7,138.3,-69.72,153.43,-70.04,160.74,-64.39,158.01,-61.69,154.27,-61.33,139.27,-59.28,125.63,-59.51,119.19,-52.98,122.38,-47.34,131.18,-54.71,139.27,-59.28],[160.74,-64.39,166.64,-62.42,167.14,-61.95,168.15,-60.32,167.15,-58.98,163.37,-58.85,158.01,-61.69]]],["Cas","Cassiopeia",354,55.5,1,{"fi":"Kassiopeia","de":"Kassiopeia","fr":"Cassiopée","es":"Casiopea","zh":"仙后座","ja":"カシオペヤ座"},[[28.6,63.67,21.45,60.24,14.18,60.72,10.13,56.54,2.29,59.15]]],["Cen","Centaurus",199.5,-40,1,{"en":"Centaur","fi":"Kentauri","de":"Zentaur","fr":"Centaure","es":"Centauro","it":"Centauro","zh":"半人馬座","ja":"ケンタウルス座"},[[170.25,-54.49,182.09,-50.72,187.01,-50.23,190.38,-48.96,204.97,-53.47,208.88,-47.29,207.4,-42.47,207.38,-41.69,211.67,-36.37,218.88,-42.16,224.79,-42.1],[207.38,-41.69,200.15,-36.71],[219.9,-60.84,204.97,-53.47,210.96,-60.37],[187.01,-50.23,182.91,-52.37,172.94,-59.44]]],["Cep","Cepheus",337.5,71,2,{"fi":"Kefeus","de":"Kepheus","fr":"Céphée","es":"Cefeo","it":"Cefeo","zh":"仙王座","ja":"ケフェウス座"},[[307.4,62.99,311.32,61.84,319.64,62.59,325.88,58.78,333.76,57.04,332.71,58.2,337.29,58.42,342.42,66.2,354.84,77.63,322.17,70.56,319.64,62.59],[322.17,70.56,342.42,66.2]]],["Cet","Cetus",28.5,-5,1,{"en":"Whale","fi":"Valaskala","de":"Walfisch","fr":"Baleine","es":"Ballena","it":"Balena","zh":"鯨魚座","ja":"くじら座"},[[40.83,3.24,38.97,5.59,37.04,8.46,41.24,10.11,44.93,8.91,45.57,4.09,40.83,3.24,39.87,0.33,34.84,-2.98,27.87,-10.34,26.02,-15.94,10.9,-17.99,4.86,-8.82,17.15,-10.18,21.01,-8.18,27.87,-10.34]]],["Cha","Chamaeleon",189,-81,3,{"fi":"Kameleontti","de":"Chamäleon","fr":"Caméléon","es":"Camaleón","it":"Camaleonte","zh":"蝘蜒座","ja":"カメレオン座"},[[124.63,-76.92,158.87,-78.61,161.32,-80.47,184.59,-79.31,179.91,-78.22,158.87,-78.61]]],["Cir","Circinus",217.5,-67,3,{"en":"Compass","fi":"Harppi","de":"Zirkel","fr":"Compas","es":"Compás","it":"Compasso","zh":"圓規座","ja":"コンパス座"},[[229.38,-58.8,220.63,-64.98,230.84,-59.32]]],["Col","Columba",85.5,-39,3,{"en":"Dove","fi":"Kyyhkynen","de":"Taube","fr":"Colombe","es":"Paloma","it":"Colomba","zh":"天鴿座","ja":"はと座"},[[95.53,-33.44,87.74,-35.77,84.91,-34.07,82.8,-35.47],[87.74,-35.77,89.79,-42.82]]],["Com","Coma Berenices",193.5,24,3,{"en":"Berenice's Hair","fi":"Bereniken hiukset","de":"Haar der Berenike","fr":"Chevelure de Bérénice","es":"Pelo de Berenice","it":"Chioma di Berenice","zh":"后髮座","ja":"かみのけ座"},[[197.5,17.53,197.97,27.88,186.73,28.27]]],["CrA","Corona Austrina",282,-40,3,{"en":"Southern Crown","fi":"Etelän kruunu","de":"Südliche Krone","fr":"Couronne Australe","es":"Corona Austral","it":"Corona Australe","zh":"南冕座","ja":"みなみのかんむり座"},[[284.68,-37.11,286.6,-37.06,287.37,-37.9,287.51,-39.34,287.09,-40.5,285.78,-42.1,282.4,-43.43,278.38,-42.31]]],["CrB","Corona Borealis",238.5,32,2,{"en":"Northern Crown","fi":"Pohjan kruunu","de":"Nördliche Krone","fr":"Couronne Boréale","es":"Corona Boreal","it":"Corona Boreale","zh":"北冕座","ja":"かんむり座"},[[233.23,31.36,231.96,29.11,233.67,26.71,235.69,26.3,237.4,26.07,239.4,26.88,240.36,29.85]]],["Crv","Corvus",186,-19.5,3,{"en":"Crow","fi":"Korppi","de":"Rabe","fr":"Corbeau","es":"Cuervo","it":"Corvo","zh":"烏鴉座","ja":"からす座"},[[182.1,-24.73,182.53,-22.62,183.95,-17.54,187.47,-16.52,188.6,-23.4,182.53,-22.62]]],["Crt","Crater",174.8,-15,3,{"en":"Cup","fi":"Malja","de":"Becher","fr":"Coupe","es":"Copa","it":"Coppa","zh":"巨爵座","ja":"コップ座"},[[174.17,-9.8,171.15,-10.86,169.84,-14.78,164.94,-18.3,167.91,-22.83,170.84,-18.78,171.22,-17.68,176.19,-18.35,179.0,-17.15],[169.84,-14.78,171.22,-17.68]]],["Cru","Crux",193.5,-62,2,{"en":"Cross","fi":"Etelän risti","de":"Kreuz des Südens","fr":"Croix du Sud","es":"Cruz del Sur","it":"Croce del Sud","zh":"南十字座","ja":"みなみじゅうじ座"},[[191.93,-59.69,183.79,-58.75],[186.65,-63.1,187.79,-57.11]]],["Cyg","Cygnus",307.5,50,1,{"en":"Swan","fi":"Joutsen","de":"Schwan","fr":"Cygne","es":"Cisne","it":"Cigno","zh":"天鵝座","ja":"はくちょう座"},[[318.23,30.23,311.55,33.97,305.56,40.26,296.24,45.13,292.43,51.73,289.28,53.37],[310.36,45.28,305.56,40.26,299.08,35.08,292.68,27.96]]],["Del","Delphinus",309,6,3,{"en":"Dolphin","fi":"Delfiini","de":"Delphin","fr":"Dauphin","es":"Delfín","it":"Delfino","zh":"海豚座","ja":"いるか座"},[[308.3,11.3,309.39,14.6,309.91,15.91,311.66,16.12,310.86,15.07,309.39,14.6]]],["Dor","Dorado",76.5,-64,3,{"en":"Goldfish","fi":"Kultakala","de":"Goldfisch","fr":"Dorade","es":"Pez dorado","it":"Pesce Dorato","zh":"劍魚座","ja":"かじき座"},[[64.01,-51.49,68.5,-55.05,83.41,-62.49,86.19,-65.74,88.53,-63.09,83.41,-62.49,76.38,-57.47,68.5,-55.05]]],["Dra","Draco",268.5,64,2,{"en":"Dragon","fi":"Lohikäärme","de":"Drache","fr":"Dragon","es":"Dragón","it":"Dragone","zh":"天龍座","ja":"りゅう座"},[[268.38,56.87,269.15,51.49,262.61,52.3,263.07,55.17,268.38,56.87,288.14,67.66,275.19,71.34,257.2,65.71,246.0,61.51,240.47,58.57,231.23,58.97,211.1,64.38,188.37,69.79,172.85,69.33],[275.19,71.34,275.26,72.73],[288.14,67.66,297.04,70.27]]],["Equ","Equuleus",320.2,11.5,3,{"en":"Colt","fi":"Pieni hevonen","de":"Füllen","fr":"Petit Cheval","es":"Caballito","it":"Cavallo","zh":"小馬座","ja":"こうま座"},[[318.96,5.25,318.62,10.01,317.59,10.13]]],["Eri","Eridanus",52.5,-18,1,{"fr":"Eridan","es":"Erídano","it":"Fiume Eridano","zh":"波江座","ja":"エリダヌス座"},[[76.96,-5.09,71.38,-3.25,69.08,-3.35,62.97,-6.84,59.51,-13.51,56.54,-12.1,55.81,-9.76,53.23,-9.46,44.11,-8.9,41.03,-13.86,41.28,-18.57,45.6,-23.62,49.88,-21.76,53.45,-21.63,56.71,-23.25,68.89,-30.56,66.01,-34.02,64.47,-33.8,57.36,-36.2,54.27,-40.27,49.98,-43.07,44.57,-40.3,40.17,-39.86,36.75,-47.7,34.13,-51.51,28.99,-51.61,24.43,-57.24]]],["For","Fornax",40.5,-28,3,{"en":"Furnace","fi":"Sulatusuuni","de":"Chemischer Ofen","fr":"Fourneau","es":"Horno","it":"Fornace","zh":"天爐座","ja":"ろ座"},[[48.02,-28.99,42.27,-32.41,31.12,-29.3]]],["Gem","Gemini",107.2,23.5,1,{"en":"Twins","fi":"Kaksoset","de":"Zwillinge","fr":"Gémeaux","es":"Gemelos","it":"Gemelli","zh":"雙子座","ja":"ふたご座"},[[93.72,22.51,95.74,22.51,100.98,25.13,107.78,30.25,113.65,31.89,116.33,28.03,113.98,26.9,110.03,21.98,106.03,20.57,99.43,16.4,101.32,12.9],[110.03,21.98,109.52,16.54]]],["Gru","Grus",342,-41.5,3,{"en":"Crane","fi":"Kurki","de":"Kranich","fr":"Grue","es":"Grulla","it":"Gru","zh":"天鶴座","ja":"つる座"},[[345.22,-52.75,342.14,-51.32,340.67,-46.88,337.44,-43.75,332.06,-46.96,340.67,-46.88],[337.32,-43.5,333.9,-41.35,331.53,-39.54,328.48,-37.36]]],["Her","Hercules",253.5,35,2,{"fi":"Herkules","de":"Herkules","fr":"Hercule","es":"Hércules","it":"Ercole","zh":"武仙座","ja":"ヘルクレス座"},[[245.48,19.15,247.56,21.49,250.32,31.6,250.72,38.92,248.53,42.44,244.94,46.31,242.19,44.93,238.17,42.45],[250.32,31.6,255.07,30.93],[250.72,38.92,258.76,36.81],[269.06,37.25,260.92,37.15,258.76,36.81,255.07,30.93,258.76,24.84,266.61,27.72,269.44,29.25,271.89,28.76],[258.66,14.39,247.56,21.49]]],["Hor","Horologium",51,-52,3,{"en":"Clock","fi":"Heilurikello","de":"Pendeluhr","fr":"Horloge","es":"Reloj","it":"Orologio","zh":"時鐘座","ja":"とけい座"},[[63.5,-42.29,40.64,-50.8,39.35,-52.54,40.17,-54.55,45.9,-59.74,44.7,-64.07]]],["Hya","Hydra",150,-22,2,{"en":"Sea Serpent","fi":"Vesikäärme","de":"Wasserschlange","fr":"Hydre Femelle","es":"Hidra","it":"Idra femmina","zh":"長蛇座","ja":"うみへび座"},[[131.69,6.42,132.11,5.84,130.81,3.4,129.69,3.34,129.41,5.7,131.69,6.42,133.85,5.95,138.59,2.31,144.96,-1.14,141.9,-8.66,147.87,-14.85,152.65,-12.35,156.52,-16.84,162.41,-16.19,173.25,-31.86,178.23,-33.91,199.73,-23.17,211.59,-26.68,222.57,-27.96]]],["Hyi","Hydrus",34.5,-72,3,{"fi":"Etelän vesikäärme","de":"Kleine Männliche Wasserschlange","fr":"Hydre Mâle","es":"Hidra Macho","it":"Idra maschio","zh":"水蛇座","ja":"みずへび座"},[[6.44,-77.25,56.81,-74.24,39.9,-68.27,35.44,-68.66,28.73,-67.65,29.69,-61.57]]],["Ind","Indus",318,-55.5,3,{"en":"Indian","fi":"Intiaani","de":"Inder","fr":"Indien","es":"Indio","it":"Indiano","zh":"印第安座","ja":"インディアン座"},[[309.39,-47.29,311.01,-51.92,313.7,-58.45,329.48,-54.99,319.97,-53.45,309.39,-47.29]]],["Lac","Lacerta",342,47,3,{"en":"Lizard","fi":"Sisilisko","de":"Eidechse","fr":"Lézard","es":"Lagarto","it":"Lucertola","zh":"蠍虎座","ja":"とかげ座"},[[335.89,52.23,337.82,50.28,337.38,47.71,335.26,46.54,337.62,43.12,340.13,44.28,337.38,47.71,336.13,49.48,335.89,52.23],[337.62,43.12,333.47,39.71,333.99,37.75]]],["Leo","Leo",159,15,1,{"en":"Lion","fi":"Leijona","de":"Löwe","fr":"Lion","es":"León","it":"Leone","zh":"獅子座","ja":"しし座"},[[152.09,11.97,151.83,16.76,154.99,19.84,168.53,20.52,177.26,14.57,168.56,15.43,152.09,11.97],[154.99,19.84,154.17,23.42,148.19,26.01,146.46,23.77]]],["LMi","Leo Minor",157.5,30,3,{"en":"Little Lion","fi":"Pieni leijona","de":"Kleiner Löwe","fr":"Petit Lion","es":"León Menor","it":"Leone Minore","zh":"小獅座","ja":"こじし座"},[[151.86,35.24,156.48,33.8,163.33,34.21,156.97,36.71,151.86,35.24,143.56,36.4]]],["Lep","Lepus",88.5,-25,3,{"en":"Hare","fi":"Jänis","de":"Hase","fr":"Lièvre","es":"Conejo","it":"Lepre","zh":"天兔座","ja":"うさぎ座"},[[91.54,-14.94,89.1,-14.17,86.74,-14.82,83.18,-17.82,78.23,-16.21,76.37,-22.37,82.06,-20.76,86.12,-22.45,87.83,-20.88],[78.31,-12.94,78.23,-16.21,79.89,-13.18]]],["Lib","Libra",231,-26,2,{"en":"Balance","fi":"Vaaka","de":"Waage","fr":"Balance","es":"Balanza","it":"Bilancia","zh":"天秤座","ja":"てんびん座"},[[226.02,-25.28,222.72,-16.04,229.25,-9.38,233.88,-14.79,234.26,-28.14,234.66,-29.78],[222.72,-16.04,233.88,-14.79]]],["Lup","Lupus",228.8,-35,3,{"en":"Wolf","fi":"Susi","de":"Wolf","fr":"Loup","es":"Lobo","it":"Lupo","zh":"豺狼座","ja":"おおかみ座"},[[237.74,-33.63,234.94,-34.41,230.45,-36.26,230.34,-40.65,224.63,-43.13,220.48,-47.39,228.07,-52.1,229.63,-47.88,230.67,-44.69,233.79,-41.17,240.03,-38.4,241.65,-36.8],[230.34,-40.65,233.79,-41.17]]],["Lyn","Lynx",121.5,49,3,{"fi":"Ilves","de":"Luchs","es":"Lince","it":"Lince","zh":"天貓座","ja":"やまねこ座"},[[94.91,59.01,104.32,58.42,111.68,49.21,125.71,43.19,135.16,41.78,139.71,36.8,140.26,34.39]]],["Lyr","Lyra",279,30,2,{"en":"Lyre","fi":"Lyyra","de":"Leier","fr":"Lyre","es":"Lira","it":"Lira","zh":"天琴座","ja":"こと座"},[[281.19,37.61,281.09,39.61,279.23,38.78,281.19,37.61,283.63,36.9,284.74,32.69,282.52,33.36,281.19,37.61]]],["Men","Mensa",82.5,-80,3,{"fi":"Pöytävuori","de":"Tafelberg","fr":"Table","es":"Mesa","zh":"山案座","ja":"テーブルさん座"},[[92.56,-74.75,82.97,-76.34,73.8,-74.94,75.68,-71.31]]],["Mic","Microscopium",316.5,-37,3,{"en":"Microscope","fi":"Mikroskooppi","de":"Mikroskop","fr":"Microscope","es":"Microscopio","it":"Microscopio","zh":"顯微鏡座","ja":"けんびきょう座"},[[312.49,-33.78,312.12,-43.99,320.19,-40.81,319.48,-32.17,315.32,-32.26,312.49,-33.78]]],["Mon","Monoceros",114.8,-6,2,{"en":"Unicorn","fi":"Yksisarvinen","de":"Einhorn","fr":"Licorne","es":"Unicornio","it":"Unicorno","zh":"麒麟座","ja":"いっかくじゅう座"},[[115.31,-9.55,122.15,-2.98,107.97,-0.49,97.2,-7.03,93.71,-6.27],[107.97,-0.49,101.97,2.41,95.94,4.59,98.23,7.33,100.24,9.9]]],["Mus","Musca",195,-73,3,{"en":"Fly","fi":"Kärpänen","de":"Fliege","fr":"Mouche","es":"Mosca","it":"Mosca","zh":"蒼蠅座","ja":"はえ座"},[[176.4,-66.73,184.39,-67.96,189.3,-69.14,191.57,-68.11,195.57,-71.55,188.12,-72.13,189.3,-69.14]]],["Nor","Norma",243,-52,3,{"en":"Level","fi":"Kulmaviivoitin","de":"Winkelmaß","fr":"Règle","es":"Escuadra","it":"Squadra","zh":"矩尺座","ja":"じょうぎ座"},[[241.62,-45.17,246.8,-47.55,244.96,-50.16,240.8,-49.23,241.62,-45.17]]],["Oct","Octans",300,-80,3,{"en":"Octant","fi":"Oktantti","de":"Oktant","fr":"Octant","es":"Bastón","it":"Ottante","zh":"南極座","ja":"はちぶんぎ座"},[[216.73,-83.67,341.51,-81.38,325.37,-77.39,216.73,-83.67]]],["Oph","Ophiuchus",258,3,2,{"fi":"Käärmeenkantaja","de":"Schlangenträger","es":"Ofiuco","it":"Ofiucho","zh":"蛇夫座","ja":"へびつかい座"},[[269.76,-9.77,266.97,2.71,265.87,4.57,263.73,12.56,254.42,9.38,247.73,1.98,243.59,-3.69,244.58,-4.69,249.29,-10.57,257.59,-15.72],[254.42,9.38,249.29,-10.57,247.78,-16.61,246.76,-18.46,246.03,-20.04,246.4,-23.45],[265.87,4.57,257.59,-15.72,260.5,-25.0,261.84,-29.87]]],["Ori","Orion",84,13,1,{"es":"Orión","it":"Orione","zh":"獵戶座","ja":"オリオン座"},[[91.89,14.77,88.6,20.28,90.98,20.14,92.98,14.21,90.6,9.65,88.79,7.41,81.28,6.35,73.72,10.15],[74.64,1.71,73.56,2.44,72.8,5.61,72.46,6.96,72.65,8.9,73.72,10.15,74.09,13.51,76.14,15.4,77.42,15.6],[78.63,-8.2,81.12,-2.4,83.0,-0.3,81.28,6.35,83.78,9.93,88.79,7.41,85.19,-1.94,86.94,-9.67],[85.19,-1.94,84.05,-1.2,83.0,-0.3]]],["Pav","Pavo",297,-62,2,{"en":"Peacock","fi":"Riikinkukko","de":"Pfau","fr":"Paon","it":"Pavone","zh":"孔雀座","ja":"くじゃく座"},[[306.41,-56.74,311.24,-66.2,302.18,-66.18,283.05,-62.19,275.81,-61.49,272.15,-63.67,266.43,-64.72,280.76,-71.43,300.15,-72.91,311.24,-66.2,321.61,-65.37]]],["Peg","Pegasus",334.5,16,1,{"fr":"Pégase","es":"Pegaso","it":"Pegaso","zh":"飛馬座","ja":"ペガスス座"},[[332.5,33.18,340.75,30.22,345.94,28.08,2.1,29.09,3.31,15.18,346.19,15.21,341.67,12.17,340.37,10.83,332.55,6.2,326.05,9.88],[346.19,15.21,345.94,28.08,342.5,24.6,341.63,23.57,331.75,25.35,326.16,25.64]]],["Per","Perseus",66,45,1,{"fr":"Persée","es":"Perseo","it":"Perseo","zh":"英仙座","ja":"ペルセウス座"},[[56.08,32.29,58.53,31.88,59.74,35.79,59.46,40.01,56.3,42.58,55.73,47.79,54.12,48.19,51.08,49.86,46.2,53.51,42.67,55.9,43.56,52.76,47.27,49.61,47.37,44.86,47.04,40.96,47.82,39.61,46.29,38.84,44.69,39.66,44.92,41.03,47.04,40.96],[61.65,50.35,63.72,48.41,62.17,47.71,55.73,47.79],[47.27,49.61,41.05,49.23,25.92,50.69]]],["Phe","Phoenix",16.5,-43,2,{"fi":"Feeniks","fr":"Phénix","es":"Fénix","it":"Fenice","zh":"鳳凰座","ja":"ほうおう座"},[[6.57,-42.31,16.52,-46.72,22.09,-43.32,22.81,-49.07,17.1,-55.25,16.52,-46.72,2.35,-45.75,6.57,-42.31]]],["Pic","Pictor",82.5,-50,3,{"en":"Painter","fi":"Maalari","de":"Maler","fr":"Peintre","es":"Paleta del Pintor","it":"Pittore","zh":"繪架座","ja":"がか座"},[[102.05,-61.94,87.46,-56.17,86.82,-51.07]]],["Psc","Pisces",19.5,15,2,{"en":"Fishes","fi":"Kalat","de":"Fische","fr":"Poissons","es":"Peces","it":"Pesci","zh":"雙魚座","ja":"うお座"},[[18.44,24.58,17.92,30.09,19.87,27.26,18.44,24.58,17.86,21.03,22.87,15.35,26.35,9.16,30.51,2.76,28.39,3.19,25.36,5.49,22.55,6.14,18.43,7.58,15.74,7.89,12.17,7.59,359.83,6.86,354.99,5.63,351.99,6.38,350.09,5.38,349.29,3.28,351.73,1.26,355.51,1.78,356.6,3.49,354.99,5.63],[349.29,3.28,345.97,3.82]]],["PsA","Piscis Austrinus",333,-29,2,{"en":"Southern Fish","fi":"Etelän kala","de":"Südlicher Fisch","fr":"Poisson Austral","es":"Pez Austral","it":"Pesce Australe","zh":"南魚座","ja":"みなみのうお座"},[[340.16,-27.04,344.41,-29.62,343.99,-32.54,343.13,-32.88,337.88,-32.35,332.1,-32.99,326.24,-33.03,326.93,-30.9,332.1,-32.99,340.16,-27.04]]],["Pup","Puppis",111,-46,2,{"en":"Poop Deck","fi":"Peräkeula","de":"Achterdeck","fr":"Poupe","es":"Popa","it":"Poppa","zh":"船尾座","ja":"とも座"},[[99.44,-43.2,109.29,-37.1,113.85,-28.37,114.71,-26.8,117.32,-24.86,119.21,-22.88,121.89,-24.3,120.9,-40.0,122.38,-47.34],[117.32,-24.86,117.02,-25.94,115.95,-28.95,113.85,-28.37]]],["Pyx","Pyxis",132,-24,3,{"en":"Compass","fi":"Kompassi","de":"Schiffskompass","fr":"Boussole","es":"Brújula","it":"Bussola","zh":"羅盤座","ja":"らしんばん座"},[[120.9,-40.0,130.03,-35.31,130.9,-33.19,132.63,-27.71]]],["Ret","Reticulum",55.5,-61,3,{"en":"Net","fi":"Verkko","de":"Netz","fr":"Réticule","es":"Retículo","it":"Reticolo","zh":"網罟座","ja":"レチクル座"},[[63.61,-62.47,64.12,-59.3,59.69,-61.4,56.05,-64.81,63.61,-62.47]]],["Sge","Sagitta",291,18,3,{"en":"Arrow","fi":"Nuoli","de":"Pfeil","fr":"Flèche","es":"Flecha","it":"Freccia","zh":"天箭座","ja":"や座"},[[295.02,18.01,296.85,18.53,299.69,19.49],[295.26,17.48,296.85,18.53]]],["Sgr","Sagittarius",292.5,-34,1,{"en":"Archer","fi":"Jousimies","de":"Schütze","fr":"Sagittaire","es":"Sagitario","it":"Sagittario","zh":"人馬座","ja":"いて座"},[[274.41,-36.76,276.04,-34.38,275.25,-29.83,276.99,-25.42,273.44,-21.06],[290.66,-44.46,290.97,-40.62,285.65,-29.88,281.41,-26.99,276.99,-25.42],[298.82,-41.87,299.93,-35.28,298.96,-26.3,294.18,-24.88,291.32,-24.51,288.89,-25.26,283.82,-26.3,281.41,-26.99,275.25,-29.83,271.45,-30.42,276.04,-34.38,285.65,-29.88,286.74,-27.67,283.82,-26.3,286.17,-21.74,287.44,-21.02,289.41,-18.95,290.42,-17.85,290.43,-15.96],[286.17,-21.74,284.43,-21.11,283.54,-22.74,283.82,-26.3]]],["Sco","Scorpius",249,-38,1,{"en":"Scorpion","fi":"Skorpioni","de":"Skorpion","fr":"Scorpion","es":"Escorpión","it":"Scorpione","zh":"天蠍座","ja":"さそり座"},[[239.71,-26.11,240.08,-22.62,241.36,-19.81],[240.08,-22.62,245.3,-25.59,247.35,-26.43,248.97,-28.22,252.54,-34.29,252.97,-38.05,253.65,-42.36,258.04,-43.24,264.33,-43.0,266.9,-40.13,265.62,-39.03,263.4,-37.1]]],["Scl","Sculptor",1.5,-33,3,{"fi":"Kuvanveistäjä","de":"Bildhauer","fr":"Sculpteur","es":"Escultor","it":"Scultore","zh":"玉夫座","ja":"ちょうこくしつ座"},[[14.65,-29.36,357.23,-28.13,349.71,-32.53,353.24,-37.82]]],["Sct","Scutum",282,-12.5,3,{"en":"Shield","fi":"Kilpi","de":"Schild","fr":"Écu de Sobieski","es":"Escudo","it":"Scudo","zh":"盾牌座","ja":"たて座"},[[278.8,-8.24,281.79,-4.75,280.57,-9.05,277.3,-14.57,278.8,-8.24]]],["Ser","Serpens Caput",232.5,5,3,{"en":"Serpent","fi":"Käärme","de":"Schlange","fr":"Serpent","es":"Serpiente","it":"Serpente","zh":"巨蛇座","ja":"へび座"},[[257.59,-15.72,264.4,-15.4,269.76,-9.77,270.77,-8.18,275.33,-2.9,284.05,4.2]]],["Ser","Serpens Cauda",280.5,3,3,{"en":"Serpent","fi":"Käärme","de":"Schlange","fr":"Serpent","es":"Serpiente","it":"Serpente","zh":"巨蛇座","ja":"へび座"},[[257.59,-15.72,264.4,-15.4,269.76,-9.77,270.77,-8.18,275.33,-2.9,284.05,4.2]]],["Sex","Sextans",157.5,-7,3,{"en":"Sextant","fi":"Sekstantti","de":"Sextant","fr":"Sextant","es":"Sextante","it":"Sestante","zh":"六分儀座","ja":"ろくぶんぎ座"},[[151.98,-0.37,148.13,-8.11,157.37,-2.74,157.57,-0.64]]],["Tau","Taurus",54,15,1,{"en":"Bull","fi":"Härkä","de":"Stier","fr":"Taureau","es":"Toro","it":"Toro","zh":"金牛座","ja":"おうし座"},[[84.41,21.14,68.98,16.51,67.17,15.87,64.95,15.63,65.73,17.54,67.15,19.18,81.57,28.61],[64.95,15.63,60.17,12.49,51.79,9.73,60.79,5.99],[51.79,9.73,51.2,9.03,54.22,0.4]]],["Tel","Telescopium",277.5,-54,3,{"en":"Telescope","fi":"Kaukoputki","de":"Teleskop","fr":"Télescope","es":"Telescopio","it":"Telescopio","zh":"望遠鏡座","ja":"ぼうえんきょう座"},[[272.81,-45.95,276.74,-45.97,277.21,-49.07]]],["Tri","Triangulum",27,34,3,{"en":"Triangle","fi":"Kolmio","de":"Dreieck","fr":"Triangle","es":"Triángulo","it":"Triangolo","zh":"三角座","ja":"さんかく座"},[[28.27,29.58,32.39,34.99,34.33,33.85,28.27,29.58]]],["TrA","Triangulum Australe",240,-67.5,2,{"en":"Southern Triangle","fi":"Etelän kolmio","de":"Südliches Dreieck","fr":"Triangle Austral","es":"Triángulo Austral","it":"Triangolo Australe","zh":"南三角座","ja":"みなみのさんかく座"},[[252.17,-69.03,238.79,-63.43,229.73,-68.68,252.17,-69.03]]],["Tuc","Tucana",348,-64,3,{"en":"Toucan","fi":"Tukaani","de":"Tukan","fr":"Toucan","es":"Tucán","it":"Tucano","zh":"杜鵑座","ja":"きょしちょう座"},[[334.63,-60.26,349.36,-58.24,7.89,-62.96,5.02,-64.87,359.98,-65.58,336.83,-64.97,334.63,-60.26]]],["UMa","Ursa Major",165,48,1,{"en":"Big Dipper","fi":"Iso karhu","de":"Großer Bär","fr":"Grande Ourse","es":"Osa Mayor","it":"Orsa Maggiore","zh":"大熊座","ja":"おおぐま座"},[[183.86,57.03,165.93,61.75,165.46,56.38,178.46,53.69,183.86,57.03,193.51,55.96,200.98,54.93,206.89,49.31],[178.46,53.69,176.51,47.78,169.62,33.09,169.55,31.53],[176.51,47.78,167.42,44.5,155.58,41.5],[167.42,44.5,154.27,42.91],[165.93,61.75,142.88,63.06,127.57,60.72,147.75,59.04,165.46,56.38],[165.46,56.38,148.03,54.06,143.21,51.68,134.8,48.04],[135.91,47.16,143.21,51.68]]],["UMi","Ursa Minor",226.5,68,2,{"en":"Little Dipper","fi":"Pieni karhu","de":"Kleiner Bär","fr":"Petite Ourse","es":"Osa Menor","it":"Orsa Minore","zh":"小熊座","ja":"こぐま座"},[[236.01,77.79,244.38,75.76,230.18,71.83,222.68,74.16,236.01,77.79,251.49,82.04,263.05,86.59,37.95,89.26]]],["Vel","Vela",143.2,-46,2,{"en":"Sails","fi":"Purje","de":"Segel","fr":"Voiles","zh":"船帆座","ja":"ほ座"},[[131.18,-54.71,140.53,-55.01,149.22,-54.57,161.69,-49.42,153.68,-42.12,142.68,-40.47,137.0,-43.43,122.38,-47.34]]],["Vir","Virgo",199.5,-4,1,{"en":"Virgin","fi":"Neitsyt","de":"Jungfrau","fr":"Vierge","es":"Virgen","it":"Vergine","zh":"處女座","ja":"おとめ座"},[[176.46,6.53,177.67,1.76,184.98,-0.67,190.42,-1.45,197.49,-5.54,201.3,-11.16,214.0,-6.0,220.77,-5.66],[195.54,10.96,193.9,3.4,190.42,-1.45],[197.49,-5.54,203.67,-0.6,210.41,1.54,221.56,1.89]]],["Vol","Volans",111,-73,3,{"en":"Flying Fish","fi":"Lentokala","de":"Fliegender Fisch","fr":"Poisson Volant","es":"Pez Volador","it":"Pesce volante","zh":"飛鱼座","ja":"とびうお座"},[[135.61,-66.4,126.43,-66.14,121.98,-68.62,109.21,-67.96,107.19,-70.5,121.98,-68.62,135.61,-66.4]]],["Vul","Vulpecula",295.5,21,3,{"en":"Little Fox","fi":"Kettu","de":"Fuchs","fr":"Petit Renard","es":"Zorro","it":"Volpetta","zh":"狐狸座","ja":"こぎつね座"},[[289.05,21.39,292.18,24.66,298.37,24.08,300.28,27.75,303.94,27.81]]]];
 
 /* ------------------------------------------------------------- sky view
  * The sky from home (or any place) as an eye on the ground sees it. Perspective projection, so the horizon is a
@@ -1435,6 +1629,17 @@ const SKY_T = {
   nl: ["onder de horizon", "illustratie", "Poollicht", "gaat vandaag niet onder", "komt vandaag niet op", "geen zichtbare overkomst binnen 72 u"], pt: ["abaixo do horizonte", "ilustração", "Aurora", "não se põe hoje", "não nasce hoje", "nenhuma passagem visível em 72 h"], pl: ["pod horyzontem", "ilustracja", "Zorza", "dziś nie zachodzi", "dziś nie wschodzi", "brak widocznego przelotu w 72 h"],
   zh: ["地平线以下", "示意", "极光", "今天不落", "今天不升", "72 小时内无可见过境"], ja: ["地平線の下", "イメージ", "オーロラ", "今日は沈まない", "今日は昇らない", "72 時間以内に見える通過なし"],
 };
+// sky-only layers: Milky Way, constellation lines, constellation names, ground, atmosphere, night mode
+const SKY_LYR = ["milky_way", "constellations", "const_names", "ground", "atmosphere", "night_mode"];
+const SKY_LY = {
+  en: ["Milky Way", "Constellations", "Constellation names", "Ground", "Atmosphere", "Night mode (red)"], fi: ["Linnunrata", "Tähtikuviot", "Tähtikuvioiden nimet", "Maa", "Ilmakehä", "Yötila (punainen)"],
+  sv: ["Vintergatan", "Stjärnbilder", "Stjärnbildsnamn", "Mark", "Atmosfär", "Nattläge (rött)"], nb: ["Melkeveien", "Stjernebilder", "Navn på stjernebilder", "Bakke", "Atmosfære", "Nattmodus (rød)"],
+  da: ["Mælkevejen", "Stjernebilleder", "Navne på stjernebilleder", "Jord", "Atmosfære", "Nattilstand (rød)"], de: ["Milchstraße", "Sternbilder", "Sternbildnamen", "Boden", "Atmosphäre", "Nachtmodus (rot)"],
+  fr: ["Voie lactée", "Constellations", "Noms des constellations", "Sol", "Atmosphère", "Mode nuit (rouge)"], es: ["Vía Láctea", "Constelaciones", "Nombres de constelaciones", "Suelo", "Atmósfera", "Modo nocturno (rojo)"],
+  it: ["Via Lattea", "Costellazioni", "Nomi delle costellazioni", "Suolo", "Atmosfera", "Modalità notte (rossa)"], nl: ["Melkweg", "Sterrenbeelden", "Namen van sterrenbeelden", "Grond", "Atmosfeer", "Nachtmodus (rood)"],
+  pt: ["Via Láctea", "Constelações", "Nomes das constelações", "Solo", "Atmosfera", "Modo noturno (vermelho)"], pl: ["Droga Mleczna", "Gwiazdozbiory", "Nazwy gwiazdozbiorów", "Grunt", "Atmosfera", "Tryb nocny (czerwony)"],
+  zh: ["银河", "星座连线", "星座名称", "地面", "大气", "夜间模式（红色）"], ja: ["天の川", "星座線", "星座名", "地面", "大気", "ナイトモード（赤）"],
+};
 const PLANET_MAG = [-0.4, -4.2, 0, -1.0, -2.3, 0.6, 5.7, 7.8, 14.4]; // typical apparent magnitude
 const PLANET_COL = ["#d8cfc2", "#fff6dc", "#fff", "#ffb48c", "#ffeccc", "#f5dfa4", "#c4ecf2", "#a8bfff", "#dccdb6"];
 const mixRGB = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * clamp(t, 0, 1)));
@@ -1448,6 +1653,34 @@ function skyColours(hs) {
 
 const SkyMixin = {
   skyName() { return SKY_N[this.lang] || SKY_N.en; },
+  skyLy(k) { return (SKY_LY[this.lang] || SKY_LY.en)[SKY_LYR.indexOf(k)]; },
+  /* constellation figures as equatorial unit vectors, built once */
+  constellations() {
+    if (this.constV) return this.constV;
+    this.constV = CONSTELLATIONS.map(([id, la, ra, dec, rank, names, lines]) => ({ id, la, rank, names, lab: ll2v(dec, ra), lines: lines.map((f) => { const out = []; for (let i = 0; i < f.length; i += 2) out.push(ll2v(f[i + 1], f[i])); return out; }) }));
+    return this.constV;
+  },
+  drawConstellations(g, K, O, s, alpha) {
+    const dp = K.dpr, W = K.W, H = K.H, z = this.view.zoom, ground = s.ground !== false;
+    const cs = this.constellations();
+    if (s.constellations) {
+      g.strokeStyle = `rgba(120,170,255,${0.38 * alpha})`; g.lineWidth = dp; g.beginPath();
+      for (const c of cs) for (const line of c.lines) {
+        let prev = null;
+        for (const e of line) {
+          const v = O.loc(e), q = ground && v[2] < -0.02 ? null : K.proj(v); // a gnomonic view keeps great circles straight: segments are lines
+          if (q && prev) { g.moveTo(prev[0], prev[1]); g.lineTo(q[0], q[1]); }
+          prev = q;
+        }
+      }
+      g.stroke();
+    }
+    if (s.const_names) for (const c of cs) {
+      if (c.rank > (z < 1.5 ? 1 : z < 3 ? 2 : 3)) continue;
+      const v = O.loc(c.lab); if (ground && v[2] < 0) continue; const q = K.proj(v); if (!q || q[0] < 0 || q[1] < 0 || q[0] > W || q[1] > H) continue;
+      this.label(g, (c.names[this.lang] || c.la).toUpperCase(), q[0], q[1], { col: `rgba(150,185,255,${0.6 * alpha})`, size: 9.5, weight: 500, avoid: true });
+    }
+  },
   skyT(i) { return (SKY_T[this.lang] || SKY_T.en)[i]; },
   skyObs() { return this.skyAt || this.home; },
   skyMs() { return Date.now() + (this.skyOff || 0); },
@@ -1484,23 +1717,24 @@ const SkyMixin = {
   },
   drawSkyScene(g, K) {
     const now = this.skyMs(), s = this.cfg.show, dp = K.dpr, O = this.skyObjects(now), [hs] = this.altAzOf(O.sun), W = K.W, H = K.H;
-    const night = clamp((-hs - 4) / 12, 0, 1), zoomGain = Math.max(0, Math.log2(this.view.zoom)) * 0.9, L = Math.min(6.6, -1.5 + 7.5 * night + zoomGain * night); // faintest magnitude seen
+    const atm = s.atmosphere !== false, ground = s.ground !== false;
+    const night = atm ? clamp((-hs - 4) / 12, 0, 1) : 1, zoomGain = Math.max(0, Math.log2(this.view.zoom)) * 0.9, L = Math.min(6.6, -1.5 + 7.5 * night + zoomGain * night); // faintest magnitude seen
     this.skyHits = [];
     // sky: a gradient from the horizon colour to the zenith colour along the screen's vertical
-    const [zen, hor] = skyColours(hs), Yat = (a) => K.cy - K.f * Math.tan(clamp((a * RAD - K.al), -1.45, 1.45)), yH = K.cy + K.f * Math.tan(K.al);
+    const [zen, hor] = skyColours(atm ? hs : -30), Yat = (a) => K.cy - K.f * Math.tan(clamp((a * RAD - K.al), -1.45, 1.45)), yH = K.cy + K.f * Math.tan(K.al);
     const gr = g.createLinearGradient(0, Yat(0), 0, Yat(Math.min(89, 60))); gr.addColorStop(0, rgbS(hor)); gr.addColorStop(0.35, rgbS(mixRGB(hor, zen, 0.6))); gr.addColorStop(1, rgbS(zen));
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     // the Sun's glow: round the Sun by day, low on the horizon in its direction during twilight
-    if (hs > -18) {
+    if (atm && hs > -18) {
       const tw = hs < 8 ? clamp((hs + 18) / 18, 0, 1) * clamp((10 - hs) / 10, 0, 1) : 0, p = K.proj(hs > -1 ? O.sun : norm([O.sun[0], O.sun[1], 0.02]));
       if (p) { const R0 = K.f * (hs > 0 ? 0.55 : 0.9), gs = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R0); gs.addColorStop(0, `rgba(255,${hs > 3 ? 245 : 190},${hs > 3 ? 220 : 120},${0.55 * Math.max(tw, hs > 0 ? 0.5 : 0)})`); gs.addColorStop(1, "rgba(255,180,110,0)"); g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = gs; g.fillRect(0, 0, W, H); g.restore(); }
     }
     // Milky Way and stars
     if (s.stars && night > 0) {
       const moonUp = O.moon[2] > 0 ? clamp((1 - dot(O.sun, O.moon)) / 2, 0, 1) : 0; // a bright Moon washes out the Milky Way
-      this.drawGlow(g, K, O.M, night * night * (1 - 0.6 * moonUp) * 1.15);
+      if (s.milky_way !== false) this.drawGlow(g, K, O.M, night * night * (1 - 0.6 * moonUp) * 1.15);
       for (const st of this.stars) {
-        if (st.m > L) continue; const v = O.loc(st.v); if (v[2] < -0.01) continue; const q = K.proj(v); if (!q || q[0] < -4 || q[1] < -4 || q[0] > W + 4 || q[1] > H + 4) continue;
+        if (st.m > L) continue; const v = O.loc(st.v); if (ground && v[2] < -0.01) continue; const q = K.proj(v); if (!q || q[0] < -4 || q[1] < -4 || q[0] > W + 4 || q[1] > H + 4) continue;
         const ext = clamp(0.35 + v[2] * 6, 0.35, 1), r = clamp((L - st.m) * 0.42 + 0.55, 0.6, 4.2) * dp;
         g.globalAlpha = clamp((L - st.m) / 2.2, 0.18, 1) * ext; g.fillStyle = st.c;
         if (r > 1.3 * dp) { g.beginPath(); g.arc(q[0], q[1], r * 0.7, 0, 7); g.fill(); } else g.fillRect(q[0] - r / 2, q[1] - r / 2, r, r);
@@ -1508,6 +1742,7 @@ const SkyMixin = {
       }
       g.globalAlpha = 1;
     }
+    if (s.constellations || s.const_names) this.drawConstellations(g, K, O, s, Math.max(0.35, night));
     if (s.aurora && night > 0.25) this.drawSkyAurora(g, K, night);
     if (night > 0.3) { const lam = sunPos(O.d).lon; for (const m of METEORS) { if (Math.abs(wrap180(lam - m[1])) > 2.5) continue; const v = O.loc(ll2v(m[4], m[3])), q = v[2] > -0.05 && K.proj(v); if (!q) continue;
       g.strokeStyle = "rgba(255,214,150,.7)"; g.lineWidth = dp; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r0 = 4 * dp, r1 = (i % 2 ? 9 : 14) * dp; g.moveTo(q[0] + r0 * Math.cos(a), q[1] + r0 * Math.sin(a)); g.lineTo(q[0] + r1 * Math.cos(a), q[1] + r1 * Math.sin(a)); } g.stroke();
@@ -1516,7 +1751,7 @@ const SkyMixin = {
     if (s.grid) this.drawSkyGrid(g, K);
     // planets: visible against the sky when bright enough for its brightness
     for (const P of O.planets) {
-      const q = P.v[2] > -0.01 && K.proj(P.v); if (!q || q[0] < -20 || q[1] < -20 || q[0] > W + 20 || q[1] > H + 20) continue;
+      const q = (!ground || P.v[2] > -0.01) && K.proj(P.v); if (!q || q[0] < -20 || q[1] < -20 || q[0] > W + 20 || q[1] > H + 20) continue;
       const vis = P.m < L + 0.5 || P.m < -3.5 + 2 * Math.max(0, hs) / 10;
       const r = clamp(3.2 - 0.45 * P.m, 1.6, 5.2) * dp;
       g.globalAlpha = vis ? 1 : 0.35; const gp = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r * 3); gp.addColorStop(0, P.col); gp.addColorStop(0.3, P.col); gp.addColorStop(1, "rgba(255,255,255,0)");
@@ -1525,9 +1760,9 @@ const SkyMixin = {
       this.skyHits.push({ x: q[0], y: q[1], r: 10 * dp, kind: "skyplanet", ref: P.ref, name: P.name, v: P.v });
     }
     // the Moon, with its phase, at its real size (at least a few pixels)
-    { const q = O.moon[2] > -0.02 && K.proj(O.moon); if (q) { const r = Math.max(5 * dp, Math.atan(1737.4 / O.moonDist) * K.f); this.drawMoonDisc(g, q, r, O.sun, O.moon, K); if (s.labels && r < 30 * dp) this.label(g, this.t("moon"), q[0], q[1] - r - 9 * dp, { col: "#dfe6f2", size: 11.5 }); this.skyHits.push({ x: q[0], y: q[1], r: Math.max(r, 10 * dp), kind: "skymoon", name: this.t("moon"), v: O.moon }); } }
+    { const q = (!ground || O.moon[2] > -0.02) && K.proj(O.moon); if (q) { const r = Math.max(5 * dp, Math.atan(1737.4 / O.moonDist) * K.f); this.drawMoonDisc(g, q, r, O.sun, O.moon, K); if (s.labels && r < 30 * dp) this.label(g, this.t("moon"), q[0], q[1] - r - 9 * dp, { col: "#dfe6f2", size: 11.5 }); this.skyHits.push({ x: q[0], y: q[1], r: Math.max(r, 10 * dp), kind: "skymoon", name: this.t("moon"), v: O.moon }); } }
     // the Sun
-    if (s.sun) { const q = O.sun[2] > -0.02 && K.proj(O.sun); if (q) { const r = Math.max(5 * dp, Math.atan(695700 / 1.496e8) * K.f), gs = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r * 6); gs.addColorStop(0, "#fffdf2"); gs.addColorStop(0.16, "#fff3cf"); gs.addColorStop(0.3, "rgba(255,226,160,.45)"); gs.addColorStop(1, "rgba(255,210,130,0)"); g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = gs; g.beginPath(); g.arc(q[0], q[1], r * 6, 0, 7); g.fill(); g.restore(); this.skyHits.push({ x: q[0], y: q[1], r: Math.max(r, 12 * dp), kind: "skysun", name: this.ss("n")[0], v: O.sun }); } }
+    if (s.sun) { const q = (!ground || O.sun[2] > -0.02) && K.proj(O.sun); if (q) { const r = Math.max(5 * dp, Math.atan(695700 / 1.496e8) * K.f), gs = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r * 6); gs.addColorStop(0, "#fffdf2"); gs.addColorStop(0.16, "#fff3cf"); gs.addColorStop(0.3, "rgba(255,226,160,.45)"); gs.addColorStop(1, "rgba(255,210,130,0)"); g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = gs; g.beginPath(); g.arc(q[0], q[1], r * 6, 0, 7); g.fill(); g.restore(); this.skyHits.push({ x: q[0], y: q[1], r: Math.max(r, 12 * dp), kind: "skysun", name: this.ss("n")[0], v: O.sun }); } }
     // satellites: sunlit ones shine, those in the Earth's shadow are faint
     for (const S of O.sats) {
       const q = K.proj(S.v); if (!q || q[0] < 0 || q[1] < 0 || q[0] > W || q[1] > H) continue;
@@ -1536,8 +1771,9 @@ const SkyMixin = {
       if (S.iss && (s.labels || s.iss)) this.label(g, "ISS", q[0], q[1] - 10 * dp, { col: "#ffd98a", size: 11 });
       this.skyHits.push({ x: q[0], y: q[1], r: 8 * dp, kind: "skysat", ref: S.ref, name: S.name, v: S.v, km: S.km });
     }
-    // ground below the horizon, with the compass points on it
-    if (yH < H) {
+    // ground below the horizon, with the compass points on it; without ground only the horizon line
+    if (!ground && yH < H && yH > 0) { g.setLineDash([6 * dp, 6 * dp]); g.strokeStyle = "rgba(200,215,240,.45)"; g.lineWidth = dp; g.beginPath(); g.moveTo(0, yH); g.lineTo(W, yH); g.stroke(); g.setLineDash([]); }
+    if (ground && yH < H) {
       const gg = g.createLinearGradient(0, yH, 0, H); const top = mixRGB([10, 13, 18], [52, 60, 50], clamp((hs + 6) / 16, 0, 1)); gg.addColorStop(0, rgbS(top)); gg.addColorStop(1, rgbS(mixRGB(top, [0, 0, 0], 0.6)));
       g.fillStyle = gg; g.fillRect(0, Math.max(0, yH), W, H - Math.max(0, yH));
       g.strokeStyle = rgbS(mixRGB(hor, [255, 255, 255], 0.2), 0.5); g.lineWidth = dp; g.beginPath(); g.moveTo(0, yH); g.lineTo(W, yH); g.stroke();
@@ -1545,10 +1781,12 @@ const SkyMixin = {
     for (let a = 0; a < 360; a += 45) { const q = K.proj([Math.sin(a * RAD), Math.cos(a * RAD), 0]); if (q && q[0] > 0 && q[0] < W) this.label(g, this.compass(a), q[0], Math.min(H - 8 * dp, q[1] + 15 * dp), { col: a % 90 ? "rgba(190,205,230,.6)" : "#dfe8ff", size: a % 90 ? 10.5 : 13 }); }
     // follow and selection
     const F = this.skyFollow; if (F) { const h = this.skyHits.find((x) => x.kind === F.kind && x.ref === F.ref) || (F.kind === "skymoon" || F.kind === "skysun" ? this.skyHits.find((x) => x.kind === F.kind) : null); if (h && h.v[2] > -0.05) { const [al, az] = this.altAzOf(h.v); this.target.lat = al; this.target.lon = wrap180(az); this.dirty = true; } }
+    if (this.skySel?.eq) { const v = O.loc(this.skySel.eq), q = K.proj(v); this.skySel.v = v; if (q) this.skyHits.push({ x: q[0], y: q[1], r: 8 * dp, kind: this.skySel.kind, ref: this.skySel.ref, name: this.skySel.name, v }); }
     const S = this.skySel && this.skyHits.find((x) => x.kind === this.skySel.kind && (x.ref === this.skySel.ref || x.kind === "skymoon" || x.kind === "skysun"));
     if (S) { g.lineWidth = 1.5 * dp; g.strokeStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.arc(S.x, S.y, Math.max(12 * dp, S.r + 4 * dp), 0, 7); g.stroke(); this.skySel.v = S.v; }
     this.hits.push(...this.skyHits);
     this.skyNow = { hs, sun: O.sun, moon: O.moon };
+    if (this.wrap) this.wrap.classList.toggle("nightmode", !!s.night_mode);
     if (O.sats.length) this.dirty = true; // satellites move visibly
   },
   /* the aurora oval's probability near the place, drawn as a glow on the poleward horizon (illustration) */
@@ -1598,15 +1836,19 @@ const SkyMixin = {
     const [la, lo] = this.skyObs(), ms = this.skyMs(); let rs;
     if (S.kind === "skysun") rs = sunTimes(ms, la, lo); else if (S.kind === "skymoon") rs = moonTimes(ms, la, lo);
     else if (S.kind === "skyplanet") rs = riseSet(ms, (t) => { const d = days(t); return altitude(d, la, lo, planetSky(PLANETS[S.ref], d)); }, -0.5, 600e3);
-    else if (S.kind === "skystar" || S.kind === "skymeteor") { const p = S.radec || { ra: wrap360(Math.atan2(S.ref.v[1], S.ref.v[0]) * DEG), dec: Math.asin(S.ref.v[2]) * DEG }; rs = riseSet(ms, (t) => altitude(days(t), la, lo, p), -0.5, 600e3); }
+    else if (S.kind === "skystar" || S.kind === "skymeteor" || S.kind === "skyeq") { const p = S.radec || (S.eq && { ra: wrap360(Math.atan2(S.eq[1], S.eq[0]) * DEG), dec: Math.asin(S.eq[2]) * DEG }) || { ra: wrap360(Math.atan2(S.ref.v[1], S.ref.v[0]) * DEG), dec: Math.asin(S.ref.v[2]) * DEG }; rs = riseSet(ms, (t) => altitude(days(t), la, lo, p), -0.5, 600e3); }
     if (!rs) return "";
     const tf = (t) => (t == null ? "–" : this.fmt("time", t));
     if (rs.allUp) return `↻ ${this.esc(this.skyT(3))}`; if (rs.allDown) return `↓ ${this.esc(this.skyT(4))}`;
     return `↑ ${tf(rs.rise)} · ↓ ${tf(rs.set)}`;
   },
-  renderSkyTime() { this.stgEl.innerHTML = `<button data-sk="-1">−1 h</button><button data-sk="0">⟳</button><button data-sk="1">+1 h</button><button data-sk="iss">ISS ↗</button>`; },
+  renderSkyTime() {
+    const s = this.cfg.show, b = (k, txt, on, title) => `<button data-sk="${k}" class="${on ? "on" : ""}" title="${this.esc(title || "")}">${txt}</button>`;
+    this.stgEl.innerHTML = b("-1", "−1 h") + b("0", "⟳") + b("1", "+1 h") + b("iss", "ISS ↗") + b("const", "✶", s.constellations, this.skyLy("constellations")) + b("night", "☾", s.night_mode, this.skyLy("night_mode"));
+  },
   skyTimeBtn(k) {
     if (k === "iss") { this.skyPass("ISS"); return; }
+    if (k === "const" || k === "night") { const key = k === "const" ? "constellations" : "night_mode", on = !this.cfg.show[key]; this.setLayer(key, on); if (key === "constellations") this.setLayer("const_names", on); this.renderSkyTime(); this.dirty = true; return; }
     this.skyOff = +k === 0 ? 0 : (this.skyOff || 0) + +k * 36e5; this.lastInfo = 0; this.dirty = true;
   },
   /* the next visible pass of a satellite within three days: the view's time moves to just before it and follows it */
@@ -1624,6 +1866,19 @@ const SkyMixin = {
     m = s.match(/^(\d{1,2})[:.](\d{2})$/); if (m) { const t = new Date(); t.setHours(+m[1], +m[2], 0, 0); if (t.getTime() < Date.now() - 2 * 36e5) t.setDate(t.getDate() + 1); return t.getTime() - Date.now(); }
     if (fold(s) === "now" || fold(s) === "nyt") return 0;
     const t = Date.parse(s); return Number.isFinite(t) ? t - Date.now() : null;
+  },
+  skyLookEq(eq, name, kind = "skyeq") {
+    const M = this.skyFrame(days(this.skyMs())).M, v = [dot(M[0], eq), dot(M[1], eq), dot(M[2], eq)];
+    this.skySel = { kind, name, eq, v }; this.skyFollow = null; this.skyLookV(v, 2.5); this.lastInfo = 0;
+  },
+  /* where an object of the solar system or beyond is in Earth's sky, as an equatorial unit vector */
+  skyEqOf(h) {
+    const d = days(this.skyMs()), E = planetXYZ(PLANETS[2], d);
+    const geo = (P) => (P ? ecl2eq(norm(add(P, E, -1))) : null);
+    if (h.kind === "small") return geo(sbXYZ(h.ref, d));
+    if (h.kind === "probe") return geo(probeXYZ(h.ref, d));
+    if (h.kind === "cstar" || h.kind === "cgal" || h.kind === "ccl") return ecl2eq(norm(h.ref.v)); // far enough that Earth's place does not matter
+    return null;
   },
   /* look at a local direction (east, north, up) */
   skyLookV(v, z) { const [al, az] = this.altAzOf(v); this.target.lat = clamp(al, -10, 89); this.target.lon = wrap180(az); if (z) this.target.zoom = Math.max(this.view.zoom, z); this.lastInput = performance.now(); this.dirty = true; },
@@ -1779,7 +2034,7 @@ const RoverMixin = {
 const DEFAULTS = {
   zoom: 1, texture_size: 4096, max_fps: 30, nasa_api_key: "", transition_speed: 1, idle_return: 60, spin: 0, min_magnitude: 2.5,
   satellites: ["stations", "visual"], launches: 10, pass_min_elevation: 10,
-  show: { sky: true, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
+  show: { sky: true, temperature: false, wind: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
 };
 const SHOW_KEYS = Object.keys(DEFAULTS.show);
 const SAT_GROUPS = ["stations", "visual", "starlink", "oneweb", "gps-ops", "galileo", "glo-ops", "beidou", "weather", "noaa", "geo", "science", "amateur"];
@@ -1918,6 +2173,7 @@ class HomeSpaceView extends HTMLElement {
       .stg button{font-size:11px;padding:3px 8px;white-space:nowrap;background:transparent;border-color:transparent} .stg button.on{background:rgba(50,90,170,.8);border-color:rgba(160,190,255,.35)} .stg .go{border-color:rgba(160,190,255,.35)}
       .wrap.solar .detail{bottom:56px} .wrap.solar .info{max-width:calc(100% - 20px)}
       .detail img{width:100%;border-radius:6px;margin:4px 0;display:block}
+      .wrap.nightmode{filter:grayscale(1) sepia(1) saturate(7) hue-rotate(-38deg) brightness(.78)}
       .credit{position:absolute;right:8px;bottom:5px;font-size:10px;color:rgba(190,210,255,.55);pointer-events:none;text-align:right}
       .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb4dd;font-size:14px;pointer-events:none}
       .sr{right:10px;top:42px;width:min(300px,calc(100% - 20px));padding:8px;cursor:default}
@@ -1982,12 +2238,12 @@ class HomeSpaceView extends HTMLElement {
     this.countries = NE_COUNTRIES.map((c) => { let name = c[0]; try { name = dn?.of(c[0]) || c[0]; } catch (e) { /* unknown code */ } return { v: ll2v(c[1], c[2]), rank: c[3], name }; });
   }
   updateCredit() {
-    const s = this.cfg.show, parts = this.scene === "sky" ? ["Yale BSC", "Tycho-2", "NASA/JPL", "CelesTrak", "NOAA SWPC"] : this.scene === "body" ? [this.body?.look === "trek" ? this.body.credit : this.body?.kind === "sun" ? "NASA SDO · Helioviewer" : "", "IAU WGCCRE", "Yale BSC"] : this.scene === "moon" ? ["NASA/GSFC/ASU LROC", "IAU"] : this.scene === "mars" ? ["NASA/USGS Viking MDIM 2.1", "IAU", s.sites && "NASA/JPL-Caltech MMGIS"] : this.scene === "solar" ? ["NASA/JPL Horizons", "JPL SBDB", "NOAA SWPC", "NASA DONKI", "Yale BSC", "2MRS"] : ["NASA GIBS", s.aurora && "NOAA SWPC", s.earthquakes && "USGS", (s.satellites || s.iss) && "CelesTrak", s.launches && "Launch Library 2", (s.borders || s.labels) && "Natural Earth", s.labels && "Wikidata"];
+    const s = this.cfg.show, parts = this.scene === "sky" ? ["Yale BSC", "Tycho-2", "NASA/JPL", "CelesTrak", "NOAA SWPC"] : this.scene === "body" ? [this.body?.look === "trek" ? this.body.credit : this.body?.kind === "sun" ? "NASA SDO · Helioviewer" : "", "IAU WGCCRE", "Yale BSC"] : this.scene === "moon" ? ["NASA/GSFC/ASU LROC", "IAU"] : this.scene === "mars" ? ["NASA/USGS Viking MDIM 2.1", "IAU", s.sites && "NASA/JPL-Caltech MMGIS"] : this.scene === "solar" ? ["NASA/JPL Horizons", "JPL SBDB", "NOAA SWPC", "NASA DONKI", "Yale BSC", "2MRS"] : ["NASA GIBS", s.aurora && "NOAA SWPC", s.earthquakes && "USGS", (s.satellites || s.iss) && "CelesTrak", s.launches && "Launch Library 2", (s.borders || s.labels) && "Natural Earth", s.labels && "Wikidata", (s.temperature || s.wind) && "NOAA GFS"];
     this.creditEl.textContent = parts.filter(Boolean).join(" · ");
   }
   renderLayers() {
     const L = LY[this.lang] || LY.en, C = this.czT(), keys = [...(SCENE_LAYERS[this.scene] || LAYER_KEYS), ...(this.cfg.idle_return > 0 ? ["auto_return"] : [])];
-    const nm = (k) => (k === "auto_return" ? C.ret : this.scene === "solar" && k === "labels" ? C.lyr[7] : k in CZ_LYR ? C.lyr[CZ_LYR[k]] : L[2][LAYER_KEYS.indexOf(k)]);
+    const nm = (k) => (k === "auto_return" ? C.ret : SKY_LYR.includes(k) ? this.skyLy(k) : this.scene === "solar" && k === "labels" ? C.lyr[7] : k in CZ_LYR ? C.lyr[CZ_LYR[k]] : L[2][LAYER_KEYS.indexOf(k)]);
     this.lyEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(L[0])}</h3>` + this.presetRow() +
       keys.map((k) => `<label><input type="checkbox" data-k="${k}" ${this.cfg.show[k] ? "checked" : ""}>${this.esc(nm(k))}</label>`).join("") + `<button class="rs">↺ ${this.esc(L[1])}</button>`;
   }
@@ -2036,6 +2292,7 @@ class HomeSpaceView extends HTMLElement {
     if ((s.satellites || s.iss) && due("sat", 30 * 60e3)) this.loadSats();
     if (s.iss && !this.issRec && due("iss", 4 * 60e3)) this.loadIssFallback().catch(() => {});
     if (s.launches && this.cfg.launches > 0 && due("ll", this.launchSoon ? 5 * 60e3 : 20 * 60e3)) this.loadLaunches();
+    if (s.temperature || s.wind) this.loadWeather();
     if (s.earthquakes && due("eq", 5 * 60e3)) {
       const m = this.cfg.min_magnitude, feed = m >= 4.5 ? "4.5_day" : m >= 2.5 ? "2.5_day" : m >= 1 ? "1.0_day" : "all_day";
       getJSON(`https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/${feed}.geojson`).then((d) => {
@@ -2124,7 +2381,7 @@ class HomeSpaceView extends HTMLElement {
     this.sel = null; if (this.detailEl) this.detailEl.hidden = true;
     this.lastInfo = 0;
     if (this.lyEl && !this.lyEl.hidden) this.renderLayers();
-    if (this.wrap) this.wrap.classList.toggle("solar", sc === "solar");
+    if (this.wrap) { this.wrap.classList.toggle("solar", sc === "solar"); this.wrap.classList.toggle("nightmode", sc === "sky" && !!this.cfg.show.night_mode); }
     this.focus = null; this.fw = 0; this.fpos = null; this.flight = null; this.leaving = null;
     if (this.stgEl) { this.stgEl.hidden = sc !== "solar" && sc !== "sky"; this.tour = false; if (sc === "solar") this.renderStages(); else if (sc === "sky") this.renderSkyTime(); }
   }
@@ -2608,7 +2865,7 @@ class HomeSpaceView extends HTMLElement {
     }
     let det = null;
     if (this.det && z >= 2.2) det = this.det.box;
-    const img = this.gl.render({ W: K.W, H: K.H, cx: K.cx, cy: K.cy, f: K.f, uCam: K.C, uR: K.R, uU: K.U, uF: K.F, uSun: sun, kind: 0, day: "day", night: "night", aur: "aur", det: "det", detN: "detN", detT: "detT", today: s.today ? "today" : null, today2: "today2", ir: s.today ? "ir" : null, detBox: det, nightOn: s.night_lights, aurOn: s.aurora ? clamp(1.2 / z, 0.1, 1) : 0, grid: s.grid, amb: 0.04 + 0.16 * clamp((z - 1.5) / 4, 0, 1) });
+    const img = this.gl.render({ W: K.W, H: K.H, cx: K.cx, cy: K.cy, f: K.f, uCam: K.C, uR: K.R, uU: K.U, uF: K.F, uSun: sun, kind: 0, day: "day", night: "night", aur: "aur", det: "det", detN: "detN", detT: "detT", today: s.today ? "today" : null, today2: "today2", ir: s.today ? "ir" : null, tmp: s.temperature ? "tmp" : null, detBox: det, nightOn: s.night_lights, aurOn: s.aurora ? clamp(1.2 / z, 0.1, 1) : 0, grid: s.grid, amb: 0.04 + 0.16 * clamp((z - 1.5) / 4, 0, 1) });
     if (img) g.drawImage(img, 0, 0);
     // borders and place names appear as you zoom in
     const lineSet = (sets, rgba, w) => { g.strokeStyle = rgba; g.lineWidth = w * dp; for (const pts of sets) { g.beginPath(); let on = false; for (let i = 0; i < pts.length; i += 3) { const v = [pts[i], pts[i + 1], pts[i + 2]]; const q = K.onSide(v) && K.proj(v); if (!q) { on = false; continue; } if (on) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); on = true; } g.stroke(); } };
@@ -2645,6 +2902,7 @@ class HomeSpaceView extends HTMLElement {
       }
       if (top && top.mag >= 4.5) this.label(g, `M ${top.mag.toFixed(1)}`, top.q[0], top.q[1] - 12 * dp, { col: "#ffb199", size: 11 });
     }
+    if (s.wind) this.drawWind(g, K, z);
     if (s.sun) { g.globalAlpha = this.nearA(); this.drawSunlight(g, K, sun, z); g.globalAlpha = 1; }
     this.drawMarks(g, K, "earth");
     this.drawSats(g, K, now);
@@ -3125,6 +3383,7 @@ class HomeSpaceView extends HTMLElement {
       rows.push(`✦ ${this.t("aurora")}${this.kp != null ? `: Kp <b>${this.kp.toFixed(1)}</b>` : ""}${here}`);
       if (s.sun) this.spaceWxRows(rows);
     }
+    this.weatherRows(rows);
     if (s.earthquakes && this.quakes) { const top = this.quakes.reduce((a, b) => (!a || b.mag > a.mag ? b : a), null); rows.push(`◎ ${this.t("quakes")}: <b>${this.quakes.length}</b>${top ? ` · ${this.t("max")} M ${top.mag.toFixed(1)} ${this.esc(top.place || "")}` : ""}`); }
     return rows;
   }
@@ -3323,7 +3582,7 @@ class HomeSpaceViewEditor extends HTMLElement {
   }
 }
 if (!customElements.get("home-space-view-editor")) customElements.define("home-space-view-editor", HomeSpaceViewEditor);
-Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, RoverMixin);
+Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, RoverMixin, WeatherMixin);
 if (!customElements.get("home-space-view")) customElements.define("home-space-view", HomeSpaceView);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "home-space-view"))
