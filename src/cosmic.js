@@ -124,9 +124,36 @@ function lgAxes(ga) {
   return (ga.ax = [toEcl(A), toEcl(cross(n, A))]); // two axes in the disc's plane
 }
 
+/* Galaxies of the 2MASS Redshift Survey (Huchra et al. 2012, ApJS 199, 26), fetched by the browser from VizieR, at CDS or a
+ * mirror, the first time the cosmic zoom needs them; the catalogue is not shipped with the card. Two queries pick the
+ * galaxies whose 2MASS name ends in 3 or 7, a spatially random fifth, of which 7,000 are kept. Distance = cz / H0
+ * (H0 = 70 km/s/Mpc). The derived positions, rounded to a million light years, stay cached in this browser for 30 days. */
+const GAL_HOSTS = ["https://vizier.cds.unistra.fr", "https://vizier.idia.ac.za", "https://vizier.cfa.harvard.edu", "http://vizier.china-vo.org", "http://vizier.nao.ac.jp"];
+const GAL_KEY = "home-space-view:2mrs";
+async function load2MRS() {
+  try { const c = JSON.parse(localStorage.getItem(GAL_KEY) || "null"); if (c && Date.now() - c.at < 30 * 864e5) return decodeI16(c.b); } catch (e) { /* private mode */ }
+  const q = (d) => `/viz-bin/asu-tsv?-source=J/ApJS/199/26/table3&-out=RAJ2000,DEJ2000,cz&-out.max=unlimited&cz=600..30000&ID=*${d}`;
+  for (const h of GAL_HOSTS) {
+    if (h.startsWith("http:") && location.protocol === "https:") continue; // a secure page may not fetch over plain http
+    try {
+      const get = (d) => fetch(h + q(d), AbortSignal.timeout ? { signal: AbortSignal.timeout(45000) } : {}).then((r) => (r.ok ? r.text() : ""));
+      const rows = [];
+      for (const txt of await Promise.all([get(3), get(7)])) for (const l of txt.split("\n")) { const f = l.split("\t"), ra = +f[0], de = +f[1], cz = +f[2]; if (l && l[0] !== "#" && f.length >= 3 && Number.isFinite(ra) && Number.isFinite(de) && cz >= 600 && cz <= 30000) rows.push([ra, de, cz]); }
+      if (rows.length < 2000) continue; // an error page or a partial answer: try the next host
+      let seed = 2012; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+      for (let i = rows.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
+      const keep = rows.slice(0, 7000), g = new Int16Array(keep.length * 3), c = Math.cos(E2000), s = Math.sin(E2000);
+      keep.forEach(([ra, de, cz], i) => { const d = (cz / 70) * 3.26156, v = scale(ll2v(de, ra), d); g[i * 3] = Math.round(v[0]); g[i * 3 + 1] = Math.round(v[1] * c + v[2] * s); g[i * 3 + 2] = Math.round(-v[1] * s + v[2] * c); });
+      try { let bin = ""; const b = new Uint8Array(g.buffer); for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]); localStorage.setItem(GAL_KEY, JSON.stringify({ at: Date.now(), b: btoa(bin) })); } catch (e) { /* full or private: fetch again next time */ }
+      return g;
+    } catch (e) { /* unreachable or too slow: next host */ }
+  }
+  return null;
+}
+const galAU = (g16) => { const gal = new Float64Array(g16.length); for (let i = 0; i < g16.length; i++) gal[i] = g16[i] * AU_MLY; return gal; };
+
 function buildCosmos() {
-  const g16 = decodeI16(COSMOS_GAL), gal = new Float64Array(g16.length);
-  for (let i = 0; i < g16.length; i++) gal[i] = g16[i] * AU_MLY;
+  const gal = new Float64Array(0); // filled when load2MRS() answers
   return {
     stars: COSMOS_STARS.map(([n, x, y, z, ly, sp]) => ({ n, v: [x * AU_LY, y * AU_LY, z * AU_LY], ly, sp })),
     local: COSMOS_LOCAL.map(([n, x, y, z, mly, kly]) => ({ n, v: [x * AU_MLY, y * AU_MLY, z * AU_MLY], mly, kly })),

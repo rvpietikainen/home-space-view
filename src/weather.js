@@ -72,7 +72,22 @@ const WeatherMixin = {
   weatherRows(rows, at) {
     const s = this.cfg.show, G = this.gfs; if (!(s.temperature || s.wind) || !G) return;
     const [la, lo] = at || this.home, T = this.gfsAt(G.t, la, lo) - 273.15, u = this.gfsAt(G.u, la, lo), v = this.gfsAt(G.v, la, lo), from = wrap360(Math.atan2(-u, -v) * DEG);
-    const bar = s.temperature ? ` <span style="display:inline-block;width:70px;height:7px;border-radius:3px;vertical-align:middle;background:linear-gradient(90deg,${TMP_STOPS.map(([c, x]) => `rgb(${x.join(",")}) ${((c + 40) / 80 * 100).toFixed(0)}%`).join(",")})"></span> <small>−40…+40 °C</small>` : "";
-    rows.unshift(`🌡 ${this.esc(this.wxT(2))} <b>${this.fmt("dt", G.valid)}</b> · ${this.esc(this.wxT(3))} <b>${this.num(T, 1)} °C</b> · ${this.num(Math.hypot(u, v), 1)} m/s ${this.esc(this.compass(from))}${bar}`);
+    rows.unshift(`🌡 ${this.esc(this.wxT(2))} <b>${this.fmt("dt", G.valid)}</b> · ${this.esc(this.wxT(3))} <b>${this.num(T, 1)} °C</b> · ${this.num(Math.hypot(u, v), 1)} m/s ${this.esc(this.compass(from))}`);
+  },
+  /* the key to the weather layers, on the right edge of the Earth view: the temperature colours with home marked, the wind trails */
+  updateLegend() {
+    const s = this.cfg.show, G = this.gfs, on = !!G && this.scene === "earth" && (s.temperature || s.wind), T = on ? this.gfsAt(G.t, ...this.home) - 273.15 : 0;
+    const key = on ? `${+s.temperature}${+s.wind}${this.lang}${T.toFixed(1)}` : "";
+    if (key === this.lgKey) return; this.lgKey = key; this.lgEl.hidden = !on; if (!on) return;
+    const y = (c) => ((40 - clamp(c, -40, 40)) / 80) * 100, h = [];
+    if (s.temperature) {
+      const grad = [...TMP_STOPS].reverse().map(([c, x]) => `rgb(${x.join(",")}) ${y(c).toFixed(1)}%`).join(",");
+      h.push(`<div class="t">°C</div><div class="sc"><div class="bar" style="background:linear-gradient(180deg,${grad})"></div>` +
+        [40, 20, 0, -20, -40].map((c) => `<span style="top:${y(c)}%">${c > 0 ? "+" : c < 0 ? "−" : ""}${Math.abs(c)}</span>`).join("") +
+        `<i style="top:${y(T).toFixed(1)}%"></i></div><div class="hm">⌂ ${this.num(T, 0)}°</div>`);
+    }
+    if (s.wind) h.push(`<div class="t${s.temperature ? " sep" : ""}">${this.esc(this.wxT(1))}, m/s</div>` + [["<4", ".28", 0.8], ["4–8", ".5", 1.05], ["8–14", ".75", 1.3], [">14", ".95", 1.55]]
+      .map(([l, a, wd], i) => `<div class="w"><i style="border-top:${Math.max(1, wd * 1.4).toFixed(1)}px solid ${i === 3 ? `rgba(255,236,200,${a})` : `rgba(255,255,255,${a})`}"></i>${this.esc(l)}</div>`).join(""));
+    this.lgEl.innerHTML = h.join("");
   },
 };

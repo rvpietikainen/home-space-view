@@ -25,8 +25,8 @@ header = f"""/*!
  *   Milky Way glow   Tycho-2 star counts (Høg et al. 2000, A&A 355, L27; ESA, via NASA HEASARC), derived map (embedded)
  *   Spacecraft       NASA/JPL Horizons, precomputed at build time (embedded) · U.S. Government work
  *   Small bodies     JPL Small-Body Database orbital elements (embedded) · public domain
- *   Galaxies         2MASS Redshift Survey (Huchra et al. 2012, ApJS 199, 26) and the redshift sources it lists; rounded
- *                    positions of 7,000 galaxies (embedded). 2MASS: UMass and IPAC/Caltech, funded by NASA and the NSF
+ *   Galaxies         2MASS Redshift Survey (Huchra et al. 2012, ApJS 199, 26), fetched by your browser from VizieR (CDS,
+ *                    Strasbourg, or a mirror); 7,000 positions derived in the browser. 2MASS: UMass and IPAC/Caltech, NASA, NSF
  *   CMEs             NASA DONKI (CCMC) via api.nasa.gov · public domain
  *   Lunar and Martian names  IAU / USGS Gazetteer of Planetary Nomenclature · public domain
  *   Temperature, wind NOAA GFS forecast via AWS Open Data · public domain

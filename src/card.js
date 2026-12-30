@@ -35,13 +35,14 @@ class HomeSpaceView extends HTMLElement {
           { name: "spin", selector: { number: { min: 0, max: 10, step: 0.5, mode: "slider" } } },
           { name: "launches", selector: { number: { min: 0, max: 25, step: 1, mode: "box" } } },
           { name: "pass_min_elevation", selector: { number: { min: 0, max: 60, step: 5, mode: "box", unit_of_measurement: "°" } } },
+          { name: "events_home_only", selector: { boolean: {} } },
           { name: "satellite_source", selector: { text: {} } },
           { name: "launch_source", selector: { text: {} } },
           { name: "nasa_api_key", selector: { text: {} } },
           { name: "control_id", selector: { text: {} } },
         ] },
       ],
-      computeLabel: (s) => ({ preset: "Style", control_entity: "Control entity (commands from automations)", control_id: "Card id for commands (optional)", transition_speed: "Speed of flights and transitions", latitude: "Latitude (default: Home Assistant location)", longitude: "Longitude", height: "Height (e.g. 480px, 100vh)", zoom: "Start zoom", language: "Language (default: Home Assistant)", scene: "Start view", min_magnitude: "Smallest earthquake", satellites: "Satellite groups (CelesTrak)", entities: "People and trackers (default: all persons)", texture_size: "Earth image size", max_fps: "Max frames per second", idle_return: "Return home after (0 = never)", spin: "Idle rotation (°/s)", launches: "Launches to fetch", pass_min_elevation: "Minimum pass elevation", satellite_source: "Orbital elements URL ({group} = CelesTrak group; default CelesTrak)", launch_source: "Launch Library 2 base URL (default ll.thespacedevs.com/2.3.0)", nasa_api_key: "NASA API key for coronal mass ejections (default DEMO_KEY, free key at api.nasa.gov)" })[s.name] || s.name.replace(/_/g, " "),
+      computeLabel: (s) => ({ preset: "Style", control_entity: "Control entity (commands from automations)", events_home_only: "Events list: only what is visible at home", control_id: "Card id for commands (optional)", transition_speed: "Speed of flights and transitions", latitude: "Latitude (default: Home Assistant location)", longitude: "Longitude", height: "Height (e.g. 480px, 100vh)", zoom: "Start zoom", language: "Language (default: Home Assistant)", scene: "Start view", min_magnitude: "Smallest earthquake", satellites: "Satellite groups (CelesTrak)", entities: "People and trackers (default: all persons)", texture_size: "Earth image size", max_fps: "Max frames per second", idle_return: "Return home after (0 = never)", spin: "Idle rotation (°/s)", launches: "Launches to fetch", pass_min_elevation: "Minimum pass elevation", satellite_source: "Orbital elements URL ({group} = CelesTrak group; default CelesTrak)", launch_source: "Launch Library 2 base URL (default ll.thespacedevs.com/2.3.0)", nasa_api_key: "NASA API key for coronal mass ejections (default DEMO_KEY, free key at api.nasa.gov)" })[s.name] || s.name.replace(/_/g, " "),
     };
   }
   setConfig(config) {
@@ -145,12 +146,18 @@ class HomeSpaceView extends HTMLElement {
       .scn{display:flex} .scn button{border-radius:0;margin-left:-1px} .scn button:first-child{border-radius:16px 0 0 16px;margin-left:0} .scn button:last-child{border-radius:0 16px 16px 0}
       .scn button.on{background:rgba(50,90,170,.8);color:#fff}
       .evp{right:10px;top:42px;bottom:22px;width:min(420px,calc(100% - 20px));overflow:auto;font-size:12.5px;line-height:1.5;padding:12px 14px;cursor:default}
+      .evp .hm{display:flex;align-items:center;gap:6px;font-size:12px;color:#aebbe0;margin:-2px 0 8px;cursor:pointer} .evp .hm input{accent-color:#7fc4ff;margin:0} .evp .e.nv{opacity:.55}
       .evp h3{margin:0 24px 8px 0;font-size:14px} .evp .e{display:flex;gap:8px;padding:2px 0} .evp .e b{flex:0 0 auto;min-width:84px;font-weight:600} .evp .e i{color:#8fa0c8;font-style:normal}
       .stg{left:50%;transform:translateX(-50%);bottom:20px;display:flex;gap:3px;padding:4px;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}
       .stg button{font-size:11px;padding:3px 8px;white-space:nowrap;background:transparent;border-color:transparent} .stg button.on{background:rgba(50,90,170,.8);border-color:rgba(160,190,255,.35)} .stg .go{border-color:rgba(160,190,255,.35)}
       .wrap.solar .detail{bottom:56px} .wrap.solar .info{max-width:calc(100% - 20px)}
       .detail img{width:100%;border-radius:6px;margin:4px 0;display:block}
       .wrap.nightmode{filter:grayscale(1) sepia(1) saturate(7) hue-rotate(-38deg) brightness(.78)}
+      .lg{right:10px;top:50%;transform:translateY(-50%);padding:7px 9px 6px;font-size:10.5px;line-height:1.2;color:#cfdaf5;pointer-events:none}
+      .lg .t{font-weight:600;color:#fff;text-align:center;margin-bottom:6px;white-space:nowrap} .lg .t.sep{margin-top:9px}
+      .lg .sc{position:relative;height:120px;width:42px} .lg .bar{position:absolute;right:2px;top:0;bottom:0;width:9px;border-radius:4px}
+      .lg .sc span{position:absolute;right:17px;transform:translateY(-50%);white-space:nowrap} .lg .sc i{position:absolute;right:0;width:13px;height:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);transform:translateY(-50%)}
+      .lg .hm{text-align:center;margin-top:6px;white-space:nowrap} .lg .w{display:flex;align-items:center;gap:6px;white-space:nowrap;margin:2px 0} .lg .w i{display:inline-block;width:16px}
       .credit{position:absolute;right:8px;bottom:5px;font-size:10px;color:rgba(190,210,255,.55);pointer-events:none;text-align:right}
       .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb4dd;font-size:14px;pointer-events:none}
       .sr{right:10px;top:42px;width:min(300px,calc(100% - 20px));padding:8px;cursor:default}
@@ -161,11 +168,11 @@ class HomeSpaceView extends HTMLElement {
       [hidden]{display:none!important}
     </style><ha-card><div class="wrap"><canvas></canvas><div class="panel info"></div>
       <div class="btns"><span class="scn"></span><button class="b-sr" title="Search">🔍</button><button class="b-ev" title="Events">📅</button><button class="b-ly" title="Layers">☰</button><button class="b-src" title="Sources">ⓘ</button></div>
-      <div class="panel ly" hidden></div><div class="panel evp" hidden></div><div class="panel stg" hidden></div>
+      <div class="panel lg" hidden></div><div class="panel ly" hidden></div><div class="panel evp" hidden></div><div class="panel stg" hidden></div>
       <div class="panel detail" hidden></div><div class="panel src" hidden></div><div class="panel sr" hidden><input type="search" enterkeyhint="go"><div class="sl"></div></div><div class="msg"></div><div class="credit"></div></div></ha-card>`;
     const $ = (s) => this.root.querySelector(s);
     this.wrap = $(".wrap"); this.cv = $("canvas"); this.ctx = this.cv.getContext("2d"); this.infoEl = $(".info"); this.btnsEl = $(".btns"); this.msgEl = $(".msg");
-    this.detailEl = $(".detail"); this.srcEl = $(".src"); this.creditEl = $(".credit"); this.scnEl = $(".scn"); this.evEl = $(".evp");
+    this.detailEl = $(".detail"); this.srcEl = $(".src"); this.creditEl = $(".credit"); this.scnEl = $(".scn"); this.evEl = $(".evp"); this.lgEl = $(".lg");
     this.applyHeight();
     this.scnEl.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { this.travel(b.dataset.s); this.lastInput = performance.now(); } });
     this.lyEl = $(".ly"); this.stgEl = $(".stg");
@@ -187,6 +194,7 @@ class HomeSpaceView extends HTMLElement {
     $(".b-ly").addEventListener("click", () => { if (only(this.lyEl)) this.renderLayers(); });
     $(".b-ev").addEventListener("click", () => { if (only(this.evEl)) this.renderEvents(); });
     this.evEl.addEventListener("click", (e) => { if (e.target.closest(".x")) this.evEl.hidden = true; });
+    this.evEl.addEventListener("change", (e) => { if (!e.target.closest(".hm")) return; try { localStorage.setItem("home-space-view:ev-home", e.target.checked ? "1" : "0"); } catch (x) { /* private mode */ } this.renderEvents(); this.lastInfo = 0; });
     this.lyEl.addEventListener("change", (e) => { const k = e.target.dataset.k; if (k) this.setLayer(k, e.target.checked); });
     this.lyEl.addEventListener("click", (e) => {
       if (e.target.closest(".x")) this.lyEl.hidden = true;
@@ -219,6 +227,10 @@ class HomeSpaceView extends HTMLElement {
   cosmos() {
     if (chunkOk.deep && !this.cz) { // the cosmic web (about 0.1 s) is built while the card is idle, not on the frame that first needs it
       const cz = (this.cz = buildCosmos()); (window.requestIdleCallback || ((f) => setTimeout(f, 500)))(() => { if (!cz.web) cz.web = makeWeb(); }, { timeout: 5000 });
+    }
+    if (chunkOk.deep && !this.cz.gal.length && !this.galReq && (!this.galFail || Date.now() - this.galFail > 36e5)) { // 2MRS from VizieR; after a failure, again in an hour
+      this.galReq = true; const cz = this.cz;
+      load2MRS().then((g) => { this.galReq = false; if (!g) { this.galFail = Date.now(); return; } cz.gal = galAU(g); this.dirty = true; this.lastInfo = 0; });
     }
     if (chunkOk.deep) { const cz = this.cz; if (!cz.far && chunkOk.stars && this.stars.length) { farStars(cz, this.stars); this.sIdx = null; } return cz; }
     this.useChunk("deep");
@@ -1397,6 +1409,7 @@ class HomeSpaceView extends HTMLElement {
 
   /* --------------------------------------------------------- panels */
   updateInfo() {
+    this.updateLegend();
     if (!this.cfg.show.info) { this.infoEl.hidden = true; return; }
     const rows = { sky: () => this.skyRows(), moon: () => this.moonRows(), mars: () => this.marsRows(), solar: () => this.solarRows(), body: () => this.bodyRows() }[this.scene]?.() || this.earthRows();
     const keep = this.cv.clientWidth < 380 ? 2 : this.small ? 4 : 6;
@@ -1446,7 +1459,7 @@ class HomeSpaceView extends HTMLElement {
   solarRows() {
     if (this.view.zoom < 0.6) { // the cosmic zoom: where we are, how big the view is, how long light takes to cross it
       const C = this.czT(), i = this.czStage(), w = 400 / this.view.zoom, L = Math.log10(w / 2), rows = [`${this.focus ? `⌖ <b>${this.esc(this.focusName(this.focus))}</b> · ` : "☉ "}<b>${C.st[i]}</b>`, `${C.view} <b>${this.czDist(w)}</b> · ${C.light} <b>${this.czLight(w)}</b>`];
-      if (L > 12.2 && L < 15.6) rows.push(`${this.num(COSMOS_GAL.length * 0.75 / 6 | 0)} ${C.gal} · 2MRS (Huchra et al. 2012)`);
+      const nG = this.cz?.gal.length / 3 | 0; if (L > 12.2 && L < 15.6 && nG) rows.push(`${this.num(nG)} ${C.gal} · 2MRS (Huchra et al. 2012) · VizieR`);
       this.rsRows(rows, L);
       if ((L > 7.8 && L < 11.6) || L > 14.4) rows.push(`<i>${L > 14.4 ? C.web : C.st[4]}: ${C.illus}</i>`);
       return rows;
@@ -1457,32 +1470,38 @@ class HomeSpaceView extends HTMLElement {
     const v1 = PROBES.find((p) => p.name === "Voyager 1"), pv = v1 && probeXYZ(v1, d);
     if (pv) { const e = len3(add(pv, planetXYZ(PLANETS[2], d), -1)); rows.push(`Voyager 1 <b>${this.num(len3(pv), 1)} AU</b> · ${S.lt} <b>${this.lt((e * 149597870.7) / 299792.458)}</b>`); }
     if (this.flares) { const f = this.flares.filter((x) => now - Date.parse(x.max_time) < 864e5), top = f.reduce((a, b) => (!a || b.max_xrlong > a.max_xrlong ? b : a), null); rows.push(`${S.flares}: <b>${f.length}</b>${top ? ` · ${this.t("max")} <b>${this.esc(top.max_class)}</b>` : ""}`); }
-    const E = this.events().filter((x) => x.kind === "ecl" || x.kind === "met");
+    const E = this.events().filter((x) => (x.kind === "ecl" || x.kind === "met") && this.evShow(x));
     for (const x of E.slice(0, 2)) rows.push(`${x.icon} ${x.text} <b>${this.fmt(x.timed ? "dt" : "day", x.t)}</b>`);
     return rows;
   }
   events() {
     const now = Date.now(); if (this.evC && now - this.evC.at < 10 * 60e3) return this.evC.list;
     const [la, lo] = this.home, list = [], EC = this.ev("ecl"), idx = { solar: { total: 0, annular: 1, partial: 2, hybrid: 3 }, lunar: { total: 4, partial: 5, penumbral: 6 } };
-    for (const e of eclipses(now, 4)) {
-      let vis;
-      if (e.kind === "lunar") vis = [-1, 0, 1].some((h) => altitude(days(e.t + h * 36e5), la, lo, moonPos(days(e.t + h * 36e5))) > 0);
-      else { // topocentric Moon against the Sun; the low-precision Moon is good to ~0.2°, so the edge cases are left open
-        let best = 9; const obs = scale(ll2v(la, lo), R_EARTH);
-        for (let t = e.t - 3 * 36e5; t <= e.t + 3 * 36e5; t += 5 * 60e3) { const dd = days(t); if (sunElevation(dd, la, lo) < -0.8) continue; const m = moonPos(dd), mv = add(scale(bodyVec(m, dd), m.dist), obs, -1), sep = Math.acos(clamp(dot(norm(mv), bodyVec(sunPos(dd), dd)), -1, 1)) * DEG; best = Math.min(best, sep); }
-        vis = best < 0.38 ? true : best > 0.72 ? false : null;
+    for (const e of eclipses(now, 6)) {
+      let vis, note, t = e.t;
+      if (e.kind === "lunar") { vis = [-1, 0, 1].some((h) => altitude(days(e.t + h * 36e5), la, lo, moonPos(days(e.t + h * 36e5))) > 0); note = vis ? `${this.ev("vis")}${e.type === "penumbral" ? ` (${this.ev("faint")})` : ""}` : this.ev("novis"); }
+      else { // what home sees: the partial phase, its greatest moment and how much of the Sun is covered; under 1 % counts as not visible
+        const P = solarLocal(e.t, la, lo); vis = !!P && P.obsc >= 0.01;
+        if (vis) t = P.t;
+        note = !vis ? this.ev("novis") : P.type === "total" ? this.ev("ht") : P.type === "annular" ? this.ev("ha") : this.ev("hp").replace("{p}", this.num(P.obsc * 100, P.obsc < 0.1 ? 1 : 0));
       }
-      list.push({ kind: "ecl", t: e.t, timed: true, icon: e.kind === "solar" ? "◐" : "◑", text: `${EC[idx[e.kind][e.type]]}${vis == null ? "" : ` · <i>${vis ? this.ev("vis") : this.ev("novis")}${e.kind === "solar" && vis ? ` (${this.ev("est")})` : ""}</i>`}` });
+      list.push({ kind: "ecl", t, timed: true, vis, icon: e.kind === "solar" ? "◐" : "◑", text: `${EC[idx[e.kind][e.type]]} · <i>${note}</i>` });
     }
     const MN = METEOR_NAMES[this.lang];
-    for (const { m, t } of nextShowers(now, 3)) { const i = METEORS.indexOf(m), e = elongation(days(t)), lit = Math.round((1 - Math.cos(e * RAD)) * 50); list.push({ kind: "met", t, icon: "☄", text: `${MN?.[i] || m[0]} · ${this.ev("peak")} · ZHR ${m[2]} · <i>${this.ev("moonl").replace("{p}", lit)}</i>` }); }
+    for (const { m, t } of nextShowers(now, 3)) {
+      const i = METEORS.indexOf(m), e = elongation(days(t)), lit = Math.round((1 - Math.cos(e * RAD)) * 50), ra = radiantBest(m, t, la, lo), vis = ra != null && ra >= 15; // radiant under 15°: few meteors
+      list.push({ kind: "met", t, vis, icon: "☄", text: `${MN?.[i] || m[0]} · ${this.ev("peak")} · ZHR ${m[2]} · <i>${vis ? `${this.ev("rad").replace("{a}", Math.round(ra))} · ${this.ev("moonl").replace("{p}", lit)}` : `${this.ev("novis")}: ${this.ev(ra == null ? "nodark" : "radlow")}`}</i>` });
+    }
     const south = la < 0, SE = this.ev("seas");
     for (const { lam, t } of nextSeasons(now).slice(0, 2)) list.push({ kind: "sea", t, timed: true, icon: "☀", text: SE[(lam / 90 + (south ? 2 : 0)) % 4] });
     for (const a of [0, 90, 180, 270]) { const t = nextPhase(now, a); if (t) list.push({ kind: "ph", t, timed: true, icon: "☾", text: (PHASES[this.lang] || PHASES.en)[a / 45] }); }
-    for (const i of [3, 4, 5]) { const t = nextOpposition(i, now); if (t && t - now < 400 * 864e5) list.push({ kind: "opp", t, icon: ["♂", "♃", "♄"][i - 3], text: `${this.ss("n")[i + 1]} · ${this.ev("opp")}` }); }
+    for (const i of [3, 4, 5]) { const t = nextOpposition(i, now); if (t && t - now < 400 * 864e5) { const vis = 90 - Math.abs(la - planetSky(PLANETS[i], days(t)).dec) >= 10; list.push({ kind: "opp", t, vis, icon: ["♂", "♃", "♄"][i - 3], text: `${this.ss("n")[i + 1]} · ${this.ev("opp")}${vis ? "" : ` · <i>${this.ev("novis")}</i>`}` }); } }
     list.sort((a, b) => a.t - b.t);
     this.evC = { at: now, list }; return list;
   }
+  // the events list can leave out what cannot be seen from home: the card option events_home_only, then the choice made in the list
+  evHome() { try { const v = localStorage.getItem("home-space-view:ev-home"); if (v != null) return v === "1"; } catch (e) { /* private mode */ } return !!this.cfg.events_home_only; }
+  evShow(x) { return x.vis !== false || !this.evHome(); }
   renderEvents() {
     const now = Date.now(), L = [...this.events()];
     for (const x of (this.launches || []).filter((x) => x.net > now).slice(0, 5)) L.push({ t: x.net, timed: x.precise, icon: "🚀", text: `${this.esc(x.mission)} · <i>${this.esc(x.rocket)}</i>` });
@@ -1490,7 +1509,8 @@ class HomeSpaceView extends HTMLElement {
     if (this.issPass) L.push({ t: this.issPass.vStart, timed: true, icon: "🛰", text: `ISS · ${Math.round(this.issPass.maxEl)}° · ${this.compass(this.issPass.azA)}→${this.compass(this.issPass.azB)}` });
     L.sort((a, b) => a.t - b.t);
     this.evEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(this.ev("ev"))}</h3>` +
-      L.map((x) => `<div class="e"><b>${this.fmt(x.timed ? "dt" : "day", x.t)}</b><span>${x.icon} ${x.text}</span></div>`).join("") +
+      `<label class="hm"><input type="checkbox"${this.evHome() ? " checked" : ""}> ⌂ ${this.esc(this.ev("honly"))}</label>` +
+      L.filter((x) => this.evShow(x)).map((x) => `<div class="e${x.vis === false ? " nv" : ""}"><b>${this.fmt(x.timed ? "dt" : "day", x.t)}</b><span>${x.icon} ${x.text}</span></div>`).join("") +
       `<div class="e"><i>Meeus (1998) · IMO · JPL · Launch Library 2</i></div>`;
   }
   phaseName(e) { const i = e < 10 || e >= 350 ? 0 : e < 80 ? 1 : e < 100 ? 2 : e < 170 ? 3 : e < 190 ? 4 : e < 260 ? 5 : e < 280 ? 6 : 7; return (PHASES[this.lang] || PHASES.en)[i]; }
@@ -1505,7 +1525,7 @@ class HomeSpaceView extends HTMLElement {
     rows.push(`↔ ${this.t("dist")} <b>${this.num(Math.round(m.dist / 100) * 100)} km</b> · ${this.num((2 * Math.atan(1737.4 / m.dist) * DEG * 60), 1)}′`);
     rows.push(`↑ ${this.t("mrise")} <b>${M.rise ? this.fmt("time", M.rise) : "–"}</b> · ${this.t("mset")} <b>${M.set ? this.fmt("time", M.set) : "–"}</b>`);
     rows.push(M.ph.slice(0, 2).map(([a, t]) => `${(PHASES[this.lang] || PHASES.en)[a / 45]} <b>${this.fmt("day", t)}</b>`).join(" · "));
-    const ne = this.events().find((x) => x.kind === "ecl"); if (ne) rows.splice(4, 0, `${ne.icon} ${ne.text} <b>${this.fmt("dt", ne.t)}</b>`);
+    const ne = this.events().find((x) => x.kind === "ecl" && this.evShow(x)); if (ne) rows.splice(4, 0, `${ne.icon} ${ne.text} <b>${this.fmt("dt", ne.t)}</b>`);
     rows.push(`${this.t("libr")} ${o.earth[1] >= 0 ? "+" : ""}${this.num(o.earth[1], 1)}° / ${o.earth[0] >= 0 ? "+" : ""}${this.num(o.earth[0], 1)}°`);
     return rows;
   }

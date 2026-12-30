@@ -81,6 +81,54 @@ function eclipses(ms, n = 4) {
   return out;
 }
 
+/* ------------------------------------------------------------- local circumstances of a solar eclipse
+ * The Moon from all of Meeus ch. 47 (tables 47.A and 47.B, about 10″), the Sun from the Almanac formula; the observer on the
+ * WGS84 ellipsoid. Checked against JPL Horizons (Sun–Moon separation within 2″) and the 2027-08-02 eclipse (6 min 25 s of
+ * totality at Luxor; published 6 min 23 s). Gives the partial phase seen from a place, its greatest magnitude and how much
+ * of the Sun's disc is covered. */
+const M47A = [0,0,1,0,6288774,-20905355,2,0,-1,0,1274027,-3699111,2,0,0,0,658314,-2955968,0,0,2,0,213618,-569925,0,1,0,0,-185116,48888,0,0,0,2,-114332,-3149,2,0,-2,0,58793,246158,2,-1,-1,0,57066,-152138,2,0,1,0,53322,-170733,2,-1,0,0,45758,-204586,0,1,-1,0,-40923,-129620,1,0,0,0,-34720,108743,0,1,1,0,-30383,104755,2,0,0,-2,15327,10321,0,0,1,2,-12528,0,0,0,1,-2,10980,79661,4,0,-1,0,10675,-34782,0,0,3,0,10034,-23210,4,0,-2,0,8548,-21636,2,1,-1,0,-7888,24208,2,1,0,0,-6766,30824,1,0,-1,0,-5163,-8379,1,1,0,0,4987,-16675,2,-1,1,0,4036,-12831,2,0,2,0,3994,-10445,4,0,0,0,3861,-11650,2,0,-3,0,3665,14403,0,1,-2,0,-2689,-7003,2,0,-1,2,-2602,0,2,-1,-2,0,2390,10056,1,0,1,0,-2348,6322,2,-2,0,0,2236,-9884,0,1,2,0,-2120,5751,0,2,0,0,-2069,0,2,-2,-1,0,2048,-4950,2,0,1,-2,-1773,4130,2,0,0,2,-1595,0,4,-1,-1,0,1215,-3958,0,0,2,2,-1110,0,3,0,-1,0,-892,3258,2,1,1,0,-810,2616,4,-1,-2,0,759,-1897,0,2,-1,0,-713,-2117,2,2,-1,0,-700,2354,2,1,-2,0,691,0,2,-1,0,-2,596,0,4,0,1,0,549,-1423,0,0,4,0,537,-1117,4,-1,0,0,520,-1571,1,0,-2,0,-487,-1739,2,1,0,-2,-399,0,0,0,2,-2,-381,-4421,1,1,1,0,351,0,3,0,-2,0,-340,0,4,0,-3,0,330,0,2,-1,2,0,327,0,0,2,1,0,-323,1165,1,1,-1,0,299,0,2,0,3,0,294,0,2,0,-1,-2,0,8752], M47B = [0,0,0,1,5128122,0,0,1,1,280602,0,0,1,-1,277693,2,0,0,-1,173237,2,0,-1,1,55413,2,0,-1,-1,46271,2,0,0,1,32573,0,0,2,1,17198,2,0,1,-1,9266,0,0,2,-1,8822,2,-1,0,-1,8216,2,0,-2,-1,4324,2,0,1,1,4200,2,1,0,-1,-3359,2,-1,-1,1,2463,2,-1,0,1,2211,2,-1,-1,-1,2065,0,1,-1,-1,-1870,4,0,-1,-1,1828,0,1,0,1,-1794,0,0,0,3,-1749,0,1,-1,1,-1565,1,0,0,1,-1491,0,1,1,1,-1475,0,1,1,-1,-1410,0,1,0,-1,-1344,1,0,0,-1,-1335,0,0,3,1,1107,4,0,0,-1,1021,4,0,-1,1,833,0,0,1,-3,777,4,0,-2,1,671,2,0,0,-3,607,2,0,2,-1,596,2,-1,1,-1,491,2,0,-2,1,-451,0,0,3,-1,439,2,0,2,1,422,2,0,-3,-1,421,2,1,-1,1,-366,2,1,0,1,-351,4,0,0,1,331,2,-1,1,1,315,2,-2,0,-1,302,0,0,1,3,-283,2,1,1,-1,-229,1,1,0,-1,223,1,1,0,1,223,0,1,-2,-1,-220,2,1,-1,-1,-220,1,0,1,1,-185,2,-1,-2,-1,181,0,1,2,1,-177,4,0,-2,-1,176,4,-1,-1,-1,166,1,0,1,-1,-164,4,0,1,-1,132,1,0,-1,-1,-119,4,-1,0,-1,115,2,-2,0,1,107];
+function moonHi(d) { // d: TT days from J2000
+  const T = d / 36525, r = (x) => wrap360(x) * RAD, S = Math.sin;
+  const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T + T ** 3 / 538841 - T ** 4 / 65194000;
+  const D = r(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T + T ** 3 / 545868 - T ** 4 / 113065000), M = r(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T + T ** 3 / 24490000);
+  const Mp = r(134.9633964 + 477198.8675055 * T + 0.0087414 * T * T + T ** 3 / 69699 - T ** 4 / 14712000), F = r(93.272095 + 483202.0175233 * T - 0.0036539 * T * T - T ** 3 / 3526000 + T ** 4 / 863310000);
+  const A1 = r(119.75 + 131.849 * T), A2 = r(53.09 + 479264.29 * T), A3 = r(313.45 + 481266.484 * T), E = 1 - 0.002516 * T - 0.0000074 * T * T, L = r(Lp);
+  let sl = 0, sr = 0, sb = 0;
+  for (let i = 0; i < M47A.length; i += 6) { const b = Math.abs(M47A[i + 1]), k = b === 1 ? E : b === 2 ? E * E : 1, x = M47A[i] * D + M47A[i + 1] * M + M47A[i + 2] * Mp + M47A[i + 3] * F; sl += M47A[i + 4] * k * S(x); sr += M47A[i + 5] * k * Math.cos(x); }
+  for (let i = 0; i < M47B.length; i += 5) { const b = Math.abs(M47B[i + 1]), k = b === 1 ? E : b === 2 ? E * E : 1; sb += M47B[i + 4] * k * S(M47B[i] * D + M47B[i + 1] * M + M47B[i + 2] * Mp + M47B[i + 3] * F); }
+  sl += 3958 * S(A1) + 1962 * S(L - F) + 318 * S(A2);
+  sb += -2235 * S(L) + 382 * S(A3) + 175 * S(A1 - F) + 175 * S(A1 + F) + 127 * S(L - Mp) - 115 * S(L + Mp);
+  const l = wrap360(Lp + sl / 1e6) * RAD, b = (sb / 1e6) * RAD, e = (23.4392911 - 0.0130042 * T) * RAD;
+  return { dist: 385000.56 + sr / 1000, ra: wrap360(Math.atan2(S(l) * Math.cos(e) - Math.tan(b) * S(e), Math.cos(l)) * DEG), dec: Math.asin(S(b) * Math.cos(e) + Math.cos(b) * S(e) * S(l)) * DEG };
+}
+// covered fraction of the Sun's disc: two circles of radii rs, rm with centres sep apart
+function obscuration(rs, rm, sep) {
+  if (sep >= rs + rm) return 0; if (sep <= Math.abs(rm - rs)) return rm >= rs ? 1 : (rm * rm) / (rs * rs);
+  const a = Math.acos(clamp((sep * sep + rs * rs - rm * rm) / (2 * sep * rs), -1, 1)), b = Math.acos(clamp((sep * sep + rm * rm - rs * rs) / (2 * sep * rm), -1, 1));
+  return (rs * rs * (a - Math.sin(2 * a) / 2) + rm * rm * (b - Math.sin(2 * b) / 2)) / (Math.PI * rs * rs);
+}
+// what a place sees of the solar eclipse whose greatest phase is at t0: null when nothing (the Sun down or the Moon passes by)
+function solarLocal(t0, lat, lon) {
+  const f = lat * RAD, s0 = Math.sin(f), N = 6378.137 / Math.sqrt(1 - 0.00669438 * s0 * s0), O = [N * Math.cos(f) * Math.cos(lon * RAD), N * Math.cos(f) * Math.sin(lon * RAD), N * 0.99330562 * s0], up = ll2v(lat, lon);
+  const at = (t) => {
+    const d = days(t), s = sunPos(d), m = moonHi(d + TT_UTC / 86400), g = gmst(d), sv = add(scale(ll2v(s.dec, s.ra - g), s.dist), O, -1), mv = add(scale(ll2v(m.dec, m.ra - g), m.dist), O, -1);
+    const ls = len3(sv), lm = len3(mv), sep = Math.acos(clamp(dot(sv, mv) / ls / lm, -1, 1)), rs = Math.asin(696000 / ls), rm = Math.asin(1737.4 / lm);
+    return { sep, rs, rm, alt: Math.asin(dot(sv, up) / ls) * DEG, mag: (rs + rm - sep) / (2 * rs) };
+  };
+  let best = null, start = null, end = null;
+  for (let t = t0 - 4 * 36e5; t <= t0 + 4 * 36e5; t += 60e3) { const c = at(t); if (c.alt < -0.5 || c.mag <= 0) continue; start ??= t; end = t; if (!best || c.mag > best.mag) best = { ...c, t }; }
+  if (!best) return null;
+  for (let h = 30e3; h >= 1e3; h /= 2) for (const t of [best.t - h, best.t + h]) { const c = at(t); if (c.alt >= -0.5 && c.mag > best.mag) best = { ...c, t }; } // refine the greatest phase
+  const type = best.sep < Math.abs(best.rm - best.rs) ? (best.rm > best.rs ? "total" : "annular") : "partial";
+  return { t: best.t, start, end, mag: best.mag, obsc: obscuration(best.rs, best.rm, best.sep), alt: best.alt, type };
+}
+// highest radiant altitude while the Sun is below −12° in the 24 h around a shower's peak; null when it never gets dark
+function radiantBest(m, t0, lat, lon) {
+  let best = null;
+  for (let t = t0 - 12 * 36e5; t <= t0 + 12 * 36e5; t += 15 * 60e3) { const d = days(t); if (sunElevation(d, lat, lon) >= -12) continue; const a = altitude(d, lat, lon, { ra: m[3], dec: m[4] }); if (best == null || a > best) best = a; }
+  return best;
+}
+
 /* ------------------------------------------------------------- meteor showers
  * Peak solar longitude (J2000), zenithal hourly rate, radiant RA/Dec: IMO working list of visual meteor showers. */
 const METEORS = [
