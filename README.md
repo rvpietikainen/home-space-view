@@ -85,6 +85,32 @@ The ☰ menu adjusts the sky view: Milky Way, constellation lines and names, the
 
 Search acts on the view you are in. In the sky view it turns the sky to what you search: a star, planet, comet, spacecraft, nearby star or galaxy (the Andromeda Galaxy, M13); searching a place on Earth moves the observer there. In the solar system view it focuses the object at that scale instead of flying into it; elsewhere it travels to it.
 
+### Live all-sky cameras
+
+An all-sky camera photographs the whole sky through a fisheye lens. Give the card the latest still image of one or more cameras,
+and 📷 in the sky view's strip warps the image into the view: the real sky lies under the computed stars, constellation lines and
+labels, and the observer moves to the camera. Stepping the time away from now hides the image. No camera is built in: many
+observatories publish a latest image, each with its own terms of use, so check them before you add one.
+
+```yaml
+sky_cameras:
+  - name: My camera
+    image: https://example.org/allsky/latest.jpg   # or entity: camera.allsky (through Home Assistant)
+    latitude: 65.08
+    longitude: 25.90
+    center: [0.5, 0.5]   # the zenith in the image, as fractions of its width and height
+    radius: 0.41         # the horizon circle, as a fraction of the image height
+    rotation: 0          # where north is, in degrees clockwise from up
+    mirror: false        # true when east is on the right (an image drawn as seen from above)
+    lens: equidistant    # or equisolid
+    opacity: 0.9
+    refresh: 60          # seconds
+```
+
+An image drawn by URL needs no CORS headers. A `camera.*` entity (for example Home Assistant's *Generic camera* with the still image URL)
+goes through Home Assistant, so the image is cached there and automations can use it too. The command `{"view": "sky", "camera": "My camera"}`
+(or `sky camera My camera`, `camera: false`) turns a camera on or off from Home Assistant.
+
 ### Temperature and wind
 
 The `temperature` and `wind` layers show NOAA's GFS forecast for the hour nearest to now (1° grid, read straight from NOAA's open data on AWS, refreshed every 3 hours): the 2 m air temperature as colour from −40 to +40 °C and the 10 m wind as drifting particles, brighter where it blows harder. The info panel shows the forecast's valid time and the model's temperature and wind at home. These are model values on a 100 km grid, not measurements: coasts, valleys and towns differ.

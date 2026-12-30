@@ -1550,7 +1550,7 @@ class HomeSpaceViewEditor extends HTMLElement {
   }
 }
 if (!customElements.get("home-space-view-editor")) customElements.define("home-space-view-editor", HomeSpaceViewEditor);
-Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, RoverMixin, WeatherMixin);
+Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, SkyCamMixin, RoverMixin, WeatherMixin);
 if (!customElements.get("home-space-view")) customElements.define("home-space-view", HomeSpaceView);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "home-space-view"))

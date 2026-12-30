@@ -114,20 +114,22 @@ const SkyMixin = {
       const tw = hs < 8 ? clamp((hs + 18) / 18, 0, 1) * clamp((10 - hs) / 10, 0, 1) : 0, p = K.proj(hs > -1 ? O.sun : norm([O.sun[0], O.sun[1], 0.02]));
       if (p) { const R0 = K.f * (hs > 0 ? 0.55 : 0.9), gs = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R0); gs.addColorStop(0, `rgba(255,${hs > 3 ? 245 : 190},${hs > 3 ? 220 : 120},${0.55 * Math.max(tw, hs > 0 ? 0.5 : 0)})`); gs.addColorStop(1, "rgba(255,180,110,0)"); g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = gs; g.fillRect(0, 0, W, H); g.restore(); }
     }
+    // a live all-sky camera, when one is on: the real sky under the computed one (only at the present time)
+    const cam = this.skyCamI != null && this.skyCamImg && !this.skyOff; if (cam) this.drawSkyCam(g, K);
     // Milky Way and stars
     if (s.stars && night > 0) {
       const moonUp = O.moon[2] > 0 ? clamp((1 - dot(O.sun, O.moon)) / 2, 0, 1) : 0; // a bright Moon washes out the Milky Way
-      if (s.milky_way !== false) this.drawGlow(g, K, O.M, night * night * (1 - 0.6 * moonUp) * 1.15);
+      if (s.milky_way !== false && !cam) this.drawGlow(g, K, O.M, night * night * (1 - 0.6 * moonUp) * 1.15);
       for (const st of this.stars) {
         if (st.m > L) continue; const v = O.loc(st.v); if (ground && v[2] < -0.01) continue; const q = K.proj(v); if (!q || q[0] < -4 || q[1] < -4 || q[0] > W + 4 || q[1] > H + 4) continue;
         const ext = clamp(0.35 + v[2] * 6, 0.35, 1), r = clamp((L - st.m) * 0.42 + 0.55, 0.6, 4.2) * dp;
-        g.globalAlpha = clamp((L - st.m) / 2.2, 0.18, 1) * ext; g.fillStyle = st.c;
+        g.globalAlpha = clamp((L - st.m) / 2.2, 0.18, 1) * ext * (cam ? 0.45 : 1); g.fillStyle = st.c;
         if (r > 1.3 * dp) { g.beginPath(); g.arc(q[0], q[1], r * 0.7, 0, 7); g.fill(); } else g.fillRect(q[0] - r / 2, q[1] - r / 2, r, r);
         if (st.n) { this.skyHits.push({ x: q[0], y: q[1], r: Math.max(r, 5 * dp), kind: "skystar", ref: st, name: st.n, v }); if (s.labels && st.m < 1.4 + zoomGain) { g.globalAlpha = 0.8 * ext; this.label(g, st.n, q[0] + 6 * dp, q[1] + 3.5 * dp, { col: "rgba(205,220,245,.75)", size: 10, weight: 400, avoid: true, align: "left" }); } }
       }
       g.globalAlpha = 1;
     }
-    if (s.constellations || s.const_names) this.drawConstellations(g, K, O, s, Math.max(0.35, night));
+    if (s.constellations || s.const_names) this.drawConstellations(g, K, O, s, cam ? 1 : Math.max(0.35, night));
     if (s.aurora && night > 0.25) this.drawSkyAurora(g, K, night);
     if (night > 0.3) { const lam = sunPos(O.d).lon; for (const m of METEORS) { if (Math.abs(wrap180(lam - m[1])) > 2.5) continue; const v = O.loc(ll2v(m[4], m[3])), q = v[2] > -0.05 && K.proj(v); if (!q) continue;
       g.strokeStyle = "rgba(255,214,150,.7)"; g.lineWidth = dp; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r0 = 4 * dp, r1 = (i % 2 ? 9 : 14) * dp; g.moveTo(q[0] + r0 * Math.cos(a), q[1] + r0 * Math.sin(a)); g.lineTo(q[0] + r1 * Math.cos(a), q[1] + r1 * Math.sin(a)); } g.stroke();
@@ -198,6 +200,7 @@ const SkyMixin = {
   },
   skyRows() {
     const rows = [], S = this.skySel;
+    this.skyCamRow(rows);
     if (this.skyAt) { const [la, lo] = this.skyAt; rows.push(`⌖ ${this.num(Math.abs(la), 2)}° ${la >= 0 ? "N" : "S"} ${this.num(Math.abs(lo), 2)}° ${lo >= 0 ? "E" : "W"}`); }
     if (S?.v) {
       const [al, az] = this.altAzOf(S.v), nm = S.name || "";
@@ -229,10 +232,12 @@ const SkyMixin = {
   },
   renderSkyTime() {
     const s = this.cfg.show, b = (k, txt, on, title) => `<button data-sk="${k}" class="${on ? "on" : ""}" title="${this.esc(title || "")}">${txt}</button>`;
-    this.stgEl.innerHTML = b("-1", "−1 h") + b("0", "⟳") + b("1", "+1 h") + b("iss", "ISS ↗") + b("const", "✶", s.constellations, this.skyLy("constellations")) + b("night", "☾", s.night_mode, this.skyLy("night_mode"));
+    this.stgEl.innerHTML = b("-1", "−1 h") + b("0", "⟳") + b("1", "+1 h") + b("iss", "ISS ↗") + b("const", "✶", s.constellations, this.skyLy("constellations")) + b("night", "☾", s.night_mode, this.skyLy("night_mode")) +
+      (this.skyCams().length ? b("cam", this.skyCamI != null ? `📷 ${this.esc(this.skyCams()[this.skyCamI].name || this.skyCamI + 1)}` : "📷", this.skyCamI != null, this.scT(0)) : "");
   },
   skyTimeBtn(k) {
     if (k === "iss") { this.skyPass("ISS"); return; }
+    if (k === "cam") { this.skyCamCycle(); return; }
     if (k === "const" || k === "night") { const key = k === "const" ? "constellations" : "night_mode", on = !this.cfg.show[key]; this.setLayer(key, on); if (key === "constellations") this.setLayer("const_names", on); this.renderSkyTime(); this.dirty = true; return; }
     this.skyOff = +k === 0 ? 0 : (this.skyOff || 0) + +k * 36e5; this.lastInfo = 0; this.dirty = true;
   },

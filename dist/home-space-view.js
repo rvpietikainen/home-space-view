@@ -1417,6 +1417,7 @@ function parseCommand(s) {
     if (w0 === "follow" || w0 === "seuraa") { c.follow = more; return c; }
     if (w0 === "pass" || w0 === "ylilento") { c.pass = more || "ISS"; return c; }
     if (w0 === "time" || w0 === "aika") { c.time = more; return c; }
+    if (w0 === "camera" || w0 === "kamera") { c.camera = more || true; return c; }
     if (a[0] && !Number.isFinite(+a[0])) { c.find = rest; return c; }
     if (Number.isFinite(nums[0])) c.az = nums[0]; if (Number.isFinite(nums[1])) c.alt = nums[1]; if (Number.isFinite(nums[2])) c.zoom = nums[2];
     return c;
@@ -1457,8 +1458,11 @@ const ControlMixin = {
     if (c.home) { this.navigate(this.cfg.scene || "earth", () => this.goHome()); return; }
     const view = fold(c.view || c.scene || "");
     if (view === "sky") {
-      this.skyAt = c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon) ? [clamp(+c.lat, -90, 90), wrap180(+c.lon)] : null; // the sky from another place
+      const hasLL = c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon);
+      if (hasLL && this.skyCamI != null && c.camera == null) this.skyCamOff(); // another place: the camera's image no longer fits
+      if (hasLL) this.skyAt = [clamp(+c.lat, -90, 90), wrap180(+c.lon)]; else if (this.skyCamI == null) this.skyAt = null; // the sky from another place
       this.navigate("sky", () => {
+        if (c.camera != null) { if (c.camera === false || /^(off|pois|false|0|no)$/i.test(String(c.camera))) this.skyCamOff(); else this.skyCamCycle(c.camera === true ? 0 : c.camera); }
         if (c.time != null) { const o = this.parseSkyTime(c.time); if (o != null) this.skyOff = o; } else if (!c.pass) this.skyOff = 0;
         if (c.pass) this.skyPass(c.pass === true ? "ISS" : c.pass);
         else if (c.find || c.follow) { if (!this.skyFind(c.find || c.follow, !!c.follow)) { const r = this.search(c.find || c.follow, 1)[0]; if (r?.sky) r.sky(); } }
@@ -1556,7 +1560,7 @@ const ControlMixin = {
     for (const st of cz.stars) { const h = { kind: "cstar", ref: st }; add(nm(st.n), alt(st.n), "✦", () => this.goBody(h), 3, skyObj(h, nm(st.n)), solarFocus(h)); }
     for (const ga of cz.local) { const h = { kind: "cgal", ref: ga }; add(nm(ga.n), alt(ga.n), "🌀", () => this.goBody(h), 3, skyObj(h, nm(ga.n)), solarFocus(h)); }
     for (const cl of cz.clusters) { const h = { kind: "ccl", ref: cl }; add(nm(cl.n), alt(cl.n), "✺", () => this.goBody(h), 4, skyObj(h, nm(cl.n)), solarFocus(h)); }
-    const skyFrom = (la, lo) => () => { this.skyAt = [la, lo]; this.lastInfo = 0; this.dirty = true; }; // in the sky view a place on Earth is where the sky is seen from
+    const skyFrom = (la, lo) => () => { this.skyCamOff(); this.skyAt = [la, lo]; this.lastInfo = 0; this.dirty = true; }; // in the sky view a place on Earth is where the sky is seen from
     for (const [la, lo, , name, tr] of NE_PLACES) add(tr?.[this.lang] || name, [name, ...Object.values(tr || {})], "⌖", () => this.navigate("earth", () => this.glideTo(la, lo, 7)), 6, skyFrom(la, lo));
     let dn = null; try { dn = new Intl.DisplayNames([this.loc, "en"], { type: "region" }); } catch (e) { /* old browser */ }
     if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5, skyFrom(la, lo)); } }
@@ -1729,20 +1733,22 @@ const SkyMixin = {
       const tw = hs < 8 ? clamp((hs + 18) / 18, 0, 1) * clamp((10 - hs) / 10, 0, 1) : 0, p = K.proj(hs > -1 ? O.sun : norm([O.sun[0], O.sun[1], 0.02]));
       if (p) { const R0 = K.f * (hs > 0 ? 0.55 : 0.9), gs = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R0); gs.addColorStop(0, `rgba(255,${hs > 3 ? 245 : 190},${hs > 3 ? 220 : 120},${0.55 * Math.max(tw, hs > 0 ? 0.5 : 0)})`); gs.addColorStop(1, "rgba(255,180,110,0)"); g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = gs; g.fillRect(0, 0, W, H); g.restore(); }
     }
+    // a live all-sky camera, when one is on: the real sky under the computed one (only at the present time)
+    const cam = this.skyCamI != null && this.skyCamImg && !this.skyOff; if (cam) this.drawSkyCam(g, K);
     // Milky Way and stars
     if (s.stars && night > 0) {
       const moonUp = O.moon[2] > 0 ? clamp((1 - dot(O.sun, O.moon)) / 2, 0, 1) : 0; // a bright Moon washes out the Milky Way
-      if (s.milky_way !== false) this.drawGlow(g, K, O.M, night * night * (1 - 0.6 * moonUp) * 1.15);
+      if (s.milky_way !== false && !cam) this.drawGlow(g, K, O.M, night * night * (1 - 0.6 * moonUp) * 1.15);
       for (const st of this.stars) {
         if (st.m > L) continue; const v = O.loc(st.v); if (ground && v[2] < -0.01) continue; const q = K.proj(v); if (!q || q[0] < -4 || q[1] < -4 || q[0] > W + 4 || q[1] > H + 4) continue;
         const ext = clamp(0.35 + v[2] * 6, 0.35, 1), r = clamp((L - st.m) * 0.42 + 0.55, 0.6, 4.2) * dp;
-        g.globalAlpha = clamp((L - st.m) / 2.2, 0.18, 1) * ext; g.fillStyle = st.c;
+        g.globalAlpha = clamp((L - st.m) / 2.2, 0.18, 1) * ext * (cam ? 0.45 : 1); g.fillStyle = st.c;
         if (r > 1.3 * dp) { g.beginPath(); g.arc(q[0], q[1], r * 0.7, 0, 7); g.fill(); } else g.fillRect(q[0] - r / 2, q[1] - r / 2, r, r);
         if (st.n) { this.skyHits.push({ x: q[0], y: q[1], r: Math.max(r, 5 * dp), kind: "skystar", ref: st, name: st.n, v }); if (s.labels && st.m < 1.4 + zoomGain) { g.globalAlpha = 0.8 * ext; this.label(g, st.n, q[0] + 6 * dp, q[1] + 3.5 * dp, { col: "rgba(205,220,245,.75)", size: 10, weight: 400, avoid: true, align: "left" }); } }
       }
       g.globalAlpha = 1;
     }
-    if (s.constellations || s.const_names) this.drawConstellations(g, K, O, s, Math.max(0.35, night));
+    if (s.constellations || s.const_names) this.drawConstellations(g, K, O, s, cam ? 1 : Math.max(0.35, night));
     if (s.aurora && night > 0.25) this.drawSkyAurora(g, K, night);
     if (night > 0.3) { const lam = sunPos(O.d).lon; for (const m of METEORS) { if (Math.abs(wrap180(lam - m[1])) > 2.5) continue; const v = O.loc(ll2v(m[4], m[3])), q = v[2] > -0.05 && K.proj(v); if (!q) continue;
       g.strokeStyle = "rgba(255,214,150,.7)"; g.lineWidth = dp; g.beginPath(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4, r0 = 4 * dp, r1 = (i % 2 ? 9 : 14) * dp; g.moveTo(q[0] + r0 * Math.cos(a), q[1] + r0 * Math.sin(a)); g.lineTo(q[0] + r1 * Math.cos(a), q[1] + r1 * Math.sin(a)); } g.stroke();
@@ -1813,6 +1819,7 @@ const SkyMixin = {
   },
   skyRows() {
     const rows = [], S = this.skySel;
+    this.skyCamRow(rows);
     if (this.skyAt) { const [la, lo] = this.skyAt; rows.push(`⌖ ${this.num(Math.abs(la), 2)}° ${la >= 0 ? "N" : "S"} ${this.num(Math.abs(lo), 2)}° ${lo >= 0 ? "E" : "W"}`); }
     if (S?.v) {
       const [al, az] = this.altAzOf(S.v), nm = S.name || "";
@@ -1844,10 +1851,12 @@ const SkyMixin = {
   },
   renderSkyTime() {
     const s = this.cfg.show, b = (k, txt, on, title) => `<button data-sk="${k}" class="${on ? "on" : ""}" title="${this.esc(title || "")}">${txt}</button>`;
-    this.stgEl.innerHTML = b("-1", "−1 h") + b("0", "⟳") + b("1", "+1 h") + b("iss", "ISS ↗") + b("const", "✶", s.constellations, this.skyLy("constellations")) + b("night", "☾", s.night_mode, this.skyLy("night_mode"));
+    this.stgEl.innerHTML = b("-1", "−1 h") + b("0", "⟳") + b("1", "+1 h") + b("iss", "ISS ↗") + b("const", "✶", s.constellations, this.skyLy("constellations")) + b("night", "☾", s.night_mode, this.skyLy("night_mode")) +
+      (this.skyCams().length ? b("cam", this.skyCamI != null ? `📷 ${this.esc(this.skyCams()[this.skyCamI].name || this.skyCamI + 1)}` : "📷", this.skyCamI != null, this.scT(0)) : "");
   },
   skyTimeBtn(k) {
     if (k === "iss") { this.skyPass("ISS"); return; }
+    if (k === "cam") { this.skyCamCycle(); return; }
     if (k === "const" || k === "night") { const key = k === "const" ? "constellations" : "night_mode", on = !this.cfg.show[key]; this.setLayer(key, on); if (key === "constellations") this.setLayer("const_names", on); this.renderSkyTime(); this.dirty = true; return; }
     this.skyOff = +k === 0 ? 0 : (this.skyOff || 0) + +k * 36e5; this.lastInfo = 0; this.dirty = true;
   },
@@ -1910,6 +1919,92 @@ const SkyMixin = {
     this.cam.earth = { v: { lat: la, lon: lo, zoom: 13 }, t: { lat: la, lon: lo, zoom: this.cfg.zoom } };
     this.cv.style.opacity = 0; this.setScene("earth"); requestAnimationFrame(() => { this.cv.style.opacity = 1; });
     if (sc && sc !== "earth") this.navigate(sc, null);
+  },
+};
+
+/* ------------------------------------------------------------- live all-sky cameras in the sky view
+ * A fisheye image of the whole sky (an all-sky camera's latest still) is warped into the sky view's projection, so the real sky
+ * lies under the computed stars, lines and labels. The observer moves to the camera. Nothing is built in: cameras come from the
+ * card's `sky_cameras` option, with the geometry of each image:
+ *   center [x, y] and radius as fractions of the image height (the horizon circle), rotation = where north is, in degrees
+ *   clockwise from up, mirror = east on the right (an image seen from above), lens equidistant (default) or equisolid. */
+const SKYCAM_T = {
+  en: ["Live camera", "image", "off", "image not loading"], fi: ["Live-kamera", "kuva", "pois", "kuva ei lataudu"], sv: ["Livekamera", "bild", "av", "bilden laddas inte"],
+  nb: ["Live-kamera", "bilde", "av", "bildet lastes ikke"], da: ["Live-kamera", "billede", "fra", "billedet indlæses ikke"], de: ["Live-Kamera", "Bild", "aus", "Bild lädt nicht"],
+  fr: ["Caméra en direct", "image", "arrêt", "l'image ne se charge pas"], es: ["Cámara en vivo", "imagen", "apagada", "la imagen no carga"], it: ["Camera live", "immagine", "spenta", "l'immagine non si carica"],
+  nl: ["Live-camera", "beeld", "uit", "beeld laadt niet"], pt: ["Câmara ao vivo", "imagem", "desligada", "a imagem não carrega"], pl: ["Kamera na żywo", "obraz", "wył.", "obraz się nie ładuje"],
+  zh: ["实时相机", "图像", "关闭", "图像无法加载"], ja: ["ライブカメラ", "画像", "オフ", "画像を読み込めません"],
+};
+
+const SkyCamMixin = {
+  scT(i) { return (SKYCAM_T[this.lang] || SKYCAM_T.en)[i]; },
+  skyCams() { return Array.isArray(this.cfg.sky_cameras) ? this.cfg.sky_cameras.filter((c) => c && (c.image || c.entity)) : []; },
+  /* the next camera, or off after the last */
+  skyCamCycle(to) {
+    const cams = this.skyCams(); if (!cams.length) return;
+    let i = to != null ? to : this.skyCamI == null ? 0 : this.skyCamI + 1;
+    if (typeof i === "string") { const f = fold(i); i = cams.findIndex((c) => fold(c.name || "") === f); if (i < 0) i = 0; }
+    if (i === false || i >= cams.length) { this.skyCamOff(); return; }
+    if (this.skyCamI == null) this.skyCamPrevAt = this.skyAt || null;
+    this.skyCamI = i; const c = cams[i];
+    if (c.latitude != null && c.longitude != null) this.skyAt = [+c.latitude, +c.longitude];
+    this.skyOff = 0; this.skyCamImg = null; this.skyCamErr = 0; this.skyCamAt = 0; this.skyWarp = null; this.loadSkyCam(true);
+    this.renderSkyTime(); this.lastInfo = 0; this.dirty = true;
+  },
+  skyCamOff() { if (this.skyCamI == null) return; this.skyCamI = null; this.skyAt = this.skyCamPrevAt || null; this.skyCamImg = null; this.skyWarp = null; clearTimeout(this.skyCamTm); this.renderSkyTime(); this.lastInfo = 0; this.dirty = true; },
+  skyCamUrl(c) {
+    if (c.entity) { const st = this._hass?.states?.[c.entity], p = st?.attributes?.entity_picture; return p ? this.hassUrl(p) : null; }
+    return c.image + (c.image.includes("?") ? "&" : "?") + "_=" + Math.floor(Date.now() / 30e3);
+  },
+  hassUrl(p) { return /^https?:/.test(p) ? p : (this._hass?.hassUrl ? this._hass.hassUrl(p) : p); },
+  loadSkyCam(now) {
+    clearTimeout(this.skyCamTm);
+    const cams = this.skyCams(), c = cams[this.skyCamI]; if (!c) return;
+    const again = () => { this.skyCamTm = setTimeout(() => { if (this.skyCamI != null && this.scene === "sky" && this.isConnected) this.loadSkyCam(); else if (this.skyCamI != null) again(); }, clamp(+c.refresh || 60, 15, 3600) * 1000); };
+    const url = this.skyCamUrl(c); if (!url) { this.skyCamErr = 1; again(); return; }
+    const im = new Image(); im.decoding = "async"; // drawn only on a 2D canvas: no CORS needed
+    im.onload = () => { if (cams[this.skyCamI] !== c) return; this.skyCamImg = im; this.skyCamAt = Date.now(); this.skyCamErr = 0; this.skyWarp = null; this.dirty = true; this.lastInfo = 0; again(); };
+    im.onerror = () => { this.skyCamErr = 1; this.lastInfo = 0; again(); };
+    im.src = url;
+  },
+  /* image position of a local direction (east, north, up), or null below the horizon */
+  skyCamPix(c, im, v) {
+    const alt = Math.asin(clamp(v[2], -1, 1)), zd = Math.PI / 2 - alt; if (alt < -0.035) return null;
+    const az = Math.atan2(v[0], v[1]), H = im.naturalHeight, ctr = c.center || [0.5, 0.5], R = (+c.radius || 0.42) * H;
+    const g = c.lens === "equisolid" ? Math.sin(zd / 2) / Math.SQRT1_2 : zd / (Math.PI / 2), r = R * Math.min(g, 1.04);
+    const phi = (+c.rotation || 0) * RAD + (c.mirror ? az : -az);
+    return [ctr[0] * im.naturalWidth + r * Math.sin(phi), ctr[1] * H - r * Math.cos(phi)];
+  },
+  /* warp the image into the view: a mesh of small triangles, each drawn with its own affine transform; kept until the view moves */
+  drawSkyCam(g, K) {
+    const cams = this.skyCams(), c = cams[this.skyCamI], im = this.skyCamImg; if (!c || !im) return;
+    const W = K.W, H = K.H, key = [W, H, K.F.map((x) => x.toFixed(4)).join(), K.f.toFixed(2), this.skyCamAt].join("|");
+    if (!this.skyWarp || this.skyWarp.key !== key) {
+      const cv = this.skyWarp?.cv || document.createElement("canvas"); cv.width = W; cv.height = H; const o = cv.getContext("2d");
+      const n = Math.round(clamp(Math.max(W, H) / (40 * K.dpr), 12, 26)), m = Math.round(n * H / W) || n, P = [];
+      for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
+        const x = (i / n) * W, y = (j / m) * H, v = norm(add(add(K.F, K.R, (x - K.cx) / K.f), K.U, -(y - K.cy) / K.f));
+        P.push([x, y, this.skyCamPix(c, im, v)]);
+      }
+      const tri = (a, b, d) => {
+        if (!a[2] || !b[2] || !d[2]) return;
+        const [x0, y0] = a, [x1, y1] = b, [x2, y2] = d, [u0, v0] = a[2], [u1, v1] = b[2], [u2, v2] = d[2];
+        const den = u0 * (v1 - v2) + u1 * (v2 - v0) + u2 * (v0 - v1); if (Math.abs(den) < 1e-6) return;
+        const A = (x0 * (v1 - v2) + x1 * (v2 - v0) + x2 * (v0 - v1)) / den, C = (x0 * (u2 - u1) + x1 * (u0 - u2) + x2 * (u1 - u0)) / den, E = (x0 * (u1 * v2 - u2 * v1) + x1 * (u2 * v0 - u0 * v2) + x2 * (u0 * v1 - u1 * v0)) / den;
+        const B = (y0 * (v1 - v2) + y1 * (v2 - v0) + y2 * (v0 - v1)) / den, D = (y0 * (u2 - u1) + y1 * (u0 - u2) + y2 * (u1 - u0)) / den, F = (y0 * (u1 * v2 - u2 * v1) + y1 * (u2 * v0 - u0 * v2) + y2 * (u0 * v1 - u1 * v0)) / den;
+        const mx = (x0 + x1 + x2) / 3, my = (y0 + y1 + y2) / 3, gr = (x, y) => { const dx = x - mx, dy = y - my, l = Math.hypot(dx, dy) || 1; return [x + (dx / l) * 0.7, y + (dy / l) * 0.7]; }; // a little bigger: no seams
+        o.save(); o.beginPath(); o.moveTo(...gr(x0, y0)); o.lineTo(...gr(x1, y1)); o.lineTo(...gr(x2, y2)); o.closePath(); o.clip();
+        o.setTransform(A, B, C, D, E, F); o.drawImage(im, 0, 0); o.restore();
+      };
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const p = j * (n + 1) + i, a = P[p], b = P[p + 1], d = P[p + n + 1], e = P[p + n + 2]; tri(a, b, e); tri(a, e, d); }
+      this.skyWarp = { key, cv };
+    }
+    g.globalAlpha = clamp(c.opacity != null ? +c.opacity : 0.9, 0, 1); g.drawImage(this.skyWarp.cv, 0, 0); g.globalAlpha = 1;
+  },
+  skyCamRow(rows) {
+    const c = this.skyCams()[this.skyCamI]; if (!c) return;
+    const st = this.skyCamErr ? this.scT(3) : this.skyCamAt ? `${this.scT(1)} ${this.fmt("time", this.skyCamAt)}` : "…";
+    rows.unshift(`📷 ${this.esc(this.scT(0))}: <b>${this.esc(c.name || c.entity || "")}</b> · ${this.esc(st)}`);
   },
 };
 
@@ -3582,7 +3677,7 @@ class HomeSpaceViewEditor extends HTMLElement {
   }
 }
 if (!customElements.get("home-space-view-editor")) customElements.define("home-space-view-editor", HomeSpaceViewEditor);
-Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, RoverMixin, WeatherMixin);
+Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, SkyCamMixin, RoverMixin, WeatherMixin);
 if (!customElements.get("home-space-view")) customElements.define("home-space-view", HomeSpaceView);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "home-space-view"))

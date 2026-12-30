@@ -47,6 +47,7 @@ function parseCommand(s) {
     if (w0 === "follow" || w0 === "seuraa") { c.follow = more; return c; }
     if (w0 === "pass" || w0 === "ylilento") { c.pass = more || "ISS"; return c; }
     if (w0 === "time" || w0 === "aika") { c.time = more; return c; }
+    if (w0 === "camera" || w0 === "kamera") { c.camera = more || true; return c; }
     if (a[0] && !Number.isFinite(+a[0])) { c.find = rest; return c; }
     if (Number.isFinite(nums[0])) c.az = nums[0]; if (Number.isFinite(nums[1])) c.alt = nums[1]; if (Number.isFinite(nums[2])) c.zoom = nums[2];
     return c;
@@ -87,8 +88,11 @@ const ControlMixin = {
     if (c.home) { this.navigate(this.cfg.scene || "earth", () => this.goHome()); return; }
     const view = fold(c.view || c.scene || "");
     if (view === "sky") {
-      this.skyAt = c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon) ? [clamp(+c.lat, -90, 90), wrap180(+c.lon)] : null; // the sky from another place
+      const hasLL = c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon);
+      if (hasLL && this.skyCamI != null && c.camera == null) this.skyCamOff(); // another place: the camera's image no longer fits
+      if (hasLL) this.skyAt = [clamp(+c.lat, -90, 90), wrap180(+c.lon)]; else if (this.skyCamI == null) this.skyAt = null; // the sky from another place
       this.navigate("sky", () => {
+        if (c.camera != null) { if (c.camera === false || /^(off|pois|false|0|no)$/i.test(String(c.camera))) this.skyCamOff(); else this.skyCamCycle(c.camera === true ? 0 : c.camera); }
         if (c.time != null) { const o = this.parseSkyTime(c.time); if (o != null) this.skyOff = o; } else if (!c.pass) this.skyOff = 0;
         if (c.pass) this.skyPass(c.pass === true ? "ISS" : c.pass);
         else if (c.find || c.follow) { if (!this.skyFind(c.find || c.follow, !!c.follow)) { const r = this.search(c.find || c.follow, 1)[0]; if (r?.sky) r.sky(); } }
@@ -186,7 +190,7 @@ const ControlMixin = {
     for (const st of cz.stars) { const h = { kind: "cstar", ref: st }; add(nm(st.n), alt(st.n), "✦", () => this.goBody(h), 3, skyObj(h, nm(st.n)), solarFocus(h)); }
     for (const ga of cz.local) { const h = { kind: "cgal", ref: ga }; add(nm(ga.n), alt(ga.n), "🌀", () => this.goBody(h), 3, skyObj(h, nm(ga.n)), solarFocus(h)); }
     for (const cl of cz.clusters) { const h = { kind: "ccl", ref: cl }; add(nm(cl.n), alt(cl.n), "✺", () => this.goBody(h), 4, skyObj(h, nm(cl.n)), solarFocus(h)); }
-    const skyFrom = (la, lo) => () => { this.skyAt = [la, lo]; this.lastInfo = 0; this.dirty = true; }; // in the sky view a place on Earth is where the sky is seen from
+    const skyFrom = (la, lo) => () => { this.skyCamOff(); this.skyAt = [la, lo]; this.lastInfo = 0; this.dirty = true; }; // in the sky view a place on Earth is where the sky is seen from
     for (const [la, lo, , name, tr] of NE_PLACES) add(tr?.[this.lang] || name, [name, ...Object.values(tr || {})], "⌖", () => this.navigate("earth", () => this.glideTo(la, lo, 7)), 6, skyFrom(la, lo));
     let dn = null; try { dn = new Intl.DisplayNames([this.loc, "en"], { type: "region" }); } catch (e) { /* old browser */ }
     if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5, skyFrom(la, lo)); } }
