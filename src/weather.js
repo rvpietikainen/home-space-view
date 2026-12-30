@@ -69,9 +69,9 @@ const WeatherMixin = {
     const ms = performance.now() - t0; W.cost = W.cost == null ? ms : W.cost * 0.9 + ms * 0.1;
     if (W.cost > 14 && sc > 0.25) { this.windScale = sc * 0.8; W.cost = null; } else if (W.cost < 5 && sc < 1) { this.windScale = Math.min(1, sc * 1.15); W.cost = null; }
   },
-  weatherRows(rows) {
+  weatherRows(rows, at) {
     const s = this.cfg.show, G = this.gfs; if (!(s.temperature || s.wind) || !G) return;
-    const [la, lo] = this.home, T = this.gfsAt(G.t, la, lo) - 273.15, u = this.gfsAt(G.u, la, lo), v = this.gfsAt(G.v, la, lo), from = wrap360(Math.atan2(-u, -v) * DEG);
+    const [la, lo] = at || this.home, T = this.gfsAt(G.t, la, lo) - 273.15, u = this.gfsAt(G.u, la, lo), v = this.gfsAt(G.v, la, lo), from = wrap360(Math.atan2(-u, -v) * DEG);
     const bar = s.temperature ? ` <span style="display:inline-block;width:70px;height:7px;border-radius:3px;vertical-align:middle;background:linear-gradient(90deg,${TMP_STOPS.map(([c, x]) => `rgb(${x.join(",")}) ${((c + 40) / 80 * 100).toFixed(0)}%`).join(",")})"></span> <small>−40…+40 °C</small>` : "";
     rows.unshift(`🌡 ${this.esc(this.wxT(2))} <b>${this.fmt("dt", G.valid)}</b> · ${this.esc(this.wxT(3))} <b>${this.num(T, 1)} °C</b> · ${this.num(Math.hypot(u, v), 1)} m/s ${this.esc(this.compass(from))}${bar}`);
   },

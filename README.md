@@ -62,7 +62,7 @@ That is enough: the view centres on the location set in Home Assistant. Everythi
 | `control_id` | none | Name of this card, so a command with `"card"` reaches only it |
 | `satellite_source` | CelesTrak | URL template for orbital elements in CelesTrak CSV format, `{group}` = group name. Use your own cache or proxy if many devices in your network show the card |
 | `launch_source` | `https://ll.thespacedevs.com/2.3.0` | Launch Library 2 base URL, e.g. your own caching proxy |
-| `nasa_api_key` | `DEMO_KEY` | Key for NASA's API (coronal mass ejections). DEMO_KEY allows 30 requests an hour per IP address; the card asks at most once every 3 hours per browser. A free key: [api.nasa.gov](https://api.nasa.gov/) |
+| `nasa_api_key` | `DEMO_KEY` | Key for NASA's API (coronal mass ejections). DEMO_KEY allows 30 requests an hour per IP address; the card asks at most once every 3 hours per browser, and not at all when the Home Space View integration is installed: it then takes the integration's list (`sensor.home_space_view_cme_arrival`, attribute `cmes`). A free key: [api.nasa.gov](https://api.nasa.gov/) |
 | `show` | all on except `grid` and `today` | Layers: `night_lights`, `today`, `aurora`, `iss`, `satellites`, `launches`, `moon`, `mars`, `solar`, `sun`, `earthquakes`, `people`, `home`, `stars`, `info`, `borders`, `labels`, `grid`, `temperature`, `wind` (both off by default); sky view: `milky_way`, `constellations`, `const_names`, `ground`, `atmosphere`, `night_mode`; solar system: `orbits`, `probes`, `belts`, `small_bodies`, `space_weather`, `heliosphere`; Moon and Mars: `sites`. `moon`, `mars` and `solar` also turn those views on or off. The in-card ☰ menu overrides these per browser |
 
 ```yaml

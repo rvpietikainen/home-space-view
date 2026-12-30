@@ -71,7 +71,7 @@ function makeWeb() {
   while (nodes.length < N) { const R = 1.6e9 + (LY_EDGE * 0.97 - 1.6e9) * Math.cbrt(r()), z = 2 * r() - 1, a = r() * 6.2832, q = Math.sqrt(1 - z * z); nodes.push([R * q * Math.cos(a), R * q * Math.sin(a), R * z]); }
   const pts = [];
   for (const A of nodes) {
-    const near = nodes.filter((B) => B !== A).sort((B1, B2) => len3(add(B1, A, -1)) - len3(add(B2, A, -1))).slice(0, 3);
+    const near = nodes.map((B) => [B === A ? Infinity : Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), B]).sort((x, y) => x[0] - y[0]).slice(0, 3).map((x) => x[1]); // distances once, not in every comparison
     for (const B of near) { const L = len3(add(B, A, -1)), n = Math.min(60, Math.round(L / 6e8)); for (let k = 0; k < n; k++) { const t = r(), sp = 1.5e8 * (1 + 2 * Math.sin(Math.PI * t)); pts.push(A[0] + (B[0] - A[0]) * t + sp * r.g(), A[1] + (B[1] - A[1]) * t + sp * r.g(), A[2] + (B[2] - A[2]) * t + sp * r.g()); } }
     for (let k = 0; k < 14; k++) pts.push(A[0] + 2e8 * r.g(), A[1] + 2e8 * r.g(), A[2] + 2e8 * r.g());
   }
@@ -89,6 +89,20 @@ function farStars(cz, sky) {
     cz.stars.push({ n: st.n, v: [e[0] * d, (e[1] * c + e[2] * sn) * d, (-e[1] * sn + e[2] * c) * d], ly, sp, rad, cls, art, far: true });
   }
   cz.far = true;
+}
+
+/* how the larger Local Group galaxies lie: position angle of the major axis on the sky (° from north through east) and the
+ * disc's inclination (°), published values (M31 Walterbos & Kennicutt 1987; M33 Corbelli & Salucci 2000; LMC van der Marel &
+ * Kallivayalil 2014; SMC Stanimirović et al. 2004; M110, M32 from their axis ratios). Which edge is nearer is not resolved here.
+ * The rest, mostly dwarf spheroidals, stay round. */
+const LG_TILT = { "Andromeda Galaxy": [38, 77], "Triangulum Galaxy": [23, 55], "Large Magellanic Cloud": [150, 35], "Small Magellanic Cloud": [45, 60], M110: [170, 60], M32: [170, 37] };
+function lgAxes(ga) {
+  if (ga.ax !== undefined) return ga.ax;
+  const T = LG_TILT[typeof ga.n === "string" ? ga.n : ga.n.en]; if (!T) return (ga.ax = null);
+  const c = Math.cos(E2000), s = Math.sin(E2000), toEq = (v) => [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c], toEcl = (v) => [v[0], v[1] * c + v[2] * s, -v[1] * s + v[2] * c];
+  const u = norm(toEq(ga.v)), E = norm(cross([0, 0, 1], u)), N = cross(u, E), pa = T[0] * RAD, inc = T[1] * RAD;
+  const A = add(scale(N, Math.cos(pa)), scale(E, Math.sin(pa))), B = add(scale(N, -Math.sin(pa)), scale(E, Math.cos(pa))), n = add(scale(u, Math.cos(inc)), scale(B, Math.sin(inc)));
+  return (ga.ax = [toEcl(A), toEcl(cross(n, A))]); // two axes in the disc's plane
 }
 
 function buildCosmos() {

@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; COSMOS_GAL = m.COSMOS_GAL; SMALL_BODIES = m.SMALL_BODIES; REDSHIFT_REFS = m.REDSHIFT_REFS; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=69906cb46c`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=013e65bf56`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -613,7 +613,7 @@ function makeWeb() {
   while (nodes.length < N) { const R = 1.6e9 + (LY_EDGE * 0.97 - 1.6e9) * Math.cbrt(r()), z = 2 * r() - 1, a = r() * 6.2832, q = Math.sqrt(1 - z * z); nodes.push([R * q * Math.cos(a), R * q * Math.sin(a), R * z]); }
   const pts = [];
   for (const A of nodes) {
-    const near = nodes.filter((B) => B !== A).sort((B1, B2) => len3(add(B1, A, -1)) - len3(add(B2, A, -1))).slice(0, 3);
+    const near = nodes.map((B) => [B === A ? Infinity : Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), B]).sort((x, y) => x[0] - y[0]).slice(0, 3).map((x) => x[1]); // distances once, not in every comparison
     for (const B of near) { const L = len3(add(B, A, -1)), n = Math.min(60, Math.round(L / 6e8)); for (let k = 0; k < n; k++) { const t = r(), sp = 1.5e8 * (1 + 2 * Math.sin(Math.PI * t)); pts.push(A[0] + (B[0] - A[0]) * t + sp * r.g(), A[1] + (B[1] - A[1]) * t + sp * r.g(), A[2] + (B[2] - A[2]) * t + sp * r.g()); } }
     for (let k = 0; k < 14; k++) pts.push(A[0] + 2e8 * r.g(), A[1] + 2e8 * r.g(), A[2] + 2e8 * r.g());
   }
@@ -631,6 +631,20 @@ function farStars(cz, sky) {
     cz.stars.push({ n: st.n, v: [e[0] * d, (e[1] * c + e[2] * sn) * d, (-e[1] * sn + e[2] * c) * d], ly, sp, rad, cls, art, far: true });
   }
   cz.far = true;
+}
+
+/* how the larger Local Group galaxies lie: position angle of the major axis on the sky (° from north through east) and the
+ * disc's inclination (°), published values (M31 Walterbos & Kennicutt 1987; M33 Corbelli & Salucci 2000; LMC van der Marel &
+ * Kallivayalil 2014; SMC Stanimirović et al. 2004; M110, M32 from their axis ratios). Which edge is nearer is not resolved here.
+ * The rest, mostly dwarf spheroidals, stay round. */
+const LG_TILT = { "Andromeda Galaxy": [38, 77], "Triangulum Galaxy": [23, 55], "Large Magellanic Cloud": [150, 35], "Small Magellanic Cloud": [45, 60], M110: [170, 60], M32: [170, 37] };
+function lgAxes(ga) {
+  if (ga.ax !== undefined) return ga.ax;
+  const T = LG_TILT[typeof ga.n === "string" ? ga.n : ga.n.en]; if (!T) return (ga.ax = null);
+  const c = Math.cos(E2000), s = Math.sin(E2000), toEq = (v) => [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c], toEcl = (v) => [v[0], v[1] * c + v[2] * s, -v[1] * s + v[2] * c];
+  const u = norm(toEq(ga.v)), E = norm(cross([0, 0, 1], u)), N = cross(u, E), pa = T[0] * RAD, inc = T[1] * RAD;
+  const A = add(scale(N, Math.cos(pa)), scale(E, Math.sin(pa))), B = add(scale(N, -Math.sin(pa)), scale(E, Math.cos(pa))), n = add(scale(u, Math.cos(inc)), scale(B, Math.sin(inc)));
+  return (ga.ax = [toEcl(A), toEcl(cross(n, A))]); // two axes in the disc's plane
 }
 
 function buildCosmos() {
@@ -1252,9 +1266,9 @@ const WeatherMixin = {
     const ms = performance.now() - t0; W.cost = W.cost == null ? ms : W.cost * 0.9 + ms * 0.1;
     if (W.cost > 14 && sc > 0.25) { this.windScale = sc * 0.8; W.cost = null; } else if (W.cost < 5 && sc < 1) { this.windScale = Math.min(1, sc * 1.15); W.cost = null; }
   },
-  weatherRows(rows) {
+  weatherRows(rows, at) {
     const s = this.cfg.show, G = this.gfs; if (!(s.temperature || s.wind) || !G) return;
-    const [la, lo] = this.home, T = this.gfsAt(G.t, la, lo) - 273.15, u = this.gfsAt(G.u, la, lo), v = this.gfsAt(G.v, la, lo), from = wrap360(Math.atan2(-u, -v) * DEG);
+    const [la, lo] = at || this.home, T = this.gfsAt(G.t, la, lo) - 273.15, u = this.gfsAt(G.u, la, lo), v = this.gfsAt(G.v, la, lo), from = wrap360(Math.atan2(-u, -v) * DEG);
     const bar = s.temperature ? ` <span style="display:inline-block;width:70px;height:7px;border-radius:3px;vertical-align:middle;background:linear-gradient(90deg,${TMP_STOPS.map(([c, x]) => `rgb(${x.join(",")}) ${((c + 40) / 80 * 100).toFixed(0)}%`).join(",")})"></span> <small>−40…+40 °C</small>` : "";
     rows.unshift(`🌡 ${this.esc(this.wxT(2))} <b>${this.fmt("dt", G.valid)}</b> · ${this.esc(this.wxT(3))} <b>${this.num(T, 1)} °C</b> · ${this.num(Math.hypot(u, v), 1)} m/s ${this.esc(this.compass(from))}${bar}`);
   },
@@ -1322,7 +1336,9 @@ void main(){
   float wt = 0., ca = 0., cl = 0.;
   if (uHasToday > .5) {                                                   // latest satellite day on top, gaps filled from the day before, then the base map
     vec4 a1 = textureLod(tToday, uv, lod); vec3 td = a1.rgb / max(a1.a, .004); wt = smoothstep(.3, .7, a1.a); // gaps are transparent: divide out the coverage
-    if (uHasToday2 > .5) { vec4 a2 = textureLod(tToday2, uv, lod); td = mix(a2.rgb / max(a2.a, .004), td, wt); wt = max(wt, smoothstep(.3, .7, a2.a)); }
+    float cv = textureLod(tToday, uv, lod + 4.5).a;                     // coverage around this point: fades the image out over ~1.5° at its edge
+    if (uHasToday2 > .5) { vec4 a2 = textureLod(tToday2, uv, lod); td = mix(a2.rgb / max(a2.a, .004), td, wt); wt = max(wt, smoothstep(.3, .7, a2.a)); cv = max(cv, textureLod(tToday2, uv, lod + 4.5).a); }
+    if (uHasIR > .5) wt *= smoothstep(.45, .97, cv);                     // where night infrared can take over, no hard edge
     if (uHasDetT > .5 && detF > 0.) { vec4 a3 = texture(tDetT, duv); float wd = smoothstep(.3, .7, a3.a) * detF; td = mix(td, a3.rgb / max(a3.a, .004), wd); wt = max(wt, wd); }
     base = mix(base, td, wt);
   }
@@ -1880,7 +1896,7 @@ const SkyMixin = {
     }
     if (this.skyOff) rows.push(`🕒 <b>${this.fmt("dt", this.skyMs())}</b> (${this.skyOff > 0 ? "+" : "−"}${this.num(Math.abs(this.skyOff) / 36e5, 1)} h)`);
     const p = this.cfg.show.aurora ? this.skyAurora() : 0; if (p >= 3) rows.push(`✦ ${this.esc(this.skyT(2))}: ${this.num(p)} % · <i>${this.esc(this.skyT(1))}</i>`);
-    return rows.concat(this.earthRows());
+    return rows.concat(this.earthRows(this.skyAt));
   },
   skyDist(S) {
     const d = days(this.skyMs());
@@ -2509,7 +2525,10 @@ class HomeSpaceView extends HTMLElement {
   }
   /* the solar system's deep-sky data: built once its chunk has arrived, an empty sky meanwhile */
   cosmos() {
-    if (chunkOk.deep) { const cz = this.cz || (this.cz = buildCosmos()); if (!cz.far && chunkOk.stars && this.stars.length) { farStars(cz, this.stars); this.sIdx = null; } return cz; }
+    if (chunkOk.deep && !this.cz) { // the cosmic web (about 0.1 s) is built while the card is idle, not on the frame that first needs it
+      const cz = (this.cz = buildCosmos()); (window.requestIdleCallback || ((f) => setTimeout(f, 500)))(() => { if (!cz.web) cz.web = makeWeb(); }, { timeout: 5000 });
+    }
+    if (chunkOk.deep) { const cz = this.cz; if (!cz.far && chunkOk.stars && this.stars.length) { farStars(cz, this.stars); this.sIdx = null; } return cz; }
     this.useChunk("deep");
     return this.czEmpty || (this.czEmpty = buildCosmos());
   }
@@ -2531,7 +2550,12 @@ class HomeSpaceView extends HTMLElement {
   }
   /* coronal mass ejections from NASA DONKI; the cache is shared by every card in the browser, so DEMO_KEY's hourly limit is never reached */
   loadCMEs() {
-    const KEY = "home-space-view:cme", now = Date.now();
+    const KEY = "home-space-view:cme", now = Date.now(), st = this._hass?.states?.["sensor.home_space_view_cme_arrival"];
+    if (st) { // the Home Space View integration asks NASA already: take its list and leave the key's hourly limit to it
+      const L = st.attributes?.cmes; if (!Array.isArray(L)) return;
+      this.cmes = L.map((c) => ({ ...c, t: Date.parse(c.t), t21: Date.parse(c.t21), arr: c.arr ? Date.parse(c.arr) : null })).filter((c) => c.t21);
+      return;
+    }
     try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && (now - c.at < 3 * 36e5 || (c.fail && now - c.fail < 36e5))) { if (c.list) this.cmes = c.list; return; } } catch (e) { /* ignore */ }
     const day = (ms) => new Date(ms).toISOString().slice(0, 10);
     getJSON(`https://api.nasa.gov/DONKI/CME?startDate=${day(now - 10 * 864e5)}&endDate=${day(now)}&api_key=${encodeURIComponent(this.cfg.nasa_api_key || "DEMO_KEY")}`).then((d) => {
@@ -2586,7 +2610,7 @@ class HomeSpaceView extends HTMLElement {
     if (s.night_lights && !this.nightReq) { this.nightReq = 1; const w = this.gl.maxTex; loadImage(gibs("VIIRS_Black_Marble", w, w / 2)).then((im) => { this.gl.texture("night", im, { mip: true }); this.dirty = true; }).catch(() => { this.nightReq = 0; }); }
     if (this.scene === "solar" && due("flr", 15 * 60e3)) getJSON("https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json").then((d) => { this.flares = d; }).catch(() => {});
     if ((this.scene === "solar" || s.sun) && due("xr", 5 * 60e3)) getJSON("https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json").then((d) => { this.xr = d[0]; }).catch(() => {});
-    if (due("cme", 30 * 60e3)) this.loadCMEs();
+    if (due("cme", this._hass?.states?.["sensor.home_space_view_cme_arrival"] ? 5 * 60e3 : 30 * 60e3)) this.loadCMEs();
     if (s.today && due("today", 3 * 36e5)) {
       // NOAA-20 and NOAA-21 pass about 50 min apart, so together they close each other's swath gaps; the day before fills what is still missing
       const w = Math.min(this.cfg.texture_size, this.gl.maxTex);
@@ -3496,8 +3520,17 @@ class HomeSpaceView extends HTMLElement {
     }
     w = win(10.2, 13.4);
     if (w > 0) for (const ga of cz.local) { // Local Group galaxies at their size
-      const q = P(ga.v); if (!on(q, 30)) continue; const rr = Math.max(1.6 * dp, ((ga.kly * 500 * AU_LY * R) / rmax)), gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], rr * 1.6);
-      gr.addColorStop(0, `rgba(235,230,255,${0.85 * w})`); gr.addColorStop(1, "rgba(200,190,255,0)"); g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], rr * 1.6, 0, 7); g.fill();
+      const q = P(ga.v); if (!on(q, 30)) continue; const rr = Math.max(1.6 * dp, ((ga.kly * 500 * AU_LY * R) / rmax)), ax = rr > 5 * dp && lgAxes(ga);
+      if (ax) { // a disc seen at its tilt: the circle of its radius mapped through the (linear) projection, and a round bright core
+        const r3 = ga.kly * 500 * AU_LY, qa = P(add(ga.v, scale(ax[0], r3))), qb = P(add(ga.v, scale(ax[1], r3)));
+        g.save(); g.transform(qa[0] - q[0], qa[1] - q[1], qb[0] - q[0], qb[1] - q[1], q[0], q[1]);
+        const gd = g.createRadialGradient(0, 0, 0, 0, 0, 1.25); gd.addColorStop(0, `rgba(225,222,255,${0.6 * w})`); gd.addColorStop(0.45, `rgba(205,200,255,${0.32 * w})`); gd.addColorStop(1, "rgba(190,185,255,0)");
+        g.fillStyle = gd; g.beginPath(); g.arc(0, 0, 1.25, 0, 7); g.fill(); g.restore();
+        const gc = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], rr * 0.3); gc.addColorStop(0, `rgba(255,244,225,${0.9 * w})`); gc.addColorStop(1, "rgba(255,236,210,0)"); g.fillStyle = gc; g.beginPath(); g.arc(q[0], q[1], rr * 0.3, 0, 7); g.fill();
+      } else {
+        const gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], rr * 1.6);
+        gr.addColorStop(0, `rgba(235,230,255,${0.85 * w})`); gr.addColorStop(1, "rgba(200,190,255,0)"); g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], rr * 1.6, 0, 7); g.fill();
+      }
       if (s.labels && (ga.kly >= 15 || L < 11.6)) lab(czName(ga.n, this.lang), [q[0], q[1] - rr - 5 * dp], { col: "#ddd6ff", size: ga.kly >= 30 ? 11 : 9.5 });
       this.hits.push({ x: q[0], y: q[1], r: Math.max(7 * dp, rr), kind: "cgal", ref: ga }); if (this.sel?.ref === ga) this.sel.pos = q;
     }
@@ -3660,9 +3693,9 @@ class HomeSpaceView extends HTMLElement {
     const keep = this.cv.clientWidth < 380 ? 2 : this.small ? 4 : 6;
     this.infoEl.innerHTML = rows.slice(0, keep).map((r) => `<div class="row">${r}</div>`).join("");
   }
-  earthRows() {
-    const now = Date.now(), d = days(now), [la, lo] = this.home, s = this.cfg.show, rows = [];
-    if (!this.sunCache || now - this.sunCache.at > 10 * 60e3) this.sunCache = { at: now, ...sunTimes(now, la, lo), full: nextPhase(now, 180) };
+  earthRows(at) { // at: another place the sky is seen from (sunrise, aurora and weather there; the ISS passes are for home)
+    const now = Date.now(), d = days(now), [la, lo] = at || this.home, away = !!at && (at[0] !== this.home[0] || at[1] !== this.home[1]), s = this.cfg.show, rows = [], key = `${la},${lo}`;
+    if (!this.sunCache || now - this.sunCache.at > 10 * 60e3 || this.sunCache.key !== key) this.sunCache = { at: now, key, ...sunTimes(now, la, lo), full: nextPhase(now, 180) };
     const S = this.sunCache;
     if (S.allUp) rows.push(`☀ <b>${this.t("mid")}</b>`); else if (S.allDown) rows.push(`☀ <b>${this.t("polar")}</b>`);
     else { const len = S.rise && S.set && S.set > S.rise ? (S.set - S.rise) / 60e3 : null; rows.push(`☀ ${this.t("rise")} <b>${S.rise ? this.fmt("time", S.rise) : "–"}</b> · ${this.t("set")} <b>${S.set ? this.fmt("time", S.set) : "–"}</b>${len ? ` · ${this.t("len")} ${Math.floor(len / 60)} h ${Math.round(len % 60)} min` : ""}`); }
@@ -3673,7 +3706,7 @@ class HomeSpaceView extends HTMLElement {
     }
     if (s.iss && this.iss) {
       const P = this.issPass;
-      if (P) rows.push(`🛰 ISS ${this.t("vis")} <b>${this.fmt(P.vStart - now < 864e5 ? "time" : "dt", P.vStart)}</b> · ${this.t("maxel")} <b>${Math.round(P.maxEl)}°</b> · ${this.compass(P.azA)}→${this.compass(P.azB)} · ${Math.max(1, Math.round((P.vEnd - P.vStart) / 60e3))} min`);
+      if (P && !away) rows.push(`🛰 ISS ${this.t("vis")} <b>${this.fmt(P.vStart - now < 864e5 ? "time" : "dt", P.vStart)}</b> · ${this.t("maxel")} <b>${Math.round(P.maxEl)}°</b> · ${this.compass(P.azA)}→${this.compass(P.azB)} · ${Math.max(1, Math.round((P.vEnd - P.vStart) / 60e3))} min`);
       else rows.push(`🛰 ISS <b>${Math.round(this.iss.alt)} km</b> · ${this.num(Math.round((this.iss.speed * 3600) / 100) * 100)} km/h · ${inShadow(this.iss.r, bodyVec(sunPos(d), d)) ? this.t("shade") : this.t("sun")}`);
     }
     if (s.moon) { const e = elongation(d), lit = Math.round((1 - Math.cos(e * RAD)) * 50); rows.push(`☾ <b>${this.phaseName(e)}</b>, ${this.t("lit", { p: lit })}${S.full ? ` · ${this.t("full")} ${this.fmt("day", S.full)}` : ""}`); }
@@ -3683,7 +3716,7 @@ class HomeSpaceView extends HTMLElement {
       rows.push(`✦ ${this.t("aurora")}${this.kp != null ? `: Kp <b>${this.kp.toFixed(1)}</b>` : ""}${here}`);
       if (s.sun) this.spaceWxRows(rows);
     }
-    this.weatherRows(rows);
+    this.weatherRows(rows, [la, lo]);
     if (s.earthquakes && this.quakes) { const top = this.quakes.reduce((a, b) => (!a || b.mag > a.mag ? b : a), null); rows.push(`◎ ${this.t("quakes")}: <b>${this.quakes.length}</b>${top ? ` · ${this.t("max")} M ${top.mag.toFixed(1)} ${this.esc(top.place || "")}` : ""}`); }
     return rows;
   }

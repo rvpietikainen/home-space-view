@@ -209,7 +209,7 @@ const SkyMixin = {
     }
     if (this.skyOff) rows.push(`🕒 <b>${this.fmt("dt", this.skyMs())}</b> (${this.skyOff > 0 ? "+" : "−"}${this.num(Math.abs(this.skyOff) / 36e5, 1)} h)`);
     const p = this.cfg.show.aurora ? this.skyAurora() : 0; if (p >= 3) rows.push(`✦ ${this.esc(this.skyT(2))}: ${this.num(p)} % · <i>${this.esc(this.skyT(1))}</i>`);
-    return rows.concat(this.earthRows());
+    return rows.concat(this.earthRows(this.skyAt));
   },
   skyDist(S) {
     const d = days(this.skyMs());

@@ -216,7 +216,10 @@ class HomeSpaceView extends HTMLElement {
   }
   /* the solar system's deep-sky data: built once its chunk has arrived, an empty sky meanwhile */
   cosmos() {
-    if (chunkOk.deep) { const cz = this.cz || (this.cz = buildCosmos()); if (!cz.far && chunkOk.stars && this.stars.length) { farStars(cz, this.stars); this.sIdx = null; } return cz; }
+    if (chunkOk.deep && !this.cz) { // the cosmic web (about 0.1 s) is built while the card is idle, not on the frame that first needs it
+      const cz = (this.cz = buildCosmos()); (window.requestIdleCallback || ((f) => setTimeout(f, 500)))(() => { if (!cz.web) cz.web = makeWeb(); }, { timeout: 5000 });
+    }
+    if (chunkOk.deep) { const cz = this.cz; if (!cz.far && chunkOk.stars && this.stars.length) { farStars(cz, this.stars); this.sIdx = null; } return cz; }
     this.useChunk("deep");
     return this.czEmpty || (this.czEmpty = buildCosmos());
   }
@@ -238,7 +241,12 @@ class HomeSpaceView extends HTMLElement {
   }
   /* coronal mass ejections from NASA DONKI; the cache is shared by every card in the browser, so DEMO_KEY's hourly limit is never reached */
   loadCMEs() {
-    const KEY = "home-space-view:cme", now = Date.now();
+    const KEY = "home-space-view:cme", now = Date.now(), st = this._hass?.states?.["sensor.home_space_view_cme_arrival"];
+    if (st) { // the Home Space View integration asks NASA already: take its list and leave the key's hourly limit to it
+      const L = st.attributes?.cmes; if (!Array.isArray(L)) return;
+      this.cmes = L.map((c) => ({ ...c, t: Date.parse(c.t), t21: Date.parse(c.t21), arr: c.arr ? Date.parse(c.arr) : null })).filter((c) => c.t21);
+      return;
+    }
     try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && (now - c.at < 3 * 36e5 || (c.fail && now - c.fail < 36e5))) { if (c.list) this.cmes = c.list; return; } } catch (e) { /* ignore */ }
     const day = (ms) => new Date(ms).toISOString().slice(0, 10);
     getJSON(`https://api.nasa.gov/DONKI/CME?startDate=${day(now - 10 * 864e5)}&endDate=${day(now)}&api_key=${encodeURIComponent(this.cfg.nasa_api_key || "DEMO_KEY")}`).then((d) => {
@@ -293,7 +301,7 @@ class HomeSpaceView extends HTMLElement {
     if (s.night_lights && !this.nightReq) { this.nightReq = 1; const w = this.gl.maxTex; loadImage(gibs("VIIRS_Black_Marble", w, w / 2)).then((im) => { this.gl.texture("night", im, { mip: true }); this.dirty = true; }).catch(() => { this.nightReq = 0; }); }
     if (this.scene === "solar" && due("flr", 15 * 60e3)) getJSON("https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json").then((d) => { this.flares = d; }).catch(() => {});
     if ((this.scene === "solar" || s.sun) && due("xr", 5 * 60e3)) getJSON("https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json").then((d) => { this.xr = d[0]; }).catch(() => {});
-    if (due("cme", 30 * 60e3)) this.loadCMEs();
+    if (due("cme", this._hass?.states?.["sensor.home_space_view_cme_arrival"] ? 5 * 60e3 : 30 * 60e3)) this.loadCMEs();
     if (s.today && due("today", 3 * 36e5)) {
       // NOAA-20 and NOAA-21 pass about 50 min apart, so together they close each other's swath gaps; the day before fills what is still missing
       const w = Math.min(this.cfg.texture_size, this.gl.maxTex);
@@ -1203,8 +1211,17 @@ class HomeSpaceView extends HTMLElement {
     }
     w = win(10.2, 13.4);
     if (w > 0) for (const ga of cz.local) { // Local Group galaxies at their size
-      const q = P(ga.v); if (!on(q, 30)) continue; const rr = Math.max(1.6 * dp, ((ga.kly * 500 * AU_LY * R) / rmax)), gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], rr * 1.6);
-      gr.addColorStop(0, `rgba(235,230,255,${0.85 * w})`); gr.addColorStop(1, "rgba(200,190,255,0)"); g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], rr * 1.6, 0, 7); g.fill();
+      const q = P(ga.v); if (!on(q, 30)) continue; const rr = Math.max(1.6 * dp, ((ga.kly * 500 * AU_LY * R) / rmax)), ax = rr > 5 * dp && lgAxes(ga);
+      if (ax) { // a disc seen at its tilt: the circle of its radius mapped through the (linear) projection, and a round bright core
+        const r3 = ga.kly * 500 * AU_LY, qa = P(add(ga.v, scale(ax[0], r3))), qb = P(add(ga.v, scale(ax[1], r3)));
+        g.save(); g.transform(qa[0] - q[0], qa[1] - q[1], qb[0] - q[0], qb[1] - q[1], q[0], q[1]);
+        const gd = g.createRadialGradient(0, 0, 0, 0, 0, 1.25); gd.addColorStop(0, `rgba(225,222,255,${0.6 * w})`); gd.addColorStop(0.45, `rgba(205,200,255,${0.32 * w})`); gd.addColorStop(1, "rgba(190,185,255,0)");
+        g.fillStyle = gd; g.beginPath(); g.arc(0, 0, 1.25, 0, 7); g.fill(); g.restore();
+        const gc = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], rr * 0.3); gc.addColorStop(0, `rgba(255,244,225,${0.9 * w})`); gc.addColorStop(1, "rgba(255,236,210,0)"); g.fillStyle = gc; g.beginPath(); g.arc(q[0], q[1], rr * 0.3, 0, 7); g.fill();
+      } else {
+        const gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], rr * 1.6);
+        gr.addColorStop(0, `rgba(235,230,255,${0.85 * w})`); gr.addColorStop(1, "rgba(200,190,255,0)"); g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], rr * 1.6, 0, 7); g.fill();
+      }
       if (s.labels && (ga.kly >= 15 || L < 11.6)) lab(czName(ga.n, this.lang), [q[0], q[1] - rr - 5 * dp], { col: "#ddd6ff", size: ga.kly >= 30 ? 11 : 9.5 });
       this.hits.push({ x: q[0], y: q[1], r: Math.max(7 * dp, rr), kind: "cgal", ref: ga }); if (this.sel?.ref === ga) this.sel.pos = q;
     }
@@ -1367,9 +1384,9 @@ class HomeSpaceView extends HTMLElement {
     const keep = this.cv.clientWidth < 380 ? 2 : this.small ? 4 : 6;
     this.infoEl.innerHTML = rows.slice(0, keep).map((r) => `<div class="row">${r}</div>`).join("");
   }
-  earthRows() {
-    const now = Date.now(), d = days(now), [la, lo] = this.home, s = this.cfg.show, rows = [];
-    if (!this.sunCache || now - this.sunCache.at > 10 * 60e3) this.sunCache = { at: now, ...sunTimes(now, la, lo), full: nextPhase(now, 180) };
+  earthRows(at) { // at: another place the sky is seen from (sunrise, aurora and weather there; the ISS passes are for home)
+    const now = Date.now(), d = days(now), [la, lo] = at || this.home, away = !!at && (at[0] !== this.home[0] || at[1] !== this.home[1]), s = this.cfg.show, rows = [], key = `${la},${lo}`;
+    if (!this.sunCache || now - this.sunCache.at > 10 * 60e3 || this.sunCache.key !== key) this.sunCache = { at: now, key, ...sunTimes(now, la, lo), full: nextPhase(now, 180) };
     const S = this.sunCache;
     if (S.allUp) rows.push(`☀ <b>${this.t("mid")}</b>`); else if (S.allDown) rows.push(`☀ <b>${this.t("polar")}</b>`);
     else { const len = S.rise && S.set && S.set > S.rise ? (S.set - S.rise) / 60e3 : null; rows.push(`☀ ${this.t("rise")} <b>${S.rise ? this.fmt("time", S.rise) : "–"}</b> · ${this.t("set")} <b>${S.set ? this.fmt("time", S.set) : "–"}</b>${len ? ` · ${this.t("len")} ${Math.floor(len / 60)} h ${Math.round(len % 60)} min` : ""}`); }
@@ -1380,7 +1397,7 @@ class HomeSpaceView extends HTMLElement {
     }
     if (s.iss && this.iss) {
       const P = this.issPass;
-      if (P) rows.push(`🛰 ISS ${this.t("vis")} <b>${this.fmt(P.vStart - now < 864e5 ? "time" : "dt", P.vStart)}</b> · ${this.t("maxel")} <b>${Math.round(P.maxEl)}°</b> · ${this.compass(P.azA)}→${this.compass(P.azB)} · ${Math.max(1, Math.round((P.vEnd - P.vStart) / 60e3))} min`);
+      if (P && !away) rows.push(`🛰 ISS ${this.t("vis")} <b>${this.fmt(P.vStart - now < 864e5 ? "time" : "dt", P.vStart)}</b> · ${this.t("maxel")} <b>${Math.round(P.maxEl)}°</b> · ${this.compass(P.azA)}→${this.compass(P.azB)} · ${Math.max(1, Math.round((P.vEnd - P.vStart) / 60e3))} min`);
       else rows.push(`🛰 ISS <b>${Math.round(this.iss.alt)} km</b> · ${this.num(Math.round((this.iss.speed * 3600) / 100) * 100)} km/h · ${inShadow(this.iss.r, bodyVec(sunPos(d), d)) ? this.t("shade") : this.t("sun")}`);
     }
     if (s.moon) { const e = elongation(d), lit = Math.round((1 - Math.cos(e * RAD)) * 50); rows.push(`☾ <b>${this.phaseName(e)}</b>, ${this.t("lit", { p: lit })}${S.full ? ` · ${this.t("full")} ${this.fmt("day", S.full)}` : ""}`); }
@@ -1390,7 +1407,7 @@ class HomeSpaceView extends HTMLElement {
       rows.push(`✦ ${this.t("aurora")}${this.kp != null ? `: Kp <b>${this.kp.toFixed(1)}</b>` : ""}${here}`);
       if (s.sun) this.spaceWxRows(rows);
     }
-    this.weatherRows(rows);
+    this.weatherRows(rows, [la, lo]);
     if (s.earthquakes && this.quakes) { const top = this.quakes.reduce((a, b) => (!a || b.mag > a.mag ? b : a), null); rows.push(`◎ ${this.t("quakes")}: <b>${this.quakes.length}</b>${top ? ` · ${this.t("max")} M ${top.mag.toFixed(1)} ${this.esc(top.place || "")}` : ""}`); }
     return rows;
   }

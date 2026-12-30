@@ -60,7 +60,9 @@ void main(){
   float wt = 0., ca = 0., cl = 0.;
   if (uHasToday > .5) {                                                   // latest satellite day on top, gaps filled from the day before, then the base map
     vec4 a1 = textureLod(tToday, uv, lod); vec3 td = a1.rgb / max(a1.a, .004); wt = smoothstep(.3, .7, a1.a); // gaps are transparent: divide out the coverage
-    if (uHasToday2 > .5) { vec4 a2 = textureLod(tToday2, uv, lod); td = mix(a2.rgb / max(a2.a, .004), td, wt); wt = max(wt, smoothstep(.3, .7, a2.a)); }
+    float cv = textureLod(tToday, uv, lod + 4.5).a;                     // coverage around this point: fades the image out over ~1.5° at its edge
+    if (uHasToday2 > .5) { vec4 a2 = textureLod(tToday2, uv, lod); td = mix(a2.rgb / max(a2.a, .004), td, wt); wt = max(wt, smoothstep(.3, .7, a2.a)); cv = max(cv, textureLod(tToday2, uv, lod + 4.5).a); }
+    if (uHasIR > .5) wt *= smoothstep(.45, .97, cv);                     // where night infrared can take over, no hard edge
     if (uHasDetT > .5 && detF > 0.) { vec4 a3 = texture(tDetT, duv); float wd = smoothstep(.3, .7, a3.a) * detF; td = mix(td, a3.rgb / max(a3.a, .004), wd); wt = max(wt, wd); }
     base = mix(base, td, wt);
   }
