@@ -2,6 +2,20 @@
  * Translations written for this card. Native speakers: corrections welcome.
  * Country names come from the browser (Intl.DisplayNames, Unicode CLDR), city names from Wikidata (CC0),
  * dates, times and relative times from Intl.DateTimeFormat / Intl.RelativeTimeFormat. */
+/* Home Assistant replaces Intl.DisplayNames with a polyfill that only knows its own language: asked for English
+ * country names in a Finnish Home Assistant it answers in Finnish. A fresh realm (a blank iframe) still has the
+ * browser's own Intl, so the card takes it from there when the page's one gives another language than asked. */
+function regionNames(loc) {
+  const want = String(loc || "en").slice(0, 2).toLowerCase();
+  const make = (D) => { try { const d = new D([loc, "en"], { type: "region" }); return d.resolvedOptions().locale.slice(0, 2).toLowerCase() === want ? d : null; } catch (e) { return null; } };
+  let d = window.Intl?.DisplayNames ? make(Intl.DisplayNames) : null; if (d) return d;
+  try {
+    const f = document.createElement("iframe"); f.style.display = "none"; document.body.appendChild(f);
+    const D = f.contentWindow?.Intl?.DisplayNames; d = D ? make(D) : null; f.remove();
+  } catch (e) { /* no DOM or no Intl */ }
+  if (!d && window.Intl?.DisplayNames) try { d = new Intl.DisplayNames([loc, "en"], { type: "region" }); } catch (e) { /* old browser */ }
+  return d;
+}
 const PHASES = {
   en: ["new moon", "waxing crescent", "first quarter", "waxing gibbous", "full moon", "waning gibbous", "last quarter", "waning crescent"],
   fi: ["uusikuu", "kasvava sirppi", "ensimmäinen neljännes", "kasvava kuu", "täysikuu", "vähenevä kuu", "viimeinen neljännes", "vähenevä sirppi"],

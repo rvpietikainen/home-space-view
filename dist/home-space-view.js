@@ -38,12 +38,26 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=28a873f3c1`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=7d584451f0`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
  * Country names come from the browser (Intl.DisplayNames, Unicode CLDR), city names from Wikidata (CC0),
  * dates, times and relative times from Intl.DateTimeFormat / Intl.RelativeTimeFormat. */
+/* Home Assistant replaces Intl.DisplayNames with a polyfill that only knows its own language: asked for English
+ * country names in a Finnish Home Assistant it answers in Finnish. A fresh realm (a blank iframe) still has the
+ * browser's own Intl, so the card takes it from there when the page's one gives another language than asked. */
+function regionNames(loc) {
+  const want = String(loc || "en").slice(0, 2).toLowerCase();
+  const make = (D) => { try { const d = new D([loc, "en"], { type: "region" }); return d.resolvedOptions().locale.slice(0, 2).toLowerCase() === want ? d : null; } catch (e) { return null; } };
+  let d = window.Intl?.DisplayNames ? make(Intl.DisplayNames) : null; if (d) return d;
+  try {
+    const f = document.createElement("iframe"); f.style.display = "none"; document.body.appendChild(f);
+    const D = f.contentWindow?.Intl?.DisplayNames; d = D ? make(D) : null; f.remove();
+  } catch (e) { /* no DOM or no Intl */ }
+  if (!d && window.Intl?.DisplayNames) try { d = new Intl.DisplayNames([loc, "en"], { type: "region" }); } catch (e) { /* old browser */ }
+  return d;
+}
 const PHASES = {
   en: ["new moon", "waxing crescent", "first quarter", "waxing gibbous", "full moon", "waning gibbous", "last quarter", "waning crescent"],
   fi: ["uusikuu", "kasvava sirppi", "ensimmäinen neljännes", "kasvava kuu", "täysikuu", "vähenevä kuu", "viimeinen neljännes", "vähenevä sirppi"],
@@ -1760,8 +1774,8 @@ const ControlMixin = {
     for (const cl of cz.clusters) { const h = { kind: "ccl", ref: cl }; add(nm(cl.n), alt(cl.n), "✺", () => this.goBody(h), 4, skyObj(h, nm(cl.n)), solarFocus(h)); }
     const skyFrom = (la, lo) => () => { this.skyCamOff(); this.skyAt = [la, lo]; this.lastInfo = 0; this.dirty = true; }; // in the sky view a place on Earth is where the sky is seen from
     for (const [la, lo, , name, tr] of NE_PLACES) add(tr?.[this.lang] || name, [name, ...Object.values(tr || {})], "⌖", () => this.navigate("earth", () => this.glideTo(la, lo, 7)), 6, skyFrom(la, lo));
-    let dn = null; try { dn = new Intl.DisplayNames([this.loc, "en"], { type: "region" }); } catch (e) { /* old browser */ }
-    if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5, skyFrom(la, lo)); } }
+    const dn = regionNames(String(this.loc || "").toLowerCase().startsWith(this.lang) ? this.loc : this.lang);
+    if (dn) { const de = regionNames("en") || dn; for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5, skyFrom(la, lo)); } }
     for (const [name, la, lo] of [...MOON_FEATURES, ...MOON_SITES]) add(name, [], "☾", () => this.navigate("moon", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("moon"));
     for (const [name, la, lo] of [...MARS_FEATURES, ...MARS_SITES]) add(name, [], "♂", () => this.navigate("mars", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("mars"), solarFocus({ kind: "planet", ref: 3 }));
     const in3d = new Set(cz.stars.map((s) => czName(s.n, "en")));
@@ -2686,7 +2700,7 @@ class HomeSpaceView extends HTMLElement {
   buildLabels() {
     const lang = this.lang || "en"; if (this.labelLang === lang) return; this.labelLang = lang;
     this.places = NE_PLACES.map((p) => ({ v: ll2v(p[0], p[1]), rank: p[2], name: p[4]?.[lang] || p[3] }));
-    let dn = null; try { dn = new Intl.DisplayNames([String(this.loc || "").toLowerCase().startsWith(lang) ? this.loc : lang, "en"], { type: "region" }); } catch (e) { /* old browser */ }
+    const dn = regionNames(String(this.loc || "").toLowerCase().startsWith(lang) ? this.loc : lang);
     this.countries = NE_COUNTRIES.map((c) => { let name = c[0]; try { name = dn?.of(c[0]) || c[0]; } catch (e) { /* unknown code */ } return { v: ll2v(c[1], c[2]), rank: c[3], name }; });
   }
   updateCredit() {

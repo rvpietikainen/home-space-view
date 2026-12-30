@@ -208,8 +208,8 @@ const ControlMixin = {
     for (const cl of cz.clusters) { const h = { kind: "ccl", ref: cl }; add(nm(cl.n), alt(cl.n), "✺", () => this.goBody(h), 4, skyObj(h, nm(cl.n)), solarFocus(h)); }
     const skyFrom = (la, lo) => () => { this.skyCamOff(); this.skyAt = [la, lo]; this.lastInfo = 0; this.dirty = true; }; // in the sky view a place on Earth is where the sky is seen from
     for (const [la, lo, , name, tr] of NE_PLACES) add(tr?.[this.lang] || name, [name, ...Object.values(tr || {})], "⌖", () => this.navigate("earth", () => this.glideTo(la, lo, 7)), 6, skyFrom(la, lo));
-    let dn = null; try { dn = new Intl.DisplayNames([this.loc, "en"], { type: "region" }); } catch (e) { /* old browser */ }
-    if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5, skyFrom(la, lo)); } }
+    const dn = regionNames(String(this.loc || "").toLowerCase().startsWith(this.lang) ? this.loc : this.lang);
+    if (dn) { const de = regionNames("en") || dn; for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5, skyFrom(la, lo)); } }
     for (const [name, la, lo] of [...MOON_FEATURES, ...MOON_SITES]) add(name, [], "☾", () => this.navigate("moon", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("moon"));
     for (const [name, la, lo] of [...MARS_FEATURES, ...MARS_SITES]) add(name, [], "♂", () => this.navigate("mars", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("mars"), solarFocus({ kind: "planet", ref: 3 }));
     const in3d = new Set(cz.stars.map((s) => czName(s.n, "en")));

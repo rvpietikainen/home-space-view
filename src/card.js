@@ -241,7 +241,7 @@ class HomeSpaceView extends HTMLElement {
   buildLabels() {
     const lang = this.lang || "en"; if (this.labelLang === lang) return; this.labelLang = lang;
     this.places = NE_PLACES.map((p) => ({ v: ll2v(p[0], p[1]), rank: p[2], name: p[4]?.[lang] || p[3] }));
-    let dn = null; try { dn = new Intl.DisplayNames([String(this.loc || "").toLowerCase().startsWith(lang) ? this.loc : lang, "en"], { type: "region" }); } catch (e) { /* old browser */ }
+    const dn = regionNames(String(this.loc || "").toLowerCase().startsWith(lang) ? this.loc : lang);
     this.countries = NE_COUNTRIES.map((c) => { let name = c[0]; try { name = dn?.of(c[0]) || c[0]; } catch (e) { /* unknown code */ } return { v: ll2v(c[1], c[2]), rank: c[3], name }; });
   }
   updateCredit() {
