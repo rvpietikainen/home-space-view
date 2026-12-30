@@ -109,7 +109,7 @@ const RoverMixin = {
     if (r.imgs?.length) {
       const sol = r.imgs[0].sol;
       h.push(`${this.esc(this.rovT(1))} · sol ${sol}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px">${r.imgs.map((x) =>
-        `<a href="${this.esc(x.href || x.src)}" target="_blank" rel="noopener" title="${this.esc(`${x.cam} · sol ${x.sol} · ${this.rovT(3)}`)}"><img src="${this.esc(x.src)}" loading="lazy" alt="${this.esc(x.cam || "")}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block"></a>`).join("")}</div>`);
+        `<a href="${this.esc(safeUrl(x.href || x.src))}" target="_blank" rel="noopener" title="${this.esc(`${x.cam} · sol ${x.sol} · ${this.rovT(3)}`)}"><img src="${this.esc(safeUrl(x.src))}" loading="lazy" alt="${this.esc(x.cam || "")}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block"></a>`).join("")}</div>`);
     }
     return { title: r.name, sub: `NASA · ${this.ev("act")}`, note: `${r.agency} · MMGIS` };
   },

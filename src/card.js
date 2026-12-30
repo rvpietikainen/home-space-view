@@ -52,12 +52,20 @@ class HomeSpaceView extends HTMLElement {
     for (const [k, v] of Object.entries(config.show || {})) if (typeof v === "boolean") show[k] = v; // null/undefined keep the default
     for (const [k, v] of Object.entries(local)) if (typeof v === "boolean" && k in show) show[k] = v;  // choices made in the card's own layer menu
     this.cfg = { ...DEFAULTS, ...Object.fromEntries(Object.entries(config).filter(([, v]) => v != null && v !== "")), show };
-    this.cfg.texture_size = +this.cfg.texture_size || 4096;
+    // unless set: 2048 on phones and small or low-memory devices (a 4096 map is 64 MB of GPU memory and no sharper on a small screen)
+    this.cfg.texture_size = +config.texture_size || (Math.max(screen.width || 0, screen.height || 0) * (devicePixelRatio || 1) < 1400 || (navigator.deviceMemory || 8) <= 2 ? 2048 : 4096);
     this.preset = PRESETS[lp] ? lp : pre ? fold(config.preset) : null; this.cfg.fx = PRESETS[this.preset]?.fx ?? 1;
     if (this.wrap) this.applyHeight();
   }
   set layout(l) { this._layout = l; if (this.wrap) this.applyHeight(); }
-  applyHeight() { this.wrap.style.height = this.cfg.height || (this._layout === "grid" ? "100%" : this._layout === "panel" ? "calc(100vh - var(--header-height, 56px))" : "480px"); }
+  applyHeight() {
+    const st = this.wrap.style;
+    if (this.cfg.height || this._layout !== "panel") { st.height = this.cfg.height || (this._layout === "grid" ? "100%" : "480px"); return; }
+    // a panel fills what is left under the toolbar. 100vh on a phone is the height without the browser's address bar, so the card
+    // came out taller than the screen and its top slid under the toolbar; dvh follows the bar (older browsers keep the vh line)
+    st.height = "calc(100vh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px))";
+    st.height = "calc(100dvh - var(--header-height, 56px) - var(--safe-area-inset-top, 0px))";
+  }
   getCardSize() { return 6; }
   getGridOptions() { return { columns: 12, rows: 8, min_columns: 6, min_rows: 4 }; }
   set hass(h) {
@@ -192,12 +200,24 @@ class HomeSpaceView extends HTMLElement {
     this.msgEl.textContent = this.t("load");
     const w = this.gl.maxTex;
     loadImage(gibs("BlueMarble_NextGeneration", w, w / 2)).then((im) => { this.gl.texture("day", im, { mip: true }); this.msgEl.textContent = ""; this.dirty = true; }).catch(() => { this.msgEl.textContent = "NASA GIBS ✕"; });
-    this.stars = decodeStars();
-    this.borders = decodeBorders(NE_BORDERS); this.coast = decodeBorders(NE_COAST); this.lakes = decodeBorders(NE_LAKES);
+    this.stars = []; this.borders = this.coast = this.lakes = [];
+    this.useChunk("geo", () => { this.borders = decodeBorders(NE_BORDERS); this.coast = decodeBorders(NE_COAST); this.lakes = decodeBorders(NE_LAKES); this.labelLang = null; });
+    this.useChunk("stars", () => { this.stars = decodeStars(); this.starCache = null; });
     if (this.scene) this.setScene(this.scene);
     if (this.home && this.cfg.scene && this.cfg.scene !== "earth") this.enterScene(this.cfg.scene);
     this.updateCredit();
     this.bindInput();
+  }
+  /* a data chunk, then fn once it is there; the search index and the view are rebuilt with the new data */
+  useChunk(c, fn) {
+    if (chunkOk[c]) { if (fn) fn(); return true; }
+    loadChunk(c).then(() => { if (fn) fn(); this.sIdx = null; this.dirty = true; this.lastInfo = 0; if (this.srEl && !this.srEl.hidden) this.renderSearch(); }).catch(() => {});
+    return false;
+  }
+  /* the solar system's deep-sky data: built once its chunk has arrived, an empty sky meanwhile */
+  cosmos() {
+    if (chunkOk.deep) return this.cz || (this.cz = buildCosmos()); this.useChunk("deep");
+    return this.czEmpty || (this.czEmpty = buildCosmos());
   }
   buildLabels() {
     const lang = this.lang || "en"; if (this.labelLang === lang) return; this.labelLang = lang;
@@ -218,7 +238,7 @@ class HomeSpaceView extends HTMLElement {
   /* coronal mass ejections from NASA DONKI; the cache is shared by every card in the browser, so DEMO_KEY's hourly limit is never reached */
   loadCMEs() {
     const KEY = "home-space-view:cme", now = Date.now();
-    try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && now - c.at < 3 * 36e5) { this.cmes = c.list; return; } } catch (e) { /* ignore */ }
+    try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && (now - c.at < 3 * 36e5 || (c.fail && now - c.fail < 36e5))) { if (c.list) this.cmes = c.list; return; } } catch (e) { /* ignore */ }
     const day = (ms) => new Date(ms).toISOString().slice(0, 10);
     getJSON(`https://api.nasa.gov/DONKI/CME?startDate=${day(now - 10 * 864e5)}&endDate=${day(now)}&api_key=${encodeURIComponent(this.cfg.nasa_api_key || "DEMO_KEY")}`).then((d) => {
       const list = [];
@@ -229,7 +249,9 @@ class HomeSpaceView extends HTMLElement {
         list.push({ id: c.activityID, t: Date.parse(c.startTime), t21: Date.parse(a.time21_5), v: a.speed, lon: a.longitude, lat: a.latitude, ha: a.halfAngle || 15, type: a.type, src: c.sourceLocation || "", link: c.link, arr: en ? Date.parse(en.estimatedShockArrivalTime) : null, gb: en ? !!en.isEarthGB : false });
       }
       this.cmes = list; try { localStorage.setItem(KEY, JSON.stringify({ at: now, list })); } catch (e) { /* ignore */ }
-    }).catch(() => {});
+    }).catch(() => { // over the key's limit or offline: every card in this browser waits an hour, keeping what it had
+      try { const c = JSON.parse(localStorage.getItem(KEY) || "null") || {}; localStorage.setItem(KEY, JSON.stringify({ ...c, at: c.at || 0, fail: now })); } catch (e) { /* ignore */ }
+    });
   }
   /* front of a CME in AU: drag-based model (Vršnak et al. 2013, Solar Phys. 285, 295): the ejection relaxes towards the solar wind speed w.
      w = 400 km/s and γ = 0.5e-7 /km (inside the published 0.2–2e-7 range) reproduce WSA-Enlil's arrival times for recent fast CMEs. */
@@ -245,7 +267,7 @@ class HomeSpaceView extends HTMLElement {
     this.preset = null; this.cfg.fx = 1;
     this.cfg.show[k] = on; this.afterLayerChange();
   }
-  afterLayerChange() { this.due = {}; this.refreshData(true); this.updateCredit(); this.infoEl.hidden = !this.cfg.show.info; this.lastInfo = 0; this.dirty = true; }
+  afterLayerChange() { this.refreshData(false); this.updateCredit(); this.infoEl.hidden = !this.cfg.show.info; this.lastInfo = 0; this.dirty = true; }
   renderSources() {
     const s = this.cfg.show, on = { earth: 1, moon: s.moon, mars: s.mars, solar: s.solar, aurora: s.aurora, earthquakes: s.earthquakes, satellites: s.satellites || s.iss, launches: s.launches, borders: s.borders || s.labels, labels: s.labels, iss: s.iss, always: 1 };
     this.srcEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(this.t("sources"))}</h3>` +
@@ -569,6 +591,7 @@ class HomeSpaceView extends HTMLElement {
         x.putImageData(D, 0, 0); this.gl.texture(b.tex, c, { mip: true }); this.dirty = true;
       };
       im.onerror = () => { R[b.tex] = 0; this.gl.texture(b.tex, rockTexture(b, 7), { mip: true }); };
+      if (!b.map && b.chunk) { R[b.tex] = 0; this.useChunk(b.chunk, () => { BODY.pluto.map = b.map = PLUTO_MAP; BODY.pluto.edge = b.edge = PLUTO_EDGE; this.prepBody(b); }); return; }
       im.src = b.map; return;
     }
     const seed = [...b.tex].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 2147483647, 7);
@@ -701,8 +724,8 @@ class HomeSpaceView extends HTMLElement {
     requestAnimationFrame((t) => this.frame(t));
     if (this.onScreen === false || document.hidden || !this.home || !this.gl || this.gl.broken) return;
     const sinceInput = performance.now() - (this.lastInput || 0), flying = this.scene === "earth" && this.launches?.some((L) => L.flying);
-    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving || this.glide || this.pending, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : Math.min(4, this.cfg.max_fps);
-    if (ts - (this.lastFrame || 0) < 1000 / fps && !this.dirty) return;
+    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving || this.glide || this.pending, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : Math.min(4, this.cfg.max_fps), fpsWant = Math.min(this.cfg.max_fps, Math.max(fps, this.wantFps || 0)); // a layer that moves asks for its own rate
+    if (ts - (this.lastFrame || 0) < 1000 / fpsWant && !this.dirty) return;
     const dt = Math.min(0.1, (ts - (this.lastFrame || ts)) / 1000); this.lastFrame = ts; this.dirty = false;
     const idle = sinceInput / 1000;
     if (this.queued) { const c = this.queued; this.queued = null; this.command(c); }
@@ -725,7 +748,7 @@ class HomeSpaceView extends HTMLElement {
       else if (sc === "solar" && this.focus && this.fw > 0.999 && this.globeOf(this.focus) && V.zoom >= this.zHand(this.focus) * 0.9995 && T.zoom > V.zoom) this.toGlobe(this.focus);
     }
     this.roll = this.linked(this.scene) ? this.rollFor(this.scene) : 0;
-    try { this.draw(); } catch (e) { if (!this.drawErr) console.error("home-space-view", e); this.drawErr = e; }
+    this.wantFps = 0; try { this.draw(); } catch (e) { if (!this.drawErr) console.error("home-space-view", e); this.drawErr = e; }
     if (!busy && this.scene === "earth") this.maybeDetail();
     if ((this.scene === "moon" || this.scene === "mars") && V.zoom > 2.2 && this.gl.maxTex >= 4096 && this.lvl?.[this.scene] === 2) this.loadBody(this.scene, 3);
     if (performance.now() - (this.lastInfo || 0) > 1000) { this.lastInfo = performance.now(); this.updateInfo(); if (this.sel) this.renderDetail(); }
@@ -779,7 +802,7 @@ class HomeSpaceView extends HTMLElement {
   /* real stars (Yale Bright Star Catalogue) turned into the frame of the current view */
   /* the Milky Way and other unresolved starlight: Tycho-2 star counts, drawn small and blown up soft */
   loadGlow() {
-    if (this.glowReq) return; this.glowReq = 1;
+    if (this.glowReq) return; if (!chunkOk.sky) { this.useChunk("sky", () => this.loadGlow()); return; } this.glowReq = 1;
     const im = new Image();
     im.onload = () => {
       const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0);
@@ -1103,7 +1126,7 @@ class HomeSpaceView extends HTMLElement {
     const V = this.view, R = Math.min(K.W, K.H) * 0.46, rmax = 200 / V.zoom, a0 = 0.12, den = Math.log(1 + rmax / a0), az = V.lon * RAD, el = V.lat * RAD;
     const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), fl = clamp((V.zoom - 0.4) / 0.6, 0, 1), kn = R / rmax; // fl: weight of the log scale
     // galactic scales: turn the galactic plane to where the ecliptic was (so the Milky Way is seen from above) and centre on the galaxy
-    const L = Math.log10(rmax), gb = clamp(L - 7, 0, 1), pan = clamp((L - 8.4) / 0.8, 0, 1) * clamp((11.8 - L) / 0.8, 0, 1), cz = this.cz || (this.cz = buildCosmos()), G = cz.mw.G, O = scale(cz.mw.C, pan);
+    const L = Math.log10(rmax), gb = clamp(L - 7, 0, 1), pan = clamp((L - 8.4) / 0.8, 0, 1) * clamp((11.8 - L) / 0.8, 0, 1), cz = this.cosmos(), G = cz.mw.G, O = scale(cz.mw.C, pan);
     const pre = gb > 0 || pan > 0 ? (v) => { const u = pan > 0 ? add(v, O, -1) : v; if (gb <= 0) return u; const w2 = [dot(G[0], u), dot(G[1], u), dot(G[2], u)]; return gb < 1 ? add(scale(u, 1 - gb), w2, gb) : w2; } : null;
     /* focus and flights pan the map on the screen (no fisheye), and the log scale, meant for a view centred on the Sun, gives way to a true scale */
     const d = days(Date.now()) + TT_UTC / 86400; let A = null, B = null, e = 1, wt = 0;
@@ -1129,7 +1152,7 @@ class HomeSpaceView extends HTMLElement {
   /* solar system and beyond: true directions; distances on a log scale near the Sun, linear once you zoom out past the planets */
   drawSolar(g, K) {
     const now = Date.now(), d = days(now) + TT_UTC / 86400, s = this.cfg.show, dp = K.dpr, P = this.solarProj(K), names = this.ss("n"), z = this.view.zoom;
-    const rmax = 200 / z, L = Math.log10(rmax), C = this.czT(), cz = this.cz || (this.cz = buildCosmos()), R = Math.min(K.W, K.H) * 0.46;
+    const rmax = 200 / z, L = Math.log10(rmax), C = this.czT(), cz = this.cosmos(), R = Math.min(K.W, K.H) * 0.46;
     const win = (a, b) => clamp((L - a) / 0.4, 0, 1) * clamp((b - L) / 0.4, 0, 1);
     const on = (q, m = 2) => q[0] > -m && q[1] > -m && q[0] < K.W + m && q[1] < K.H + m;
     const dots = (arr, col, a, size, from = 0, to = arr.length) => { if (a <= 0.02) return; g.fillStyle = col; g.globalAlpha = a * (this.ga ?? 1); const sz = size * dp; for (let i = from; i < to; i += 3) { const q = P([arr[i], arr[i + 1], arr[i + 2]]); if (on(q)) g.fillRect(q[0] - sz / 2, q[1] - sz / 2, sz, sz); } g.globalAlpha = this.ga ?? 1; };
@@ -1219,7 +1242,7 @@ class HomeSpaceView extends HTMLElement {
   drawSky(g, K, d, L) {
     const mul = clamp((8.2 - L) / 0.6, 0, 1); if (mul <= 0) return;
     const V = this.view, az = V.lon * RAD, el = V.lat * RAD, ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
-    const E = starFrame("solar", d), gb = clamp(L - 7, 0, 1), G = (this.cz || (this.cz = buildCosmos())).mw.G;
+    const E = starFrame("solar", d), gb = clamp(L - 7, 0, 1), G = this.cosmos().mw.G;
     const M = gb > 0 ? [0, 1, 2].map((r) => [0, 1, 2].map((c) => (1 - gb) * E[r][c] + gb * (G[r][0] * E[0][c] + G[r][1] * E[1][c] + G[r][2] * E[2][c]))) : E;
     const Ks = { ...K, F: [ce * sa, ce * ca, -se], R: [ca, -sa, 0], U: [se * sa, se * ca, ce], f: this.gF() };
     this.drawStars(g, Ks, M, mul, L < 3.4); // star names only while the planets are in view: farther out the real 3D stars take over
@@ -1435,7 +1458,7 @@ class HomeSpaceView extends HTMLElement {
   }
   renderDetail() {
     const S = this.sel; if (!S) { this.detailEl.hidden = true; return; }
-    const now = Date.now(), x = S.ref, h = [], link = (u, txt) => `<a href="${this.esc(u)}" target="_blank" rel="noopener">${this.esc(txt)}</a>`;
+    const now = Date.now(), x = S.ref, h = [], link = (u, txt) => `<a href="${this.esc(safeUrl(u))}" target="_blank" rel="noopener">${this.esc(txt)}</a>`;
     let title = "", sub = "", note = "";
     if (S.kind === "sat") {
       title = x.name; sub = `NORAD ${x.id} · ${x.group}`;

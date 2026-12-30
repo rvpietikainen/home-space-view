@@ -35,7 +35,8 @@ const WeatherMixin = {
   /* particles drift with the 10 m wind: a few hundred to a few thousand, depending on the zoom; each keeps a short trail */
   drawWind(g, K, z) {
     const G = this.gfs; if (!G) return;
-    const H = 9, N = Math.round(clamp(1400 * Math.sqrt(Math.min(z, 6)), 900, 3000)), dp = this.dpr, now = performance.now();
+    const t0 = performance.now(), sc = this.windScale ?? 1; // fewer particles on a device that cannot keep up: windScale follows the measured cost
+    const H = 9, N = 300 * Math.max(1, Math.round((clamp(1400 * Math.sqrt(Math.min(z, 6)), 900, 3000) * sc) / 300)), /* in steps: a zoom does not reset the particles every frame */ dp = this.dpr, now = performance.now();
     let W = this.wind;
     if (!W || W.n !== N) W = this.wind = { n: N, lat: new Float32Array(N), lon: new Float32Array(N), age: new Float32Array(N), max: new Float32Array(N), tr: new Float32Array(N * H * 2), len: new Uint8Array(N), t: now, acc: 0 };
     const dt = Math.min(0.1, (now - W.t) / 1000); W.t = now; W.acc += dt; const shift = W.acc >= 0.07; if (shift) W.acc = 0; // trails keep a point every 70 ms, whatever the frame rate
@@ -64,7 +65,9 @@ const WeatherMixin = {
       g.strokeStyle = ["rgba(255,255,255,.28)", "rgba(255,255,255,.5)", "rgba(255,255,255,.75)", "rgba(255,236,200,.95)"][b]; g.lineWidth = (0.8 + b * 0.25) * dp;
       g.beginPath(); for (const pts of B) { g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); } g.stroke();
     });
-    this.dirty = true;
+    this.wantFps = Math.max(this.wantFps || 0, 24);
+    const ms = performance.now() - t0; W.cost = W.cost == null ? ms : W.cost * 0.9 + ms * 0.1;
+    if (W.cost > 14 && sc > 0.25) { this.windScale = sc * 0.8; W.cost = null; } else if (W.cost < 5 && sc < 1) { this.windScale = Math.min(1, sc * 1.15); W.cost = null; }
   },
   weatherRows(rows) {
     const s = this.cfg.show, G = this.gfs; if (!(s.temperature || s.wind) || !G) return;

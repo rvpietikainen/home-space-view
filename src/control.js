@@ -113,7 +113,11 @@ const ControlMixin = {
       else this.findGo(view);
     }
   },
-  findGo(q) { const r = this.search(q, 1)[0]; if (r) this.searchGo(r); return !!r; },
+  findGo(q) {
+    const all = ["geo", "stars", "deep"];
+    if (!all.every((c) => chunkOk[c])) { Promise.all(all.map((c) => loadChunk(c))).then(() => { this.sIdx = null; this.findGo(q); }, () => {}); return true; } // a command may come before the data
+    const r = this.search(q, 1)[0]; if (r) this.searchGo(r); return !!r;
+  },
   /* the same entry acts by the view: turn the sky to it, focus it in the solar system, or travel to it */
   searchGo(it) {
     if (this.scene === "sky" && it.sky) { it.sky(); return; }
@@ -186,7 +190,8 @@ const ControlMixin = {
     add(this.t("moon"), ["moon", "luna"], "☾", () => this.navigate("moon", null), 0, () => this.skyFind("moon"), solarFocus({ kind: "planet", ref: 2 }));
     for (const row of SMALL_BODIES) { const nmB = row[0].replace(/^\d+\s+/, ""), h = { kind: "small", ref: row }; add(nmB, [row[0]], "☄", () => this.goBody(h), 2, skyObj(h, nmB), solarFocus(h)); }
     for (const pr of PROBES) { const h = { kind: "probe", ref: pr }; add(pr.name, [], "🛰", () => this.goBody(h), 2, skyObj(h, pr.name), solarFocus(h)); }
-    const cz = this.cz || (this.cz = buildCosmos()), nm = (x) => czName(x, this.lang), alt = (x) => (typeof x === "string" ? [] : Object.values(x));
+    ["geo", "stars", "deep"].forEach((c) => this.useChunk(c)); // the index is rebuilt as each arrives
+    const cz = this.cosmos(), nm = (x) => czName(x, this.lang), alt = (x) => (typeof x === "string" ? [] : Object.values(x));
     for (const st of cz.stars) { const h = { kind: "cstar", ref: st }; add(nm(st.n), alt(st.n), "✦", () => this.goBody(h), 3, skyObj(h, nm(st.n)), solarFocus(h)); }
     for (const ga of cz.local) { const h = { kind: "cgal", ref: ga }; add(nm(ga.n), alt(ga.n), "🌀", () => this.goBody(h), 3, skyObj(h, nm(ga.n)), solarFocus(h)); }
     for (const cl of cz.clusters) { const h = { kind: "ccl", ref: cl }; add(nm(cl.n), alt(cl.n), "✺", () => this.goBody(h), 4, skyObj(h, nm(cl.n)), solarFocus(h)); }

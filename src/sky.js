@@ -41,7 +41,7 @@ const SkyMixin = {
   skyLy(k) { return (SKY_LY[this.lang] || SKY_LY.en)[SKY_LYR.indexOf(k)]; },
   /* constellation figures as equatorial unit vectors, built once */
   constellations() {
-    if (this.constV) return this.constV;
+    if (this.constV) return this.constV; if (!chunkOk.sky) { this.useChunk("sky"); return []; }
     this.constV = CONSTELLATIONS.map(([id, la, ra, dec, rank, names, lines]) => ({ id, la, rank, names, lab: ll2v(dec, ra), lines: lines.map((f) => { const out = []; for (let i = 0; i < f.length; i += 2) out.push(ll2v(f[i + 1], f[i])); return out; }) }));
     return this.constV;
   },
@@ -174,7 +174,7 @@ const SkyMixin = {
     this.hits.push(...this.skyHits);
     this.skyNow = { hs, sun: O.sun, moon: O.moon };
     if (this.wrap) this.wrap.classList.toggle("nightmode", !!s.night_mode);
-    if (O.sats.length) this.dirty = true; // satellites move visibly
+    if (O.sats.length) this.wantFps = Math.max(this.wantFps || 0, this.skyFollow ? 30 : 10); // satellites move visibly: 10 frames a second is smooth enough, a followed one needs more
   },
   /* the aurora oval's probability near the place, drawn as a glow on the poleward horizon (illustration) */
   skyAurora() {

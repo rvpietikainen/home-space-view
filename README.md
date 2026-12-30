@@ -30,7 +30,7 @@ It is one JavaScript file with no dependencies, and it needs WebGL2.
 
 **HACS:** HACS → ⋮ → *Custom repositories* → add `https://github.com/rvpietikainen/home-space-view` as type **Dashboard** → install *Home Space View*.
 
-**Manual:** copy `dist/home-space-view.js` to `/config/www/`, then add it under *Settings → Dashboards → ⋮ → Resources* as `/local/home-space-view.js` (JavaScript module).
+**Manual:** copy every file in `dist/` (`home-space-view.js` and the `hsv-*.js` data files beside it) to the same folder, for example `/config/www/home-space-view/`, then add it under *Settings → Dashboards → ⋮ → Resources* as `/local/home-space-view/home-space-view.js` (JavaScript module). The card itself is about 130 kB compressed; the map, star, deep-sky and Pluto data load from the `hsv-*.js` files only when a view needs them.
 
 ## Configuration
 
@@ -52,8 +52,8 @@ That is enough: the view centres on the location set in Home Assistant. Everythi
 | `launches` | `10` | Upcoming launches to fetch (0 = off) |
 | `pass_min_elevation` | `10` | Lowest elevation counted as a visible pass (°) |
 | `min_magnitude` | `2.5` | Smallest earthquake shown |
-| `texture_size` | `4096` | Global Earth image width; `2048` for slow devices |
-| `max_fps` | `30` | Frame rate while you interact (idle: 4 fps, 10 fps during a launch) |
+| `texture_size` | `4096`, `2048` on phones and small screens | Global Earth image width; set `2048` for slow devices |
+| `max_fps` | `30` | Frame rate while you interact (idle: 4 fps; 10 fps during a launch or with satellites in the sky view, 24 fps with the wind layer) |
 | `idle_return` | `60` | Seconds before returning to the start view (0 = never) |
 | `spin` | `0` | Slow rotation in °/s when idle |
 | `transition_speed` | `1` | Speed of flights and transitions (0.25–8) |
@@ -251,7 +251,7 @@ No Wikipedia text, Wikimedia Commons images or other copyrighted material is use
 
 ## Building
 
-`dist/home-space-view.js` is built from `src/` by `python3 tools/build.py` (plain concatenation, no npm). The embedded map data comes from `tools/wikidata_labels.py` and `tools/build_data.py`, the spacecraft table from `tools/build_ephem.py` (queries JPL Horizons; rerun it to extend the table), the stars from `tools/build_stars.py` (Yale Bright Star Catalogue file as argument), the Milky Way glow from `tools/build_skyglow.py` (Tycho-2 file from HEASARC as argument) and the cosmos table from `tools/build_cosmos.py` (2MRS catalogue file as argument, queries the JPL Small-Body Database). The catalogue files are not part of this repository.
+`dist/home-space-view.js` is built from `src/` by `python3 tools/build.py` (plain concatenation, no npm). The large embedded data files become `dist/hsv-<name>.js` modules that the card imports when a view first needs them; their names carry the build's hash, so a browser never mixes an old data file with a new card. The embedded map data comes from `tools/wikidata_labels.py` and `tools/build_data.py`, the spacecraft table from `tools/build_ephem.py` (queries JPL Horizons; rerun it to extend the table), the stars from `tools/build_stars.py` (Yale Bright Star Catalogue file as argument), the Milky Way glow from `tools/build_skyglow.py` (Tycho-2 file from HEASARC as argument) and the cosmos table from `tools/build_cosmos.py` (2MRS catalogue file as argument, queries the JPL Small-Body Database). The catalogue files are not part of this repository.
 
 ## Translations
 

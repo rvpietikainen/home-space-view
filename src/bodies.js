@@ -41,7 +41,7 @@ const BODY = {
   },
   uranus: { r: 25362, rot: [257.311, 0, -15.175, 0, 203.81, -501.1600928], look: "bands", turb: 0.5, bands: [[90, "#c4e8ec"], [50, "#b0dfe6"], [0, "#a4d9e1"], [-50, "#a2d6de"], [-90, "#9fd3db"]] },
   neptune: { r: 24622, rot: [299.36, 0, 43.46, 0, 249.978, 541.1397757], look: "bands", turb: 0.8, bands: [[90, "#5a80dc"], [45, "#4b72d2"], [25, "#5b84e0"], [0, "#4f78d8"], [-20, "#3f66c6"], [-30, "#4a72d2"], [-60, "#5a80d8"], [-90, "#6a8ce0"]] },
-  pluto: { r: 1188.3, rot: [132.993, 0, -6.163, 0, 302.695, 56.3625225], look: "map", map: PLUTO_MAP, edge: PLUTO_EDGE, credit: "NASA/JHUAPL/SwRI New Horizons · USGS", col: "#d2b892", col2: "#a5704f",
+  pluto: { r: 1188.3, rot: [132.993, 0, -6.163, 0, 302.695, 56.3625225], look: "map", map: null, edge: -31, chunk: "pluto", credit: "NASA/JHUAPL/SwRI New Horizons · USGS", col: "#d2b892", col2: "#a5704f",
     pal: [[0, "#2e1a14"], [0.3, "#6e4330"], [0.55, "#b08866"], [0.8, "#ddc9b0"], [1, "#f6f0e8"]] }, // brightness to colour: dark tholins red-brown, nitrogen ice white
   ceres: { r: 469.7, rot: [291.418, 0, 66.764, 0, 170.65, 952.1532], look: "trek", tile: trekTile("Ceres", "Ceres_Dawn_FC_HAMO_ClrShade_DLR_Global_60ppd_Oct2016"), credit: "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA Dawn · NASA Trek" },
   vesta: { r: 262.7, rot: [309.031, 0, 42.235, 0, 285.39, 1617.3329428], look: "trek", tile: trekTile("Vesta", "Vesta_Dawn_FC_HAMO_Mosaic_Global_74ppd"), credit: "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA Dawn · NASA Trek", col: "#a09484" },

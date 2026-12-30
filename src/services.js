@@ -45,6 +45,8 @@ const TODAY_LAYERS = ["VIIRS_NOAA20_CorrectedReflectance_TrueColor", "VIIRS_NOAA
 const gibsDay = (ago) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
 // union of swath images: 'lighten' keeps whichever satellite has data where the other has a black gap.
 // Gaps then become transparent, so mipmaps average them away instead of darkening the swath edges.
+/* only web links from outside data: a javascript: or data: URL in a feed must not become a clickable link */
+function safeUrl(u) { return typeof u === "string" && /^https?:\/\//i.test(u.trim()) ? u.trim() : "#"; }
 function mergeSwaths(ims) {
   if (!ims.length) return null;
   const c = document.createElement("canvas"); c.width = ims[0].naturalWidth || ims[0].width; c.height = ims[0].naturalHeight || ims[0].height;

@@ -27,20 +27,21 @@ const SkyCamMixin = {
     this.skyOff = 0; this.skyCamImg = null; this.skyCamErr = 0; this.skyCamAt = 0; this.skyWarp = null; this.loadSkyCam(true);
     this.renderSkyTime(); this.lastInfo = 0; this.dirty = true;
   },
-  skyCamOff() { if (this.skyCamI == null) return; this.skyCamI = null; this.skyAt = this.skyCamPrevAt || null; this.skyCamImg = null; this.skyWarp = null; clearTimeout(this.skyCamTm); this.renderSkyTime(); this.lastInfo = 0; this.dirty = true; },
+  skyCamOff() { if (this.skyCamI == null) return; this.skyCamI = null; this.skyAt = this.skyCamPrevAt || null; this.skyCamImg = null; this.skyWarp = null; clearTimeout(this.skyCamTm); this.skyCamTm = null; this.renderSkyTime(); this.lastInfo = 0; this.dirty = true; },
   skyCamUrl(c) {
     if (c.entity) { const st = this._hass?.states?.[c.entity], p = st?.attributes?.entity_picture; return p ? this.hassUrl(p) : null; }
     return c.image + (c.image.includes("?") ? "&" : "?") + "_=" + Math.floor(Date.now() / 30e3);
   },
   hassUrl(p) { return /^https?:/.test(p) ? p : (this._hass?.hassUrl ? this._hass.hassUrl(p) : p); },
   loadSkyCam(now) {
-    clearTimeout(this.skyCamTm);
+    clearTimeout(this.skyCamTm); this.skyCamTm = null;
     const cams = this.skyCams(), c = cams[this.skyCamI]; if (!c) return;
-    const again = () => { this.skyCamTm = setTimeout(() => { if (this.skyCamI != null && this.scene === "sky" && this.isConnected) this.loadSkyCam(); else if (this.skyCamI != null) again(); }, clamp(+c.refresh || 60, 15, 3600) * 1000); };
+    // the next image after `refresh` seconds while the sky view shows the camera; otherwise the timer stops and drawSkyCam starts it again
+    const again = () => { this.skyCamTm = setTimeout(() => { this.skyCamTm = null; if (this.skyCamI != null && this.scene === "sky" && this.isConnected) this.loadSkyCam(); }, clamp(+c.refresh || 60, 15, 3600) * 1000); };
     const url = this.skyCamUrl(c); if (!url) { this.skyCamErr = 1; again(); return; }
-    const im = new Image(); im.decoding = "async"; // drawn only on a 2D canvas: no CORS needed
-    im.onload = () => { if (cams[this.skyCamI] !== c) return; this.skyCamImg = im; this.skyCamAt = Date.now(); this.skyCamErr = 0; this.skyWarp = null; this.dirty = true; this.lastInfo = 0; again(); };
-    im.onerror = () => { this.skyCamErr = 1; this.lastInfo = 0; again(); };
+    this.skyCamBusy = true; const im = new Image(); im.decoding = "async"; // drawn only on a 2D canvas: no CORS needed
+    im.onload = () => { this.skyCamBusy = false; if (cams[this.skyCamI] !== c) return; this.skyCamImg = im; this.skyCamAt = Date.now(); this.skyCamErr = 0; this.skyWarp = null; this.dirty = true; this.lastInfo = 0; again(); };
+    im.onerror = () => { this.skyCamBusy = false; this.skyCamErr = 1; this.lastInfo = 0; again(); };
     im.src = url;
   },
   /* image position of a local direction (east, north, up), or null below the horizon */
@@ -54,6 +55,7 @@ const SkyCamMixin = {
   /* warp the image into the view: a mesh of small triangles, each drawn with its own affine transform; kept until the view moves */
   drawSkyCam(g, K) {
     const cams = this.skyCams(), c = cams[this.skyCamI], im = this.skyCamImg; if (!c || !im) return;
+    if (!this.skyCamTm && !this.skyCamBusy && Date.now() - this.skyCamAt > clamp(+c.refresh || 60, 15, 3600) * 1000) this.loadSkyCam(); // back in the sky view after a while
     const W = K.W, H = K.H, key = [W, H, K.F.map((x) => x.toFixed(4)).join(), K.f.toFixed(2), this.skyCamAt].join("|");
     if (!this.skyWarp || this.skyWarp.key !== key) {
       const cv = this.skyWarp?.cv || document.createElement("canvas"); cv.width = W; cv.height = H; const o = cv.getContext("2d");
