@@ -45,7 +45,7 @@ That is enough: the view centres on the location set in Home Assistant. Everythi
 | `latitude`, `longitude` | Home Assistant location | Centre of the view and the home marker |
 | `height` | `480px`; fills the cell in sections views and the screen in panel views | Card height, e.g. `600px` |
 | `zoom` | `1` | Starting zoom (0.6–14) |
-| `scene` | `earth` | Start view: `earth`, `moon`, `mars` or `solar` |
+| `scene` | `earth` | Start view: `earth`, `sky`, `moon`, `mars` or `solar` |
 | `language` | Home Assistant language | e.g. `fi`, `sv`, `de` |
 | `entities` | all `person.*` | People or trackers to show (need `latitude`/`longitude`) |
 | `satellites` | `[stations, visual]` | CelesTrak groups, e.g. `starlink`, `gps-ops`, `galileo`, `weather`, `geo`, `science`, `amateur` |
@@ -72,6 +72,13 @@ show:
   earthquakes: false
   grid: true
 ```
+
+### The sky view
+
+✧ shows the sky from home as you would see it from the ground: drag to look around, zoom like binoculars, tap a star or planet for its altitude and direction.
+Computed: the stars of the Yale Bright Star Catalogue, the Sun, the Moon with its phase and parallax, the planets, satellites (bright when sunlit, faint in the Earth's shadow) and the sky's colour from the Sun's altitude.
+Illustrations: the Milky Way glow (from Tycho-2 star counts) and an aurora glow on the poleward horizon, from the NOAA OVATION probability near the place.
+Not modelled: refraction, haze, light pollution and clouds. The search finds bright stars by name (Betelgeuse, Vega) and turns the sky view to them.
 
 ### Styles
 
@@ -110,17 +117,19 @@ Without a helper, an automation can fire the event `home_space_view` with the co
 
 | Command | Meaning |
 |---|---|
-| `view` | `earth`, `moon`, `mars`, `solar`, or the name of anything the search finds (`saturn`, `ceres`, `voyager 1`, `proxima centauri`, `andromeda`) |
+| `view` | `earth`, `sky`, `moon`, `mars`, `solar`, or the name of anything the search finds (`saturn`, `ceres`, `voyager 1`, `proxima centauri`, `andromeda`) |
 | `lat`, `lon`, `zoom` | A place on the Earth, or on the Moon or Mars with `view`. The view flies there along a great circle |
 | `text`, `duration` | A pulsing marker with this headline at `lat`/`lon`, shown for `duration` seconds (default 600) |
 | `find` | Search and go to the best match: planets, moons, small bodies, probes, stars, galaxies, cities, countries, Moon and Mars features and landing sites, the ISS |
+| `az`, `alt`, `fov` | With `view: sky`: where to look (azimuth from north, altitude, field of view in degrees). With `lat`/`lon` the sky is seen from that place |
+| `follow` | With `view: sky`: keep the view on a planet, the Moon or a satellite, e.g. `{"view": "sky", "follow": "ISS"}` during a pass |
 | `preset` | Change the style (not saved in the browser) |
 | `layers` | e.g. `{"aurora": true, "labels": false}` |
 | `home` | Back to the start view |
 | `hold` | Seconds before the card may return to its start view (`idle_return`) |
 | `card` | Only the card with this `control_id` |
 
-The value can also be short text: `mars`, `moon 0.67 23.47 3` (Apollo 11), `earth 60.17 24.94 6`, `find Betelgeuse`, `preset realistic`, `layer aurora on`, `home`. Writing the same text twice does nothing, because the entity does not change: add something that changes, e.g. `"t": "{{ now() }}"` in JSON.
+The value can also be short text: `sky 180 30` (south, 30° up), `sky Jupiter`, `sky follow ISS`, `mars`, `moon 0.67 23.47 3` (Apollo 11), `earth 60.17 24.94 6`, `find Betelgeuse`, `preset realistic`, `layer aurora on`, `home`. Writing the same text twice does nothing, because the entity does not change: add something that changes, e.g. `"t": "{{ now() }}"` in JSON.
 A command older than 30 s is not replayed when a dashboard is opened.
 
 ## What is measured and what is computed

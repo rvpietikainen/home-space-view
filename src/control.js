@@ -41,6 +41,12 @@ function parseCommand(s) {
   if (k === "preset" || k === "style") return { preset: fold(rest) };
   if (k === "find" || k === "search" || k === "go") return { find: rest };
   if (k === "layer" && w[1]) return { layers: { [w[1]]: !/^(off|false|0|no)$/i.test(w[2] || "on") } };
+  if (k === "sky") {
+    const c = { view: "sky" }, a = rest.split(/\s+/);
+    if (a[0] && !Number.isFinite(+a[0])) { c[fold(a[0]) === "follow" ? "follow" : "find"] = fold(a[0]) === "follow" ? a.slice(1).join(" ") : rest; return c; }
+    if (Number.isFinite(nums[0])) c.az = nums[0]; if (Number.isFinite(nums[1])) c.alt = nums[1]; if (Number.isFinite(nums[2])) c.zoom = nums[2];
+    return c;
+  }
   if (["earth", "moon", "mars", "solar"].includes(k)) {
     const c = { view: k };
     if (nums.length >= 2 && Number.isFinite(nums[0]) && Number.isFinite(nums[1])) { c.lat = nums[0]; c.lon = nums[1]; if (Number.isFinite(nums[2])) c.zoom = nums[2]; }
@@ -76,6 +82,15 @@ const ControlMixin = {
     if (c.speed) this.cfg.transition_speed = +c.speed || this.cfg.transition_speed;
     if (c.home) { this.navigate(this.cfg.scene || "earth", () => this.goHome()); return; }
     const view = fold(c.view || c.scene || "");
+    if (view === "sky") {
+      this.skyAt = c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon) ? [clamp(+c.lat, -90, 90), wrap180(+c.lon)] : null; // the sky from another place
+      this.navigate("sky", () => {
+        if (c.find || c.follow) this.skyFind(c.find || c.follow, !!c.follow);
+        if (c.az != null) this.target.lon = wrap180(+c.az); if (c.alt != null) this.target.lat = clamp(+c.alt, -10, 89);
+        if (c.zoom != null) this.target.zoom = clamp(+c.zoom, 0.67, 60); else if (c.fov != null) this.target.zoom = clamp(80 / +c.fov, 0.67, 60);
+      });
+      return;
+    }
     if (c.lat != null && c.lon != null && Number.isFinite(+c.lat) && Number.isFinite(+c.lon)) {
       const sc = view === "moon" || view === "mars" ? view : "earth", lat = clamp(+c.lat, -90, 90), lon = wrap180(+c.lon);
       if (c.text || c.marker) this.addMark(sc, lat, lon, c.text || "", c.duration);
@@ -97,16 +112,16 @@ const ControlMixin = {
   stepPending() {
     const p = this.pending, now = performance.now(); if (!p) return;
     if (now > p.until) { this.pending = null; return; }
-    if (this.trip || this.leaving) return;
+    if (this.trip || this.leaving || this.glide) return;
     if (p.sc == null || this.scene === p.sc) { this.pending = null; if (p.fn) p.fn(); return; }
     if (now - p.asked > 3000) { p.asked = now; this.travel(p.sc); }
   },
   /* a flight over a globe: along the great circle, pulling back half-way when the places are far apart */
-  glideTo(lat, lon, zoom) {
+  glideTo(lat, lon, zoom, then) {
     const V = this.view, a = ll2v(V.lat, V.lon), b = ll2v(lat, lon), th = Math.acos(clamp(dot(a, b), -1, 1)), max = { moon: 8, mars: 8 }[this.scene] || 14;
     const z0 = V.zoom, z1 = clamp(zoom ?? V.zoom, 0.6, max), zFit = clamp(1.15 / (th * 1.2 + 0.08), 0.6, max), k = Math.max(0, Math.log(Math.min(z0, z1)) - Math.log(zFit));
     const T = clamp(1600 + 1400 * th + 350 * Math.abs(Math.log(z1 / z0)) + 500 * k, 1500, 7000) / this.speed();
-    this.glide = { t0: performance.now(), T, a, b, th, z0, z1, k, sc: this.scene }; this.lastInput = this.glide.t0; this.dirty = true;
+    this.glide = { t0: performance.now(), T, a, b, th, z0, z1, k, sc: this.scene, then }; this.lastInput = this.glide.t0; this.dirty = true;
   },
   stepGlide() {
     const G = this.glide; if (!G) return;
@@ -115,7 +130,7 @@ const ControlMixin = {
     const v = G.th < 1e-5 ? G.b : add(scale(G.a, Math.sin((1 - e) * G.th) / Math.sin(G.th)), G.b, Math.sin(e * G.th) / Math.sin(G.th));
     V.lat = T.lat = Math.asin(clamp(v[2], -1, 1)) * DEG; V.lon = T.lon = Math.atan2(v[1], v[0]) * DEG;
     V.zoom = T.zoom = Math.exp(Math.log(G.z0) + (Math.log(G.z1) - Math.log(G.z0)) * e - 4 * e * (1 - e) * G.k);
-    this.dirty = true; if (t >= 1) this.glide = null;
+    this.dirty = true; if (t >= 1) { this.glide = null; if (G.then) G.then(); }
   },
   /* ---- markers: a place from a news item or an automation, with its headline */
   addMark(sc, lat, lon, text, sec) { (this.marks ||= []).push({ sc, lat, lon, text: String(text).slice(0, 90), until: Date.now() + (+sec || 600) * 1000 }); if (this.marks.length > 8) this.marks.shift(); this.dirty = true; },
@@ -160,6 +175,7 @@ const ControlMixin = {
     if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5); } }
     for (const [name, la, lo] of [...MOON_FEATURES, ...MOON_SITES]) add(name, [], "☾", () => this.navigate("moon", () => this.glideTo(la, lo, 3)), 6);
     for (const [name, la, lo] of [...MARS_FEATURES, ...MARS_SITES]) add(name, [], "♂", () => this.navigate("mars", () => this.glideTo(la, lo, 3)), 6);
+    for (const st of this.stars || []) if (st.n) add(st.n, [], "✧", () => this.navigate("sky", () => this.skyLookStar(st)), 3);
     add("ISS", ["international space station", "iss"], "🛰", () => this.navigate("earth", () => { const p = this.issNow(Date.now()); if (p) { const [la, lo] = v2ll(p.v); this.glideTo(la, lo, 2.2); } }), 1);
     this.sIdx = { lang: this.lang, items };
     return items;

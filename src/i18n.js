@@ -195,5 +195,6 @@ const SCENE_LAYERS = {
   moon: ["labels", "sites", "sun", "stars", "grid", "info"],
   mars: ["labels", "sites", "sun", "stars", "grid", "info"],
   body: ["sun", "stars", "info"],
+  sky: ["stars", "labels", "sun", "aurora", "satellites", "iss", "grid", "info"],
 };
 const CZ_LYR = { orbits: 0, probes: 1, belts: 2, small_bodies: 3, space_weather: 4, heliosphere: 5, sites: 6 };

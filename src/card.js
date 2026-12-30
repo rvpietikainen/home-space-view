@@ -2,7 +2,7 @@
 const DEFAULTS = {
   zoom: 1, texture_size: 4096, max_fps: 30, nasa_api_key: "", transition_speed: 1, idle_return: 60, spin: 0, min_magnitude: 2.5,
   satellites: ["stations", "visual"], launches: 10, pass_min_elevation: 10,
-  show: { night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
+  show: { sky: true, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
 };
 const SHOW_KEYS = Object.keys(DEFAULTS.show);
 const SAT_GROUPS = ["stations", "visual", "starlink", "oneweb", "gps-ops", "galileo", "glo-ops", "beidou", "weather", "noaa", "geo", "science", "amateur"];
@@ -19,7 +19,7 @@ class HomeSpaceView extends HTMLElement {
           { name: "height", selector: { text: {} } },
           { name: "zoom", selector: { number: { min: 0.6, max: 14, step: 0.1, mode: "slider" } } },
           { name: "language", selector: { select: { mode: "dropdown", options: Object.keys(STR) } } },
-          { name: "scene", selector: { select: { mode: "dropdown", options: ["earth", "moon", "mars", "solar"] } } },
+          { name: "scene", selector: { select: { mode: "dropdown", options: ["earth", "sky", "moon", "mars", "solar"] } } },
           { name: "min_magnitude", selector: { number: { min: 0, max: 8, step: 0.5, mode: "slider" } } },
           { name: "preset", selector: { select: { mode: "dropdown", options: [{ value: "", label: "—" }, ...PRESET_KEYS.map((k, i) => ({ value: k, label: CT.en[1][i] }))] } } },
           { name: "control_entity", selector: { entity: { filter: [{ domain: "input_text" }, { domain: "text" }, { domain: "sensor" }] } } },
@@ -66,7 +66,7 @@ class HomeSpaceView extends HTMLElement {
     if (!this.home) {
       const la = +(this.cfg.latitude ?? h.config.latitude), lo = +(this.cfg.longitude ?? h.config.longitude); this.home = [la, lo];
       this.cam = { earth: { v: { lat: la, lon: lo, zoom: this.cfg.zoom }, t: { lat: la, lon: lo, zoom: this.cfg.zoom } }, moon: { v: { lat: 0, lon: 0, zoom: 1 }, t: { lat: 0, lon: 0, zoom: 1 } },
-        mars: { v: { lat: 0, lon: 0, zoom: 1 }, t: { lat: 0, lon: 0, zoom: 1 } }, solar: { v: { lat: 55, lon: -90, zoom: 0.7 }, t: { lat: 55, lon: -90, zoom: 1 } } };
+        mars: { v: { lat: 0, lon: 0, zoom: 1 }, t: { lat: 0, lon: 0, zoom: 1 } }, solar: { v: { lat: 55, lon: -90, zoom: 0.7 }, t: { lat: 55, lon: -90, zoom: 1 } }, sky: { v: { lat: 25, lon: 180, zoom: 1 }, t: { lat: 25, lon: 180, zoom: 1 } } };
       this.setScene("earth");
       if (this.gl && this.cfg.scene && this.cfg.scene !== "earth") this.enterScene(this.cfg.scene);
     }
@@ -204,7 +204,7 @@ class HomeSpaceView extends HTMLElement {
     this.countries = NE_COUNTRIES.map((c) => { let name = c[0]; try { name = dn?.of(c[0]) || c[0]; } catch (e) { /* unknown code */ } return { v: ll2v(c[1], c[2]), rank: c[3], name }; });
   }
   updateCredit() {
-    const s = this.cfg.show, parts = this.scene === "body" ? [this.body?.look === "trek" ? this.body.credit : this.body?.kind === "sun" ? "NASA SDO · Helioviewer" : "", "IAU WGCCRE", "Yale BSC"] : this.scene === "moon" ? ["NASA/GSFC/ASU LROC", "IAU"] : this.scene === "mars" ? ["NASA/USGS Viking MDIM 2.1", "IAU"] : this.scene === "solar" ? ["NASA/JPL Horizons", "JPL SBDB", "NOAA SWPC", "NASA DONKI", "Yale BSC", "2MRS"] : ["NASA GIBS", s.aurora && "NOAA SWPC", s.earthquakes && "USGS", (s.satellites || s.iss) && "CelesTrak", s.launches && "Launch Library 2", (s.borders || s.labels) && "Natural Earth", s.labels && "Wikidata"];
+    const s = this.cfg.show, parts = this.scene === "sky" ? ["Yale BSC", "Tycho-2", "NASA/JPL", "CelesTrak", "NOAA SWPC"] : this.scene === "body" ? [this.body?.look === "trek" ? this.body.credit : this.body?.kind === "sun" ? "NASA SDO · Helioviewer" : "", "IAU WGCCRE", "Yale BSC"] : this.scene === "moon" ? ["NASA/GSFC/ASU LROC", "IAU"] : this.scene === "mars" ? ["NASA/USGS Viking MDIM 2.1", "IAU"] : this.scene === "solar" ? ["NASA/JPL Horizons", "JPL SBDB", "NOAA SWPC", "NASA DONKI", "Yale BSC", "2MRS"] : ["NASA GIBS", s.aurora && "NOAA SWPC", s.earthquakes && "USGS", (s.satellites || s.iss) && "CelesTrak", s.launches && "Launch Library 2", (s.borders || s.labels) && "Natural Earth", s.labels && "Wikidata"];
     this.creditEl.textContent = parts.filter(Boolean).join(" · ");
   }
   renderLayers() {
@@ -351,13 +351,14 @@ class HomeSpaceView extends HTMLElement {
     if (this.stgEl) { this.stgEl.hidden = sc !== "solar"; this.tour = false; if (sc === "solar") this.renderStages(); }
   }
   renderSceneBtns() {
-    const list = ["earth", "moon", "mars", "solar"].filter((k) => k === "earth" || this.cfg.show[k]), sym = { earth: "⊕", moon: "☾", mars: "♂", solar: "☉" };
-    const name = { earth: this.t("earth"), moon: this.t("moon"), mars: this.ss("n")[4], solar: this.ss("solar") };
+    const list = ["earth", "sky", "moon", "mars", "solar"].filter((k) => k === "earth" || this.cfg.show[k] !== false), sym = { earth: "⊕", sky: "✧", moon: "☾", mars: "♂", solar: "☉" };
+    const name = { earth: this.t("earth"), sky: this.skyName(), moon: this.t("moon"), mars: this.ss("n")[4], solar: this.ss("solar") };
     this.scnEl.hidden = list.length < 2;
     this.scnEl.innerHTML = list.map((k) => `<button data-s="${k}" class="${k === this.scene ? "on" : ""}" title="${this.esc(name[k])}">${sym[k]}${k === this.scene && !this.small ? " " + this.esc(name[k]) : ""}</button>`).join("")
       + (this.scene === "body" && this.body ? `<button data-s="body" class="on">● ${this.esc(this.body.name)}</button>` : "");
   }
   enterScene(sc, z0 = 0.55) {
+    if (sc === "sky") return this.enterSky();
     if (sc === "moon") return this.enterMoon(z0);
     if (sc === "mars") { const m = marsView(Date.now()); this.cam.mars = { v: { lat: m.earth[0], lon: m.earth[1], zoom: z0 }, t: { lat: m.earth[0], lon: m.earth[1], zoom: 1 } }; this.setScene("mars"); this.loadBody("mars", 2); return; }
     if (sc === "solar") { this.cam.solar.t.zoom = 1; this.cam.solar.v.zoom = 0.7; this.due && (this.due.flr = 0); this.setScene("solar"); this.refreshData(); return; }
@@ -397,6 +398,7 @@ class HomeSpaceView extends HTMLElement {
     el.addEventListener("pointermove", (e) => {
       if (!P.has(e.pointerId)) return; const [x0, y0] = P.get(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); this.lastInput = performance.now();
       if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) this.zoomBy(d / pinch); pinch = d; down = null; return; }
+      if (this.scene === "sky") { const k = this.skyFov() / Math.min(this.cv.clientWidth, this.cv.clientHeight); this.skyFollow = null; this.target.lon = wrap180(this.target.lon - (e.clientX - x0) * k); this.target.lat = clamp(this.target.lat + (e.clientY - y0) * k, -20, 89.5); this.view.lat = this.target.lat; this.view.lon = this.target.lon; return; }
       if (this.scene === "solar") { const up = Math.cos(this.target.lat * RAD) < 0 ? -1 : 1; this.target.lon = wrap180(this.target.lon - (e.clientX - x0) * 0.35 * up); this.target.lat = wrap180(this.target.lat + (e.clientY - y0) * 0.35); this.view.lat = this.target.lat; this.view.lon = this.target.lon; return; }
       const k = ((this.camDist() - 1) / (this.fpx || 400)) * DEG * 0.9 * Math.min(2, window.devicePixelRatio || 1), cl = Math.cos(this.target.lat * RAD);
       this.target.lon = wrap180(this.target.lon - ((e.clientX - x0) * k) / ((cl < 0 ? -1 : 1) * Math.max(0.2, Math.abs(cl))));
@@ -407,6 +409,7 @@ class HomeSpaceView extends HTMLElement {
     el.addEventListener("dblclick", (e) => {
       if (ui(e)) return;
       if (this.scene === "solar") { const h = this.pickAt(e); if (h && (h.kind === "sun" || this.focusable(h.kind))) this.focusOn(h); return; } // a miss does nothing: ↩ and the stage buttons go back
+      if (this.scene === "sky") { const h = this.pickAt(e); if (h?.v) { this.skySel = { kind: h.kind, ref: h.ref, name: h.name, v: h.v }; this.skyLookV(h.v, 2.5); } return; }
       this.goHome();
     });
   }
@@ -421,6 +424,7 @@ class HomeSpaceView extends HTMLElement {
     if (!best) { if (this.sel) { this.sel = null; this.detailEl.hidden = true; } return; }
     if (best.kind === "moon") { this.enterMoon(0.08); return; }
     if (best.kind === "mark") return;
+    if (best.kind.startsWith("sky")) { this.skySel = { kind: best.kind, ref: best.ref, name: best.name, v: best.v }; this.lastInfo = 0; this.dirty = true; return; }
     if (best.kind === "sun" && !this.flares) getJSON("https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json").then((d) => { this.flares = d; if (this.sel?.kind === "sun") this.renderDetail(); }).catch(() => {});
     this.sel = { kind: best.kind, ref: best.ref }; this.selInfo = null;
     if (best.kind === "sat") this.selInfo = { passes: satPasses(best.ref.rec, this.home[0], this.home[1], Date.now(), 48, this.cfg.pass_min_elevation).filter((p) => p.vis) };
@@ -651,6 +655,8 @@ class HomeSpaceView extends HTMLElement {
   /* the view buttons: every change of view is a trip */
   travel(sc) {
     const cur = this.scene; if (sc === cur || this.trip || this.leaving) return;
+    if (cur === "sky") { this.fromSky(sc); return; }
+    if (sc === "sky") { if (cur !== "earth" && !this.pending) this.pending = { sc: "sky", fn: null, until: performance.now() + 40e3, asked: performance.now() }; this.toSky(); return; }
     if (cur === "earth" && sc === "moon") { this.enterMoon(0.08); return; } // the Moon is next door
     if (cur === "moon") { this.leave(() => { this.dive("earth", 0.6); if (sc !== "earth") { this.view.zoom = this.target.zoom = 0.1; this.travel(sc); } }); return; }
     if (sc === "moon") { this.go({ kind: "planet", ref: 2 }, { into: true, then: () => this.enterMoon(0.08) }); return; }
@@ -665,6 +671,7 @@ class HomeSpaceView extends HTMLElement {
   zoomOutOf(sc) { if (sc === "moon") this.leave(() => this.dive("earth", 0.6)); }
   zoomBy(f) {
     if (this.trip) return; // trips are short: let them land
+    if (this.scene === "sky") { this.target.zoom = clamp(this.target.zoom * f, 0.67, 60); return; }
     if (this.scene === "solar") {
       if (this.tour) { this.tour = false; this.renderStages(); }
       const fz = this.focus, hand = fz && this.globeOf(fz); // zooming in on a body ends in its globe (the hand-over is in frame())
@@ -675,7 +682,8 @@ class HomeSpaceView extends HTMLElement {
     this.target.zoom = clamp(this.target.zoom * f, 0.6, { moon: 8, mars: 8, body: 8 }[this.scene] || 14);
   }
   goHome() {
-    if (this.scene === "moon") { const o = moonOrientation(days(Date.now())); Object.assign(this.target, { lat: o.earth[0], lon: o.earth[1], zoom: 1 }); }
+    if (this.scene === "sky") { Object.assign(this.target, { lat: 25, lon: 180, zoom: 1 }); this.skySel = null; this.skyFollow = null; }
+    else if (this.scene === "moon") { const o = moonOrientation(days(Date.now())); Object.assign(this.target, { lat: o.earth[0], lon: o.earth[1], zoom: 1 }); }
     else if (this.scene === "mars") { const m = marsView(Date.now()); Object.assign(this.target, { lat: m.earth[0], lon: m.earth[1], zoom: 1 }); }
     else if (this.scene === "solar") { Object.assign(this.target, { lat: 55, lon: -90, zoom: 1 }); this.tour = false; this.focus = null; this.renderStages(); }
     else Object.assign(this.target, { lat: this.home[0], lon: this.home[1], zoom: this.cfg.zoom });
@@ -745,9 +753,9 @@ class HomeSpaceView extends HTMLElement {
         this.infoEl.style.maxWidth = (this.infoUnder ? cw - 20 : Math.min(max, avail)) + "px";
       }
     }
-    const K = this.camera(W, H, dpr), g = this.ctx; this.hits = []; this.boxes = []; this.buildLabels(); if (this.sel) this.sel.pos = null;
+    const K = this.scene === "sky" ? this.skyCam(W, H, dpr) : this.camera(W, H, dpr), g = this.ctx; this.hits = []; this.boxes = []; this.buildLabels(); if (this.sel) this.sel.pos = null;
     g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
-    if (this.scene === "moon") this.drawMoonScene(g, K); else if (this.scene === "mars") this.drawMarsScene(g, K); else if (this.scene === "solar") this.drawSolar(g, K); else if (this.scene === "body") this.drawBodyScene(g, K); else this.drawEarthScene(g, K);
+    if (this.scene === "sky") this.drawSkyScene(g, K); else if (this.scene === "moon") this.drawMoonScene(g, K); else if (this.scene === "mars") this.drawMarsScene(g, K); else if (this.scene === "solar") this.drawSolar(g, K); else if (this.scene === "body") this.drawBodyScene(g, K); else this.drawEarthScene(g, K);
     if (this.sel?.pos) { const q = this.sel.pos; g.lineWidth = 2 * dpr; g.strokeStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.arc(q[0], q[1], 13 * dpr, 0, 7); g.stroke(); }
   }
   /* text label with a dark outline; with `avoid`, skipped when it would overlap an earlier one */
@@ -1309,7 +1317,7 @@ class HomeSpaceView extends HTMLElement {
   /* --------------------------------------------------------- panels */
   updateInfo() {
     if (!this.cfg.show.info) { this.infoEl.hidden = true; return; }
-    const rows = { moon: () => this.moonRows(), mars: () => this.marsRows(), solar: () => this.solarRows(), body: () => this.bodyRows() }[this.scene]?.() || this.earthRows();
+    const rows = { sky: () => this.skyRows(), moon: () => this.moonRows(), mars: () => this.marsRows(), solar: () => this.solarRows(), body: () => this.bodyRows() }[this.scene]?.() || this.earthRows();
     const keep = this.cv.clientWidth < 380 ? 2 : this.small ? 4 : 6;
     this.infoEl.innerHTML = rows.slice(0, keep).map((r) => `<div class="row">${r}</div>`).join("");
   }
@@ -1531,7 +1539,7 @@ class HomeSpaceViewEditor extends HTMLElement {
   }
 }
 if (!customElements.get("home-space-view-editor")) customElements.define("home-space-view-editor", HomeSpaceViewEditor);
-Object.assign(HomeSpaceView.prototype, ControlMixin);
+Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin);
 if (!customElements.get("home-space-view")) customElements.define("home-space-view", HomeSpaceView);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "home-space-view"))
