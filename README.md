@@ -413,3 +413,5 @@ The translations were written for this card and have not been checked by native 
 ## License
 
 MIT. See [LICENSE](LICENSE). Data sources keep their own terms, listed above.
+
+Built with Claude Code (Anthropic's AI coding assistant), directed and tested by the author.
