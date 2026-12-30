@@ -81,6 +81,12 @@ Illustrations: the Milky Way glow (from Tycho-2 star counts) and an aurora glow 
 The strip at the bottom steps the time by an hour, back to now, or to the next visible ISS pass. Tapping an object shows its distance and today's rise and set; an active meteor shower shows its radiant.
 Not modelled: refraction, haze, light pollution and clouds. The search finds bright stars by name (Betelgeuse, Vega) and turns the sky view to them.
 
+### Mars rovers
+
+On Mars, Perseverance and Curiosity are drawn where they are now, with the route they have driven since landing (NASA/JPL MMGIS
+localizations, updated by the rover teams every few days). Tap a rover for the distance driven, its position and local solar time,
+a map of the whole route with sol numbers, and the six latest raw images from its cameras (NASA/JPL-Caltech), each linking to the full image.
+
 ### Styles
 
 The ☰ menu has four styles; `preset:` picks the starting one. Choosing a style, or switching single layers, is remembered per browser; ↺ goes back to the card's configuration.

@@ -205,7 +205,7 @@ class HomeSpaceView extends HTMLElement {
     this.countries = NE_COUNTRIES.map((c) => { let name = c[0]; try { name = dn?.of(c[0]) || c[0]; } catch (e) { /* unknown code */ } return { v: ll2v(c[1], c[2]), rank: c[3], name }; });
   }
   updateCredit() {
-    const s = this.cfg.show, parts = this.scene === "sky" ? ["Yale BSC", "Tycho-2", "NASA/JPL", "CelesTrak", "NOAA SWPC"] : this.scene === "body" ? [this.body?.look === "trek" ? this.body.credit : this.body?.kind === "sun" ? "NASA SDO · Helioviewer" : "", "IAU WGCCRE", "Yale BSC"] : this.scene === "moon" ? ["NASA/GSFC/ASU LROC", "IAU"] : this.scene === "mars" ? ["NASA/USGS Viking MDIM 2.1", "IAU"] : this.scene === "solar" ? ["NASA/JPL Horizons", "JPL SBDB", "NOAA SWPC", "NASA DONKI", "Yale BSC", "2MRS"] : ["NASA GIBS", s.aurora && "NOAA SWPC", s.earthquakes && "USGS", (s.satellites || s.iss) && "CelesTrak", s.launches && "Launch Library 2", (s.borders || s.labels) && "Natural Earth", s.labels && "Wikidata"];
+    const s = this.cfg.show, parts = this.scene === "sky" ? ["Yale BSC", "Tycho-2", "NASA/JPL", "CelesTrak", "NOAA SWPC"] : this.scene === "body" ? [this.body?.look === "trek" ? this.body.credit : this.body?.kind === "sun" ? "NASA SDO · Helioviewer" : "", "IAU WGCCRE", "Yale BSC"] : this.scene === "moon" ? ["NASA/GSFC/ASU LROC", "IAU"] : this.scene === "mars" ? ["NASA/USGS Viking MDIM 2.1", "IAU", s.sites && "NASA/JPL-Caltech MMGIS"] : this.scene === "solar" ? ["NASA/JPL Horizons", "JPL SBDB", "NOAA SWPC", "NASA DONKI", "Yale BSC", "2MRS"] : ["NASA GIBS", s.aurora && "NOAA SWPC", s.earthquakes && "USGS", (s.satellites || s.iss) && "CelesTrak", s.launches && "Launch Library 2", (s.borders || s.labels) && "Natural Earth", s.labels && "Wikidata"];
     this.creditEl.textContent = parts.filter(Boolean).join(" · ");
   }
   renderLayers() {
@@ -1085,12 +1085,15 @@ class HomeSpaceView extends HTMLElement {
       if (z < [0.8, 1.5, 2.4][kind]) continue; const p = ll2v(la, lo); if (!K.onSide(p)) continue; const q = K.proj(p); if (!q) continue;
       this.label(g, name, q[0], q[1], { col: kind === 0 ? "rgba(255,225,200,.85)" : "rgba(240,230,220,.8)", size: kind === 0 ? 11 : 10, weight: kind === 0 ? 500 : 400, avoid: true });
     }
+    if (s.sites) this.loadRovers();
     for (const site of s.sites ? MARS_SITES : []) {
       const [name, la, lo, , , active] = site, p = ll2v(la, lo); if (!K.onSide(p)) continue; const q = K.proj(p); if (!q) continue;
+      if (active && this.roverByName(name)) continue; // drawn where the rover is now
       this.dot(g, q, active ? 4 : 3, active ? "#7dffa8" : "#ffc48a", "rgba(0,0,0,.6)");
       if (active || z > 1.3) this.label(g, name, q[0], q[1] - 8 * dp, { col: active ? "#c4ffd6" : "#ffe0c2", size: 10.5, avoid: true });
       this.hits.push({ x: q[0], y: q[1], r: 5 * dp, kind: "msite", ref: site }); if (this.sel?.ref === site) this.sel.pos = q;
     }
+    if (s.sites) this.drawRovers(g, K, z);
   }
   /* solar system: true directions, distances on a log scale so Mercury and Voyager fit on one screen */
   solarProj(K) {
@@ -1478,6 +1481,8 @@ class HomeSpaceView extends HTMLElement {
     } else if (S.kind === "subsolar") {
       const d = days(now), v = bodyVec(sunPos(d), d), [la, lo] = v2ll(v), SUB = this.ev("sub"); title = SUB[0]; sub = SUB[1];
       h.push(`${this.num(Math.abs(la), 2)}° ${la >= 0 ? "N" : "S"}, ${this.num(Math.abs(lo), 2)}° ${lo >= 0 ? "E" : "W"}`);
+    } else if (S.kind === "rover") {
+      ({ title, sub, note } = this.roverDetail(x, h));
     } else if (S.kind === "msite") {
       const [name, la, lo, date, agency, active] = x, mt = marsTime(now), lh = mt.ltst(lo); title = name; sub = `${agency}${active ? " · " + this.ev("act") : ""}`;
       h.push(`<b>${this.fmt("date", Date.parse(date + "T12:00:00Z"))}</b>`); h.push(`${this.num(Math.abs(la), 2)}° ${la >= 0 ? "N" : "S"}, ${this.num(Math.abs(lo), 2)}° ${lo >= 0 ? "E" : "W"}`);
@@ -1511,7 +1516,8 @@ class HomeSpaceView extends HTMLElement {
     }
     if (this.scene === "solar" && this.focusable(S.kind) && this.focus?.ref !== S.ref) h.push(`<button class="fo">⌖ ${this.esc(this.czT().focus)}</button>`);
     this.detailEl.hidden = false;
-    this.detailEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(title)}</h3>${sub ? `<div class="sub">${this.esc(sub)}</div>` : ""}${h.map((r) => `<div>${r}</div>`).join("")}${note ? `<div class="note">${this.esc(note)}</div>` : ""}`;
+    const html = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(title)}</h3>${sub ? `<div class="sub">${this.esc(sub)}</div>` : ""}${h.map((r) => `<div>${r}</div>`).join("")}${note ? `<div class="note">${this.esc(note)}</div>` : ""}`;
+    if (html !== this.detailHtml || !this.detailEl.firstChild) { this.detailHtml = html; this.detailEl.innerHTML = html; } // unchanged: keep the images as they are
   }
 }
 
@@ -1540,7 +1546,7 @@ class HomeSpaceViewEditor extends HTMLElement {
   }
 }
 if (!customElements.get("home-space-view-editor")) customElements.define("home-space-view-editor", HomeSpaceViewEditor);
-Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin);
+Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, RoverMixin);
 if (!customElements.get("home-space-view")) customElements.define("home-space-view", HomeSpaceView);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "home-space-view"))
