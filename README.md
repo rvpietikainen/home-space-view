@@ -95,7 +95,12 @@ The ☰ menu has four styles; `preset:` picks the starting one. Choosing a style
 ### Control from Home Assistant
 
 The card can be driven by automations: fly to a place, a planet or a star, mark a place with a headline, change the style or layers.
-Create a text helper (Settings → Devices & services → Helpers → Text, max length 255), here `input_text.home_space_view`, and set it on the card:
+
+With the companion [Home Space View integration](https://github.com/rvpietikainen/home-space-view-integration) installed, set
+`control_entity: sensor.home_space_view_command` and use the `home_space_view.show` action, which has a form in the automation editor.
+The integration also brings the triggers: geomagnetic storms, flares, aurora at home, visible ISS passes, earthquakes and a calendar of sky events.
+
+Without it, create a text helper (Settings → Devices & services → Helpers → Text, max length 255), here `input_text.home_space_view`, and set it on the card:
 
 ```yaml
 type: custom:home-space-view
