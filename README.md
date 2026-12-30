@@ -57,6 +57,9 @@ That is enough: the view centres on the location set in Home Assistant. Everythi
 | `idle_return` | `60` | Seconds before returning to the start view (0 = never) |
 | `spin` | `0` | Slow rotation in °/s when idle |
 | `transition_speed` | `1` | Speed of flights and transitions (0.25–8) |
+| `preset` | none | Style to start from: `minimal`, `full`, `spectacular` or `realistic` (see below); `show` refines it |
+| `control_entity` | none | Entity whose state is a command for the card, e.g. `input_text.home_space_view` (see below) |
+| `control_id` | none | Name of this card, so a command with `"card"` reaches only it |
 | `satellite_source` | CelesTrak | URL template for orbital elements in CelesTrak CSV format, `{group}` = group name. Use your own cache or proxy if many devices in your network show the card |
 | `launch_source` | `https://ll.thespacedevs.com/2.3.0` | Launch Library 2 base URL, e.g. your own caching proxy |
 | `nasa_api_key` | `DEMO_KEY` | Key for NASA's API (coronal mass ejections). DEMO_KEY allows 30 requests an hour per IP address; the card asks at most once every 3 hours per browser. A free key: [api.nasa.gov](https://api.nasa.gov/) |
@@ -69,6 +72,56 @@ show:
   earthquakes: false
   grid: true
 ```
+
+### Styles
+
+The ☰ menu has four styles; `preset:` picks the starting one. Choosing a style, or switching single layers, is remembered per browser; ↺ goes back to the card's configuration.
+
+| Style | What it shows |
+|---|---|
+| `minimal` | The Earth with night lights, the Sun, stars, home and the ISS. No names, lines or info panel |
+| `full` | Every layer, names and the info panel |
+| `spectacular` | Today's clouds, aurora, satellites, launches, space weather and more sunlight streaks, without names and panels |
+| `realistic` | Only what an eye in orbit would see: today's clouds, night lights, the Sun and stars. No markers, lines or illustrations |
+
+### Control from Home Assistant
+
+The card can be driven by automations: fly to a place, a planet or a star, mark a place with a headline, change the style or layers.
+Create a text helper (Settings → Devices & services → Helpers → Text, max length 255), here `input_text.home_space_view`, and set it on the card:
+
+```yaml
+type: custom:home-space-view
+control_entity: input_text.home_space_view
+```
+
+An automation then writes a command to it. Every card watching the entity follows, on every screen where it is open:
+
+```yaml
+action: input_text.set_value
+target:
+  entity_id: input_text.home_space_view
+data:
+  value: >-
+    {"lat": {{ trigger.event.data.latitude }}, "lon": {{ trigger.event.data.longitude }},
+     "zoom": 5, "text": "{{ trigger.event.data.title[:60] }}", "hold": 300}
+```
+
+Without a helper, an automation can fire the event `home_space_view` with the command as its data (`event: home_space_view`, `event_data: {view: mars}`). Home Assistant delivers events only to dashboards of admin users, so the helper is the dependable way.
+
+| Command | Meaning |
+|---|---|
+| `view` | `earth`, `moon`, `mars`, `solar`, or the name of anything the search finds (`saturn`, `ceres`, `voyager 1`, `proxima centauri`, `andromeda`) |
+| `lat`, `lon`, `zoom` | A place on the Earth, or on the Moon or Mars with `view`. The view flies there along a great circle |
+| `text`, `duration` | A pulsing marker with this headline at `lat`/`lon`, shown for `duration` seconds (default 600) |
+| `find` | Search and go to the best match: planets, moons, small bodies, probes, stars, galaxies, cities, countries, Moon and Mars features and landing sites, the ISS |
+| `preset` | Change the style (not saved in the browser) |
+| `layers` | e.g. `{"aurora": true, "labels": false}` |
+| `home` | Back to the start view |
+| `hold` | Seconds before the card may return to its start view (`idle_return`) |
+| `card` | Only the card with this `control_id` |
+
+The value can also be short text: `mars`, `moon 0.67 23.47 3` (Apollo 11), `earth 60.17 24.94 6`, `find Betelgeuse`, `preset realistic`, `layer aurora on`, `home`. Writing the same text twice does nothing, because the entity does not change: add something that changes, e.g. `"t": "{{ now() }}"` in JSON.
+A command older than 30 s is not replayed when a dashboard is opened.
 
 ## What is measured and what is computed
 

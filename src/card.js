@@ -21,6 +21,8 @@ class HomeSpaceView extends HTMLElement {
           { name: "language", selector: { select: { mode: "dropdown", options: Object.keys(STR) } } },
           { name: "scene", selector: { select: { mode: "dropdown", options: ["earth", "moon", "mars", "solar"] } } },
           { name: "min_magnitude", selector: { number: { min: 0, max: 8, step: 0.5, mode: "slider" } } },
+          { name: "preset", selector: { select: { mode: "dropdown", options: [{ value: "", label: "—" }, ...PRESET_KEYS.map((k, i) => ({ value: k, label: CT.en[1][i] }))] } } },
+          { name: "control_entity", selector: { entity: { filter: [{ domain: "input_text" }, { domain: "text" }, { domain: "sensor" }] } } },
         ] },
         { name: "satellites", selector: { select: { multiple: true, mode: "list", options: SAT_GROUPS } } },
         { name: "entities", selector: { entity: { multiple: true, filter: [{ domain: "person" }, { domain: "device_tracker" }] } } },
@@ -36,19 +38,22 @@ class HomeSpaceView extends HTMLElement {
           { name: "satellite_source", selector: { text: {} } },
           { name: "launch_source", selector: { text: {} } },
           { name: "nasa_api_key", selector: { text: {} } },
+          { name: "control_id", selector: { text: {} } },
         ] },
       ],
-      computeLabel: (s) => ({ transition_speed: "Speed of flights and transitions", latitude: "Latitude (default: Home Assistant location)", longitude: "Longitude", height: "Height (e.g. 480px, 100vh)", zoom: "Start zoom", language: "Language (default: Home Assistant)", scene: "Start view", min_magnitude: "Smallest earthquake", satellites: "Satellite groups (CelesTrak)", entities: "People and trackers (default: all persons)", texture_size: "Earth image size", max_fps: "Max frames per second", idle_return: "Return home after (0 = never)", spin: "Idle rotation (°/s)", launches: "Launches to fetch", pass_min_elevation: "Minimum pass elevation", satellite_source: "Orbital elements URL ({group} = CelesTrak group; default CelesTrak)", launch_source: "Launch Library 2 base URL (default ll.thespacedevs.com/2.3.0)", nasa_api_key: "NASA API key for coronal mass ejections (default DEMO_KEY, free key at api.nasa.gov)" })[s.name] || s.name.replace(/_/g, " "),
+      computeLabel: (s) => ({ preset: "Style", control_entity: "Control entity (commands from automations)", control_id: "Card id for commands (optional)", transition_speed: "Speed of flights and transitions", latitude: "Latitude (default: Home Assistant location)", longitude: "Longitude", height: "Height (e.g. 480px, 100vh)", zoom: "Start zoom", language: "Language (default: Home Assistant)", scene: "Start view", min_magnitude: "Smallest earthquake", satellites: "Satellite groups (CelesTrak)", entities: "People and trackers (default: all persons)", texture_size: "Earth image size", max_fps: "Max frames per second", idle_return: "Return home after (0 = never)", spin: "Idle rotation (°/s)", launches: "Launches to fetch", pass_min_elevation: "Minimum pass elevation", satellite_source: "Orbital elements URL ({group} = CelesTrak group; default CelesTrak)", launch_source: "Launch Library 2 base URL (default ll.thespacedevs.com/2.3.0)", nasa_api_key: "NASA API key for coronal mass ejections (default DEMO_KEY, free key at api.nasa.gov)" })[s.name] || s.name.replace(/_/g, " "),
     };
   }
   setConfig(config) {
     this._raw = config;
     let local = {}; try { local = JSON.parse(localStorage.getItem("home-space-view:layers") || "{}"); } catch (e) { /* private mode */ }
-    const show = { ...DEFAULTS.show };
+    let lp = null; try { lp = localStorage.getItem("home-space-view:preset"); } catch (e) { /* private mode */ }
+    const pre = PRESETS[fold(config.preset)], show = { ...DEFAULTS.show, ...(pre ? pre.show : {}) }; // a preset is the starting point, `show` refines it
     for (const [k, v] of Object.entries(config.show || {})) if (typeof v === "boolean") show[k] = v; // null/undefined keep the default
     for (const [k, v] of Object.entries(local)) if (typeof v === "boolean" && k in show) show[k] = v;  // choices made in the card's own layer menu
     this.cfg = { ...DEFAULTS, ...Object.fromEntries(Object.entries(config).filter(([, v]) => v != null && v !== "")), show };
     this.cfg.texture_size = +this.cfg.texture_size || 4096;
+    this.preset = PRESETS[lp] ? lp : pre ? fold(config.preset) : null; this.cfg.fx = PRESETS[this.preset]?.fx ?? 1;
     if (this.wrap) this.applyHeight();
   }
   set layout(l) { this._layout = l; if (this.wrap) this.applyHeight(); }
@@ -65,6 +70,7 @@ class HomeSpaceView extends HTMLElement {
       this.setScene("earth");
       if (this.gl && this.cfg.scene && this.cfg.scene !== "earth") this.enterScene(this.cfg.scene);
     }
+    this.subscribeControl(h); this.watchControl(h);
   }
   ss(k) { const o = SS[this.lang] || SS.en; return k ? o[k] ?? SS.en[k] : o; }
   ev(k) { return (EV[this.lang] || EV.en)[k] ?? EV.en[k]; }
@@ -101,7 +107,7 @@ class HomeSpaceView extends HTMLElement {
     this.timers = [setInterval(() => this.refreshData(), 60e3)]; this.refreshData(true);
     this.io = new IntersectionObserver((e) => { this.onScreen = e[e.length - 1].isIntersecting; }); this.io.observe(this);
   }
-  disconnectedCallback() { this.running = false; (this.timers || []).forEach(clearInterval); this.io?.disconnect(); }
+  disconnectedCallback() { this.running = false; (this.timers || []).forEach(clearInterval); this.io?.disconnect(); this.unsubscribeControl(); }
 
   build() {
     this.root = this.attachShadow({ mode: "open" });
@@ -137,11 +143,16 @@ class HomeSpaceView extends HTMLElement {
       .detail img{width:100%;border-radius:6px;margin:4px 0;display:block}
       .credit{position:absolute;right:8px;bottom:5px;font-size:10px;color:rgba(190,210,255,.55);pointer-events:none;text-align:right}
       .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb4dd;font-size:14px;pointer-events:none}
+      .sr{right:10px;top:42px;width:min(300px,calc(100% - 20px));padding:8px;cursor:default}
+      .sr input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(160,190,255,.3);border-radius:8px;padding:6px 9px;outline:none}
+      .sr .it{display:flex;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sr .it:hover,.sr .it.on{background:rgba(50,90,170,.6)}
+      .sr .ic{flex:0 0 18px;text-align:center;color:#9fd0ff} .sr .em{color:#8fa0c8;font-size:12px;padding:6px}
+      .pr{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px} .pr .pt{width:100%;font-size:11px;color:#8fa0c8} .pr button{font-size:11px;padding:3px 8px} .pr button.on{background:rgba(50,90,170,.8);color:#fff}
       [hidden]{display:none!important}
     </style><ha-card><div class="wrap"><canvas></canvas><div class="panel info"></div>
-      <div class="btns"><span class="scn"></span><button class="b-ev" title="Events">📅</button><button class="b-ly" title="Layers">☰</button><button class="b-src" title="Sources">ⓘ</button></div>
+      <div class="btns"><span class="scn"></span><button class="b-sr" title="Search">🔍</button><button class="b-ev" title="Events">📅</button><button class="b-ly" title="Layers">☰</button><button class="b-src" title="Sources">ⓘ</button></div>
       <div class="panel ly" hidden></div><div class="panel evp" hidden></div><div class="panel stg" hidden></div>
-      <div class="panel detail" hidden></div><div class="panel src" hidden></div><div class="msg"></div><div class="credit"></div></div></ha-card>`;
+      <div class="panel detail" hidden></div><div class="panel src" hidden></div><div class="panel sr" hidden><input type="search" enterkeyhint="go"><div class="sl"></div></div><div class="msg"></div><div class="credit"></div></div></ha-card>`;
     const $ = (s) => this.root.querySelector(s);
     this.wrap = $(".wrap"); this.cv = $("canvas"); this.ctx = this.cv.getContext("2d"); this.infoEl = $(".info"); this.btnsEl = $(".btns"); this.msgEl = $(".msg");
     this.detailEl = $(".detail"); this.srcEl = $(".src"); this.creditEl = $(".credit"); this.scnEl = $(".scn"); this.evEl = $(".evp");
@@ -155,13 +166,22 @@ class HomeSpaceView extends HTMLElement {
       else { this.tour = false; this.target.zoom = CZ_STAGES[+b.dataset.i]; }
       this.renderStages(); this.dirty = true;
     });
-    const only = (el) => { for (const x of [this.srcEl, this.lyEl, this.evEl]) if (x !== el) x.hidden = true; el.hidden = !el.hidden; return !el.hidden; };
+    this.srEl = $(".sr"); this.srIn = $(".sr input"); this.srList = $(".sr .sl");
+    const only = (el) => { for (const x of [this.srcEl, this.lyEl, this.evEl, this.srEl]) if (x !== el) x.hidden = true; el.hidden = !el.hidden; return !el.hidden; };
+    $(".b-sr").addEventListener("click", () => { if (only(this.srEl)) { this.srIn.placeholder = this.ct(2); this.srIn.value = ""; this.renderSearch(); setTimeout(() => this.srIn.focus(), 0); } });
+    this.srIn.addEventListener("input", () => this.renderSearch());
+    this.srIn.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") this.pickSearch(0); if (e.key === "Escape") this.srEl.hidden = true; });
+    this.srList.addEventListener("click", (e) => { const it = e.target.closest(".it"); if (it) this.pickSearch(+it.dataset.i); });
     $(".b-src").addEventListener("click", () => { if (only(this.srcEl)) this.renderSources(); });
     $(".b-ly").addEventListener("click", () => { if (only(this.lyEl)) this.renderLayers(); });
     $(".b-ev").addEventListener("click", () => { if (only(this.evEl)) this.renderEvents(); });
     this.evEl.addEventListener("click", (e) => { if (e.target.closest(".x")) this.evEl.hidden = true; });
     this.lyEl.addEventListener("change", (e) => { const k = e.target.dataset.k; if (k) this.setLayer(k, e.target.checked); });
-    this.lyEl.addEventListener("click", (e) => { if (e.target.closest(".x")) this.lyEl.hidden = true; if (e.target.closest(".rs")) { try { localStorage.removeItem("home-space-view:layers"); } catch (x) { /* ignore */ } this.setConfig(this._raw); this.renderLayers(); this.afterLayerChange(); } });
+    this.lyEl.addEventListener("click", (e) => {
+      if (e.target.closest(".x")) this.lyEl.hidden = true;
+      const pb = e.target.closest("[data-p]"); if (pb) { this.applyPreset(pb.dataset.p); this.renderLayers(); }
+      if (e.target.closest(".rs")) { try { localStorage.removeItem("home-space-view:layers"); localStorage.removeItem("home-space-view:preset"); } catch (x) { /* ignore */ } this.setConfig(this._raw); this.renderLayers(); this.afterLayerChange(); }
+    });
     this.detailEl.addEventListener("click", (e) => { if (e.target.closest(".x")) { this.sel = null; this.detailEl.hidden = true; } if (e.target.closest(".fo") && this.sel) this.focusOn(this.sel); });
     this.srcEl.addEventListener("click", (e) => { if (e.target.closest(".x")) this.srcEl.hidden = true; });
     this.renderSceneBtns();
@@ -190,7 +210,7 @@ class HomeSpaceView extends HTMLElement {
   renderLayers() {
     const L = LY[this.lang] || LY.en, C = this.czT(), keys = [...(SCENE_LAYERS[this.scene] || LAYER_KEYS), ...(this.cfg.idle_return > 0 ? ["auto_return"] : [])];
     const nm = (k) => (k === "auto_return" ? C.ret : this.scene === "solar" && k === "labels" ? C.lyr[7] : k in CZ_LYR ? C.lyr[CZ_LYR[k]] : L[2][LAYER_KEYS.indexOf(k)]);
-    this.lyEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(L[0])}</h3>` +
+    this.lyEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(L[0])}</h3>` + this.presetRow() +
       keys.map((k) => `<label><input type="checkbox" data-k="${k}" ${this.cfg.show[k] ? "checked" : ""}>${this.esc(nm(k))}</label>`).join("") + `<button class="rs">↺ ${this.esc(L[1])}</button>`;
   }
   /* coronal mass ejections from NASA DONKI; the cache is shared by every card in the browser, so DEMO_KEY's hourly limit is never reached */
@@ -219,7 +239,8 @@ class HomeSpaceView extends HTMLElement {
   xrLevel() { const x = this.xr; if (!x || Date.now() - Date.parse(x.time_tag) > 30 * 60e3) return 0; const c = x.current_class || ""; return c[0] === "X" ? 2 : c[0] === "M" ? 1 : 0; }
   setLayer(k, on) {
     let local = {}; try { local = JSON.parse(localStorage.getItem("home-space-view:layers") || "{}"); } catch (e) { /* ignore */ }
-    local[k] = on; try { localStorage.setItem("home-space-view:layers", JSON.stringify(local)); } catch (e) { /* ignore */ }
+    local[k] = on; try { localStorage.setItem("home-space-view:layers", JSON.stringify(local)); localStorage.removeItem("home-space-view:preset"); } catch (e) { /* ignore */ }
+    this.preset = null; this.cfg.fx = 1;
     this.cfg.show[k] = on; this.afterLayerChange();
   }
   afterLayerChange() { this.due = {}; this.refreshData(true); this.updateCredit(); this.infoEl.hidden = !this.cfg.show.info; this.lastInfo = 0; this.dirty = true; }
@@ -399,6 +420,7 @@ class HomeSpaceView extends HTMLElement {
     const best = this.pickAt(e);
     if (!best) { if (this.sel) { this.sel = null; this.detailEl.hidden = true; } return; }
     if (best.kind === "moon") { this.enterMoon(0.08); return; }
+    if (best.kind === "mark") return;
     if (best.kind === "sun" && !this.flares) getJSON("https://services.swpc.noaa.gov/json/goes/primary/xray-flares-7-day.json").then((d) => { this.flares = d; if (this.sel?.kind === "sun") this.renderDetail(); }).catch(() => {});
     this.sel = { kind: best.kind, ref: best.ref }; this.selInfo = null;
     if (best.kind === "sat") this.selInfo = { passes: satPasses(best.ref.rec, this.home[0], this.home[1], Date.now(), 48, this.cfg.pass_min_elevation).filter((p) => p.vis) };
@@ -668,11 +690,13 @@ class HomeSpaceView extends HTMLElement {
     requestAnimationFrame((t) => this.frame(t));
     if (this.onScreen === false || document.hidden || !this.home || !this.gl || this.gl.broken) return;
     const sinceInput = performance.now() - (this.lastInput || 0), flying = this.scene === "earth" && this.launches?.some((L) => L.flying);
-    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : Math.min(4, this.cfg.max_fps);
+    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving || this.glide || this.pending, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : Math.min(4, this.cfg.max_fps);
     if (ts - (this.lastFrame || 0) < 1000 / fps && !this.dirty) return;
     const dt = Math.min(0.1, (ts - (this.lastFrame || ts)) / 1000); this.lastFrame = ts; this.dirty = false;
     const idle = sinceInput / 1000;
-    if (this.cfg.idle_return > 0 && this.cfg.show.auto_return !== false && !this.tour && this.lastInput && idle > this.cfg.idle_return && idle < this.cfg.idle_return + 1) { const want = this.cfg.scene || "earth"; if (this.scene !== want) this.travel(want); else this.goHome(); }
+    if (this.queued) { const c = this.queued; this.queued = null; this.command(c); }
+    this.stepPending(); this.stepGlide();
+    if (this.cfg.idle_return > 0 && this.cfg.show.auto_return !== false && !this.tour && !this.pending && !this.glide && Date.now() > (this.holdUntil || 0) && this.lastInput && idle > this.cfg.idle_return && idle < this.cfg.idle_return + 1) { const want = this.cfg.scene || "earth"; if (this.scene !== want) this.travel(want); else this.goHome(); }
     if (this.cfg.spin && idle > 5) this.target.lon = wrap180(this.target.lon + this.cfg.spin * dt);
     if (this.tour && this.scene === "solar") { // one decade every 2.5 s of wall time, whatever the frame rate
       const T0 = this.target; T0.zoom = this.view.zoom = Math.max(CZ_STAGES[7], this.tour.z0 * Math.pow(10, (-(performance.now() - this.tour.t0) * this.speed()) / 2500));
@@ -681,7 +705,7 @@ class HomeSpaceView extends HTMLElement {
     if (this.trip) this.stepTrip(); // a trip sets the zoom itself
     if (this.leaving && this.view.zoom < 0.045) { const f = this.leaving; this.leaving = null; f(); }
     const V = this.view, T = this.target, k = 1 - Math.exp(-dt * 4 * this.speed()), dl = wrap180(T.lon - V.lon), dla = wrap180(T.lat - V.lat);
-    this.easing = Math.abs(dl) > 0.01 || Math.abs(dla) > 0.01 || Math.abs(Math.log(T.zoom / V.zoom)) > 0.002 || !!this.trip;
+    this.easing = Math.abs(dl) > 0.01 || Math.abs(dla) > 0.01 || Math.abs(Math.log(T.zoom / V.zoom)) > 0.002 || !!this.trip || !!this.glide;
     V.lon = wrap180(V.lon + dl * k); V.lat = wrap180(V.lat + dla * k); V.zoom *= Math.exp(Math.log(T.zoom / V.zoom) * k);
     { const fT = this.focus ? 1 : 0, fw = this.fw || 0; this.fw = Math.abs(fT - fw) < 0.002 ? fT : fw + (fT - fw) * k; if (this.fw !== fT) this.easing = true; }
     if (!this.trip && !this.tour) { // the hand-over between a globe and the map, both ways, at the same size of the body
@@ -836,6 +860,7 @@ class HomeSpaceView extends HTMLElement {
       if (top && top.mag >= 4.5) this.label(g, `M ${top.mag.toFixed(1)}`, top.q[0], top.q[1] - 12 * dp, { col: "#ffb199", size: 11 });
     }
     if (s.sun) { g.globalAlpha = this.nearA(); this.drawSunlight(g, K, sun, z); g.globalAlpha = 1; }
+    this.drawMarks(g, K, "earth");
     this.drawSats(g, K, now);
     if (s.launches) this.drawLaunches(g, K, now);
     for (const pe of this.people()) {
@@ -894,14 +919,15 @@ class HomeSpaceView extends HTMLElement {
     const RG = Math.max(R * 7, 14 * dp * Math.sqrt(lum)); let gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], RG); gr.addColorStop(0, `rgba(255,230,170,${0.55 * Math.min(1, 0.4 + 0.6 * lum)})`); gr.addColorStop(0.25, "rgba(255,200,120,.18)"); gr.addColorStop(1, "rgba(255,170,80,0)");
     g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], RG, 0, 7); g.fill();
     g.translate(q[0], q[1]); g.rotate(t * 0.05);
-    for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); const l = R * (3.2 + 1.2 * Math.sin(t * 0.7 + i * 1.7)); gr = g.createLinearGradient(0, 0, l, 0); gr.addColorStop(0, "rgba(255,225,160,.28)"); gr.addColorStop(1, "rgba(255,200,120,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(0, -R * 0.25); g.lineTo(l, 0); g.lineTo(0, R * 0.25); g.fill(); }
+    if (this.fx() > 0) for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); const l = R * (3.2 + 1.2 * Math.sin(t * 0.7 + i * 1.7)); gr = g.createLinearGradient(0, 0, l, 0); gr.addColorStop(0, "rgba(255,225,160,.28)"); gr.addColorStop(1, "rgba(255,200,120,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(0, -R * 0.25); g.lineTo(l, 0); g.lineTo(0, R * 0.25); g.fill(); }
     g.restore();
     gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], R); gr.addColorStop(0, "#fffdf2"); gr.addColorStop(0.7, "#fff0c2"); gr.addColorStop(1, "rgba(255,214,140,.9)");
     g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], R, 0, 7); g.fill();
     if (!K.hidden(p)) { this.hits.push({ x: q[0], y: q[1], r: R * 1.5, kind: "sun" }); if (this.sel?.kind === "sun") this.sel.pos = q; }
   }
   drawSunlight(g, K, S, z, rAU = 1) { // rAU: distance from the Sun; the light falls as 1/r², shown as fewer and fainter streaks
-    const flux = 1 / (rAU * rAU), nR = clamp(Math.round(40 * Math.sqrt(flux)), 3, 100), amp = clamp(Math.pow(flux, 0.3), 0.25, 1.8);
+    const fx = this.fx(); if (fx <= 0) return; // the streaks are an illustration: the realistic and minimal styles leave them out
+    const flux = 1 / (rAU * rAU), nR = clamp(Math.round(40 * Math.sqrt(flux) * Math.max(1, fx)), 3, 100), amp = clamp(Math.pow(flux, 0.3), 0.25, 1.8) * Math.min(1.3, fx);
     const lv = this.xrLevel(), dp = K.dpr, a = clamp((3 - z) / 1.2, 0, 1) * clamp((1 - Math.abs(dot(S, K.F))) / 0.35, 0, 1) * (1 + 0.5 * lv) * amp, t = performance.now() / 1000; // foreshortened rays (Sun near the line of sight) fade out
     if (!this.rays) { let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; this.rays = Array.from({ length: 100 }, () => { const rr = 1.3 * Math.sqrt(r()), f = r() * 6.2832; return { u: rr * Math.cos(f), v: rr * Math.sin(f), ph: r() }; }); }
     const E1 = norm(Math.abs(S[2]) < 0.9 ? cross(S, [0, 0, 1]) : cross(S, [1, 0, 0])), E2 = cross(S, E1);
@@ -1021,6 +1047,7 @@ class HomeSpaceView extends HTMLElement {
     const img = this.gl.render({ W: K.W, H: K.H, cx: K.cx, cy: K.cy, f: K.f, uCam: K.C, uR: K.R, uU: K.U, uF: K.F, uSun: sun, kind: 1, day: "moon", shine, grid: s.grid });
     if (img) g.drawImage(img, 0, 0);
     if (s.sun) this.drawSunlight(g, K, sun, z, 1);
+    this.drawMarks(g, K, "moon");
     if (!this.gl.tex.moon) return;
     for (const [name, la, lo, kind] of s.labels ? MOON_FEATURES : []) {
       if (z < [0.8, 1.6, 2.6][kind]) continue; const p = ll2v(la, lo); if (!K.onSide(p)) continue; const q = K.proj(p); if (!q) continue;
@@ -1043,6 +1070,7 @@ class HomeSpaceView extends HTMLElement {
     const img = this.gl.render({ W: K.W, H: K.H, cx: K.cx, cy: K.cy, f: K.f, uCam: K.C, uR: K.R, uU: K.U, uF: K.F, uSun: sun, kind: 2, day: "mars", shine: 0.012, grid: s.grid });
     if (img) g.drawImage(img, 0, 0);
     if (s.sun) { g.globalAlpha = this.nearA(); this.drawSunlight(g, K, sun, z, this.marsC.r); g.globalAlpha = 1; }
+    this.drawMarks(g, K, "mars");
     if (!this.gl.tex.mars) return;
     for (const [name, la, lo, kind] of s.labels ? MARS_FEATURES : []) {
       if (z < [0.8, 1.5, 2.4][kind]) continue; const p = ll2v(la, lo); if (!K.onSide(p)) continue; const q = K.proj(p); if (!q) continue;
@@ -1503,6 +1531,7 @@ class HomeSpaceViewEditor extends HTMLElement {
   }
 }
 if (!customElements.get("home-space-view-editor")) customElements.define("home-space-view-editor", HomeSpaceViewEditor);
+Object.assign(HomeSpaceView.prototype, ControlMixin);
 if (!customElements.get("home-space-view")) customElements.define("home-space-view", HomeSpaceView);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "home-space-view"))
