@@ -100,6 +100,11 @@ data:
 
 More examples, and a way to do it without the integration, are in [Control from Home Assistant](#control-from-home-assistant).
 
+### 7. Optional: a live all-sky camera
+
+If an all-sky camera near you publishes its latest image, or you have one of your own, the sky view can show the real sky under
+the computed stars. Add it with `sky_cameras` and press 📷 in the sky view; [Live all-sky cameras](#live-all-sky-cameras) tells how.
+
 ### If something does not work
 
 | Problem | Try this |
@@ -130,6 +135,7 @@ More examples, and a way to do it without the integration, are in [Control from 
 - **Earthquakes** from the last 24 hours (USGS). The newest pulse; tap one for details
 - Your **household** (`person.*` with GPS) shown wherever they are
 - Sunrise, sunset and day length, including midnight sun and polar night
+- **The sky from your home** (✧): stars, planets, the Moon, satellites and the ISS where you would see them from the ground, with constellations and a red night mode. Add a **live all-sky camera** (📷) and its real image lies under the computed sky
 - **Real stars** in every view: all 9,096 naked-eye stars of the Yale Bright Star Catalogue and the glow of the Milky Way from 2.5 million Tycho-2 stars, in their true places, turned to match Earth's rotation, the ecliptic, or the Moon's and Mars's own rotation
 - Drag to rotate, pinch or scroll to zoom, double-tap to return home, tap things for details
 - **14 languages:** English, Finnish, Swedish, Norwegian, Danish, German, French, Spanish, Italian, Dutch, Portuguese, Polish, Chinese and Japanese. Country and city names follow the language
@@ -168,6 +174,7 @@ That is enough: the view centres on the location set in Home Assistant. Everythi
 | `satellite_source` | CelesTrak | URL template for orbital elements in CelesTrak CSV format, `{group}` = group name. Use your own cache or proxy if many devices in your network show the card |
 | `launch_source` | `https://ll.thespacedevs.com/2.3.0` | Launch Library 2 base URL, e.g. your own caching proxy |
 | `nasa_api_key` | `DEMO_KEY` | Key for NASA's API (coronal mass ejections). DEMO_KEY allows 30 requests an hour per IP address; the card asks at most once every 3 hours per browser, and not at all when the Home Space View integration is installed: it then takes the integration's list (`sensor.home_space_view_cme_arrival`, attribute `cmes`). A free key: [api.nasa.gov](https://api.nasa.gov/) |
+| `sky_cameras` | none | Live all-sky camera images for the sky view (see [Live all-sky cameras](#live-all-sky-cameras)) |
 | `show` | all on except `grid` and `today` | Layers: `night_lights`, `today`, `aurora`, `iss`, `satellites`, `launches`, `moon`, `mars`, `solar`, `sun`, `earthquakes`, `people`, `home`, `stars`, `info`, `borders`, `labels`, `grid`, `temperature`, `wind` (both off by default); sky view: `milky_way`, `constellations`, `const_names`, `ground`, `atmosphere`, `night_mode`; solar system: `orbits`, `probes`, `belts`, `small_bodies`, `space_weather`, `heliosphere`; Moon and Mars: `sites`. `moon`, `mars` and `solar` also turn those views on or off. The in-card ☰ menu overrides these per browser |
 
 ```yaml
@@ -215,6 +222,21 @@ sky_cameras:
 An image drawn by URL needs no CORS headers. A `camera.*` entity (for example Home Assistant's *Generic camera* with the still image URL)
 goes through Home Assistant, so the image is cached there and automations can use it too. The command `{"view": "sky", "camera": "My camera"}`
 (or `sky camera My camera`, `camera: false`) turns a camera on or off from Home Assistant.
+
+**Where to find one.** Search the web for an all-sky camera near you: observatories, universities, aurora watchers and
+astronomy clubs often publish a latest image that is refreshed every minute or two. The closer it is, the better it matches
+your sky. Use the address of the still image itself (it ends in `.jpg` or `.png`), not the web page around it, and read the
+site's terms. A camera of your own works the same way, for example a Raspberry Pi with the open-source
+[Allsky](https://github.com/AllskyTeam/allsky) software.
+
+**Fitting the image.** The card cannot know how each camera is mounted, so the numbers above describe it:
+
+1. Open the image. `center` is the point straight overhead, usually the middle of the round sky area, and `radius` is how far
+   that circle reaches, as a fraction of the image height. Start with `[0.5, 0.5]` and `0.45`.
+2. On a clear night turn on 📷 and compare a bright star, planet or the Moon with its computed label.
+3. If everything is turned around the centre, change `rotation` until they meet.
+4. If one object meets but another goes the wrong way, east and west are swapped: set `mirror: true` and fit `rotation` again.
+5. If objects overhead meet but those near the horizon do not, adjust `radius` a little or try `lens: equisolid`.
 
 ### Temperature and wind
 
