@@ -12,14 +12,16 @@ A live 3D Earth, Moon, Mars and solar system for your Home Assistant dashboard, 
 
 ### 2. Install the card
 
-**With HACS (recommended)**
+**With the Marketplace (recommended)**
 
-1. Open HACS, choose ⋮ (top right) → *Custom repositories*.
-2. Repository `https://github.com/rvpietikainen/home-space-view`, type **Dashboard** → *Add*.
-3. Search for *Home Space View* in HACS, open it and choose *Download*.
+1. In Home Assistant go to *Settings → Marketplace*, choose *Add from link* (top right).
+2. Enter `rvpietikainen/home-space-view` → *Add*. If asked for the type, choose **Dashboard**.
+3. Open *Home Space View* in the list and install it.
 4. Reload the browser page (on a phone: close and reopen the app) so the new card is loaded.
 
-HACS adds the card to your dashboard resources by itself. If your dashboards are in YAML mode, add the resource yourself as in the manual steps.
+The Marketplace adds the card to your dashboard resources by itself. If your dashboards are in YAML mode, the install dialog shows the resource to add.
+
+On Home Assistant 2026.10 or older, use HACS instead: HACS → ⋮ → *Custom repositories* → `https://github.com/rvpietikainen/home-space-view`, type **Dashboard** → *Download*.
 
 **By hand**
 
@@ -70,7 +72,7 @@ The card works on its own. The [Home Space View integration](https://github.com/
 - a calendar of sky events (eclipses, meteor showers, launches, ISS passes) that works in any calendar card;
 - an action, `home_space_view.show`, that turns every card to a place or an object.
 
-Install it the same way: HACS → ⋮ → *Custom repositories* → `https://github.com/rvpietikainen/home-space-view-integration`, type **Integration** → *Download*, restart Home Assistant, then *Settings → Devices & services → Add integration → Home Space View*. The card picks up the integration's space weather by itself; to let automations steer a card, also set `control_entity: sensor.home_space_view_command` on it (step 6).
+Install it the same way: *Settings → Marketplace → Add from link* → `rvpietikainen/home-space-view-integration` (type **Integration**), install, restart Home Assistant, then *Settings → Devices & services → Add integration → Home Space View*. The card picks up the integration's space weather by itself; to let automations steer a card, also set `control_entity: sensor.home_space_view_command` on it (step 6).
 
 ### 6. Optional: let automations steer the card
 
