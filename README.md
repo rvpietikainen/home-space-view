@@ -2,6 +2,116 @@
 
 A live 3D Earth, Moon, Mars and solar system for your Home Assistant dashboard, centred on your home.
 
+## Getting started
+
+### 1. What you need
+
+- Home Assistant 2024.1 or newer, with your home's location set (*Settings → System → General*); the card centres on it.
+- A browser with WebGL2: any current Chrome, Edge, Firefox or Safari, also on phones and tablets. Old wall tablets may be too slow for the full style (see [If something does not work](#if-something-does-not-work)).
+- Internet access from the browser. The card fetches its data itself from free public services (NASA, NOAA, USGS, CelesTrak and others); no account or API key is needed. Nothing about you is sent to them except the requests themselves.
+
+### 2. Install the card
+
+**With HACS (recommended)**
+
+1. Open HACS, choose ⋮ (top right) → *Custom repositories*.
+2. Repository `https://github.com/rvpietikainen/home-space-view`, type **Dashboard** → *Add*.
+3. Search for *Home Space View* in HACS, open it and choose *Download*.
+4. Reload the browser page (on a phone: close and reopen the app) so the new card is loaded.
+
+HACS adds the card to your dashboard resources by itself. If your dashboards are in YAML mode, add the resource yourself as in the manual steps.
+
+**By hand**
+
+1. Copy every file in `dist/` (`home-space-view.js` and the `hsv-*.js` data files beside it) to one folder, for example `/config/www/home-space-view/`. The data files must stay next to the main file.
+2. *Settings → Dashboards → ⋮ → Resources → Add resource*: URL `/local/home-space-view/home-space-view.js`, type **JavaScript module**.
+3. Reload the browser page.
+
+### 3. Add it to a dashboard
+
+1. Open a dashboard, choose ✏️ *Edit* → *Add card*, and search for **Home Space View**.
+2. The preview shows the Earth centred on your home. The visual editor has every option; the defaults are a good start. *Save*.
+
+Or in YAML:
+
+```yaml
+type: custom:home-space-view
+```
+
+The card likes room. It fills the cell in a *sections* view and the whole screen in a *panel* view; elsewhere it is 480 px high, or set `height`, e.g. `height: 700px`. A view of its own in panel mode makes a good wall display.
+
+### 4. Find your way around
+
+| Do this | What happens |
+|---|---|
+| Drag | Turn the globe, the sky or the solar system |
+| Pinch, or scroll the mouse wheel | Zoom; on the Earth you can zoom from the whole planet to your neighbourhood, in the solar system out to the edge of the observable universe |
+| Tap something | Details: a satellite's orbit and next passes, a launch, an earthquake, a planet, a star |
+| Double-tap | On the Earth: back home. In the solar system: fly to the planet or star you tapped. In the sky: turn to look at it |
+| Tap the Moon | Fly to a 3D Moon |
+
+The buttons in the top right corner:
+
+| Button | |
+|---|---|
+| ⊕ ✧ ☾ ♂ ☉ | Switch between the Earth, the sky seen from your home, the Moon, Mars and the solar system |
+| 🔍 | Search: planets, moons, stars, satellites, cities, galaxies, comets and asteroids; the card flies to what you pick |
+| 📅 | Sky events: eclipses as seen from home, meteor showers, launches, the next ISS pass and more |
+| ☰ | Layers and styles for the current view; your choices are remembered in that browser |
+| ⓘ | Where every piece of data comes from, and its licence |
+
+If nobody touches the card for a minute it glides back to where it started (`idle_return`).
+
+### 5. Optional: the companion integration
+
+The card works on its own. The [Home Space View integration](https://github.com/rvpietikainen/home-space-view-integration) adds what the card cannot do in a browser:
+
+- sensors and events for automations: aurora chance, Kp, solar flares, earthquakes near you, the ISS overhead, close approaches of asteroids, new interstellar objects;
+- a calendar of sky events (eclipses, meteor showers, launches, ISS passes) that works in any calendar card;
+- an action, `home_space_view.show`, that turns every card to a place or an object.
+
+Install it the same way: HACS → ⋮ → *Custom repositories* → `https://github.com/rvpietikainen/home-space-view-integration`, type **Integration** → *Download*, restart Home Assistant, then *Settings → Devices & services → Add integration → Home Space View*. The card picks up the integration's space weather by itself; to let automations steer a card, also set `control_entity: sensor.home_space_view_command` on it (step 6).
+
+### 6. Optional: let automations steer the card
+
+With the integration installed, tell the card to listen:
+
+```yaml
+type: custom:home-space-view
+control_entity: sensor.home_space_view_command
+```
+
+Then one action in any automation turns every such card, for example to the north when aurora is likely, or to Mars:
+
+```yaml
+action: home_space_view.show
+data:
+  view: earth
+  latitude: 70
+  longitude: 25
+  zoom: 3
+```
+
+```yaml
+action: home_space_view.show
+data:
+  view: mars
+```
+
+More examples, and a way to do it without the integration, are in [Control from Home Assistant](#control-from-home-assistant).
+
+### If something does not work
+
+| Problem | Try this |
+|---|---|
+| "Custom element doesn't exist: home-space-view" | The resource is missing or the browser has an old copy: check *Settings → Dashboards → Resources*, then reload the page (on a phone, close the app completely) |
+| The card stays black | The browser lacks WebGL2 or it is turned off (some kiosk browsers). Try another browser |
+| Slow or jerky on an old tablet | `preset: minimal`, `texture_size: 2048`, `max_fps: 15` |
+| No satellites for a while | CelesTrak limits how often one address may ask; the card keeps a copy for 12 hours. With many screens in the house, set `satellite_source` to your own cache |
+| No coronal mass ejections | NASA's shared `DEMO_KEY` has run out for your address: get a free key at [api.nasa.gov](https://api.nasa.gov) and set `nasa_api_key` (or install the integration, which then fetches them for the card) |
+
+## Features
+
 - **Earth** in real sunlight, with the day/night line and city lights on the night side (NASA imagery)
 - **Zoom in** for coastlines, lakes, borders, country names and cities, plus sharper regional imagery loaded for the area you are looking at
 - **Today's clouds** (optional layer): the latest VIIRS true-colour images from NASA (NOAA-20 and NOAA-21, gaps filled from the day before) laid over the map, sharp also when zoomed in
@@ -25,12 +135,6 @@ A live 3D Earth, Moon, Mars and solar system for your Home Assistant dashboard, 
 - **14 languages:** English, Finnish, Swedish, Norwegian, Danish, German, French, Spanish, Italian, Dutch, Portuguese, Polish, Chinese and Japanese. Country and city names follow the language
 
 It is one JavaScript file with no dependencies, and it needs WebGL2.
-
-## Installation
-
-**HACS:** HACS → ⋮ → *Custom repositories* → add `https://github.com/rvpietikainen/home-space-view` as type **Dashboard** → install *Home Space View*.
-
-**Manual:** copy every file in `dist/` (`home-space-view.js` and the `hsv-*.js` data files beside it) to the same folder, for example `/config/www/home-space-view/`, then add it under *Settings → Dashboards → ⋮ → Resources* as `/local/home-space-view/home-space-view.js` (JavaScript module). The card itself is about 130 kB compressed; the map, star, deep-sky and Pluto data load from the `hsv-*.js` files only when a view needs them.
 
 ## Configuration
 
