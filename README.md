@@ -2,7 +2,7 @@
 
 A live 3D Earth, Moon, Mars and solar system for your Home Assistant dashboard, centred on your home.
 
-<img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/earth.jpg" alt="The Earth with today’s clouds, city lights on the night side, satellites, a launch and aurora">
+<img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/earth.jpg" alt="The Earth with today’s clouds, city lights on the night side, satellites, a launch and aurora">
 
 ## Getting started
 
@@ -66,7 +66,7 @@ The buttons in the top right corner:
 
 If nobody touches the card for a minute it glides back to where it started (`idle_return`).
 
-<img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/phone.jpg" alt="The card on a phone: the Earth, and the list of sky events with an eclipse drawn as seen from home" width="600">
+<img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/phone.jpg" alt="The card on a phone: the Earth, and the list of sky events with an eclipse drawn as seen from home" width="600">
 
 
 ### 5. Optional: the companion integration
@@ -155,13 +155,13 @@ All pictures are screenshots of the card, centred on Helsinki.
 
 | | |
 |---|---|
-| <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/japan.jpg" alt="Japan zoomed in, with today’s satellite clouds and city names"> | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/weather.jpg" alt="Temperature and wind over Europe, with the colour key"> |
+| <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/japan.jpg" alt="Japan zoomed in, with today’s satellite clouds and city names"> | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/weather.jpg" alt="Temperature and wind over Europe, with the colour key"> |
 | Zoomed in: today’s clouds, cities and country names | Temperature and wind (NOAA GFS) |
-| <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/sky.jpg" alt="The sky from home at night: Jupiter and Mars in Leo"> | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/moon.jpg" alt="The Moon with its real phase and the Apollo landing sites"> |
+| <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/sky.jpg" alt="The sky from home at night: Jupiter and Mars in Leo"> | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/moon.jpg" alt="The Moon with its real phase and the Apollo landing sites"> |
 | The sky from home, with constellations | The Moon: real phase, maria, landing sites |
-| <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/mars.jpg" alt="Mars as seen from Earth now, with Perseverance and Curiosity"> | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/solar.jpg" alt="The solar system on a log scale, with spacecraft"> |
+| <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/mars.jpg" alt="Mars as seen from Earth now, with Perseverance and Curiosity"> | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/solar.jpg" alt="The solar system on a log scale, with spacecraft"> |
 | Mars: the side facing Earth now, the rovers’ local time | The solar system with 14 spacecraft |
-| <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/milkyway.jpg" alt="The Milky Way seen from above, with our place in it"> | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/clusters.jpg" alt="7,000 galaxies from 2MRS, our motion and the cone of the pull"> |
+| <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/milkyway.jpg" alt="The Milky Way seen from above, with our place in it"> | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/clusters.jpg" alt="7,000 galaxies from 2MRS, our motion and the cone of the pull"> |
 | The Milky Way from above (illustration) | 7,000 real galaxies, our motion and where the pull comes from |
 
 ## Configuration
@@ -319,7 +319,7 @@ a map of the whole route with sol numbers, and the six latest raw images from it
 
 The ☰ menu has four styles; `preset:` picks the starting one. Choosing a style, or switching single layers, is remembered per browser; ↺ goes back to the card's configuration.
 
-<img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/main/docs/images/styles.jpg" alt="The same Earth in the four styles: minimal, full, spectacular and realistic">
+<img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/styles.jpg" alt="The same Earth in the four styles: minimal, full, spectacular and realistic">
 
 | Style | What it shows |
 |---|---|
