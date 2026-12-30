@@ -146,7 +146,7 @@ class HomeSpaceView extends HTMLElement {
       .scn{display:flex} .scn button{border-radius:0;margin-left:-1px} .scn button:first-child{border-radius:16px 0 0 16px;margin-left:0} .scn button:last-child{border-radius:0 16px 16px 0}
       .scn button.on{background:rgba(50,90,170,.8);color:#fff}
       .evp{right:10px;top:42px;bottom:22px;width:min(420px,calc(100% - 20px));overflow:auto;font-size:12.5px;line-height:1.5;padding:12px 14px;cursor:default}
-      .evp .hm{display:flex;align-items:center;gap:6px;font-size:12px;color:#aebbe0;margin:-2px 0 8px;cursor:pointer} .evp .hm input{accent-color:#7fc4ff;margin:0} .evp .e.nv{opacity:.55}
+      .evp .hm{display:flex;align-items:center;gap:6px;font-size:12px;color:#aebbe0;margin:-2px 0 8px;cursor:pointer} .evp .hm input{accent-color:#7fc4ff;margin:0} .evp .e.nv{opacity:.55} .evp .ecp{flex:0 0 44px;margin-left:auto;align-self:center}
       .evp h3{margin:0 24px 8px 0;font-size:14px} .evp .e{display:flex;gap:8px;padding:2px 0} .evp .e b{flex:0 0 auto;min-width:84px;font-weight:600} .evp .e i{color:#8fa0c8;font-style:normal}
       .stg{left:50%;transform:translateX(-50%);bottom:20px;display:flex;gap:3px;padding:4px;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}
       .stg button{font-size:11px;padding:3px 8px;white-space:nowrap;background:transparent;border-color:transparent} .stg button.on{background:rgba(50,90,170,.8);border-color:rgba(160,190,255,.35)} .stg .go{border-color:rgba(160,190,255,.35)}
@@ -165,6 +165,7 @@ class HomeSpaceView extends HTMLElement {
       .sr .it{display:flex;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sr .it:hover,.sr .it.on{background:rgba(50,90,170,.6)}
       .sr .ic{flex:0 0 18px;text-align:center;color:#9fd0ff} .sr .em{color:#8fa0c8;font-size:12px;padding:6px}
       .pr{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px} .pr .pt{width:100%;font-size:11px;color:#8fa0c8} .pr button{font-size:11px;padding:3px 8px} .pr button.on{background:rgba(50,90,170,.8);color:#fff}
+      .evp,.src,.sr,.detail{box-sizing:border-box} /* their widths include the padding: on a phone they used to stick out of the card's left edge */
       [hidden]{display:none!important}
     </style><ha-card><div class="wrap"><canvas></canvas><div class="panel info"></div>
       <div class="btns"><span class="scn"></span><button class="b-sr" title="Search">🔍</button><button class="b-ev" title="Events">📅</button><button class="b-ly" title="Layers">☰</button><button class="b-src" title="Sources">ⓘ</button></div>
@@ -1478,14 +1479,14 @@ class HomeSpaceView extends HTMLElement {
     const now = Date.now(); if (this.evC && now - this.evC.at < 10 * 60e3) return this.evC.list;
     const [la, lo] = this.home, list = [], EC = this.ev("ecl"), idx = { solar: { total: 0, annular: 1, partial: 2, hybrid: 3 }, lunar: { total: 4, partial: 5, penumbral: 6 } };
     for (const e of eclipses(now, 6)) {
-      let vis, note, t = e.t;
+      let vis, note, t = e.t, P = null;
       if (e.kind === "lunar") { vis = [-1, 0, 1].some((h) => altitude(days(e.t + h * 36e5), la, lo, moonPos(days(e.t + h * 36e5))) > 0); note = vis ? `${this.ev("vis")}${e.type === "penumbral" ? ` (${this.ev("faint")})` : ""}` : this.ev("novis"); }
       else { // what home sees: the partial phase, its greatest moment and how much of the Sun is covered; under 1 % counts as not visible
-        const P = solarLocal(e.t, la, lo); vis = !!P && P.obsc >= 0.01;
+        P = solarLocal(e.t, la, lo); vis = !!P && P.obsc >= 0.01;
         if (vis) t = P.t;
         note = !vis ? this.ev("novis") : P.type === "total" ? this.ev("ht") : P.type === "annular" ? this.ev("ha") : this.ev("hp").replace("{p}", this.num(P.obsc * 100, P.obsc < 0.1 ? 1 : 0));
       }
-      list.push({ kind: "ecl", t, timed: true, vis, icon: e.kind === "solar" ? "◐" : "◑", text: `${EC[idx[e.kind][e.type]]} · <i>${note}</i>` });
+      list.push({ kind: "ecl", t, timed: true, vis, icon: e.kind === "solar" ? "◐" : "◑", pic: e.kind === "solar" && vis ? this.eclPic(P) : "", text: `${EC[idx[e.kind][e.type]]} · <i>${note}</i>` });
     }
     const MN = METEOR_NAMES[this.lang];
     for (const { m, t } of nextShowers(now, 3)) {
@@ -1499,6 +1500,14 @@ class HomeSpaceView extends HTMLElement {
     list.sort((a, b) => a.t - b.t);
     this.evC = { at: now, list }; return list;
   }
+  /* the greatest phase as seen from home, drawn to scale: the Sun with the Moon's disc where it sits, the zenith up */
+  eclPic(P) { // the Moon's whole disc as a faint outline, so even a small bite shows where it passes
+    const R = 11, c = 22, id = `ecl${Math.round(P.t / 6e4)}`, x = (c + P.mx * R).toFixed(2), y = (c - P.my * R).toFixed(2), r = (P.mr * R).toFixed(2);
+    return `<svg class="ecp" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="${c}" cy="${c}" r="${R}"/></clipPath>` +
+      `<radialGradient id="${id}g"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#ffc24a"/></radialGradient></defs>` +
+      `<circle cx="${c}" cy="${c}" r="${R}" fill="url(#${id}g)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#0a1124" clip-path="url(#${id})"/>` +
+      `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="rgba(170,190,235,.5)" stroke-width="0.8" stroke-dasharray="2 2"/></svg>`;
+  }
   // the events list can leave out what cannot be seen from home: the card option events_home_only, then the choice made in the list
   evHome() { try { const v = localStorage.getItem("home-space-view:ev-home"); if (v != null) return v === "1"; } catch (e) { /* private mode */ } return !!this.cfg.events_home_only; }
   evShow(x) { return x.vis !== false || !this.evHome(); }
@@ -1510,7 +1519,7 @@ class HomeSpaceView extends HTMLElement {
     L.sort((a, b) => a.t - b.t);
     this.evEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(this.ev("ev"))}</h3>` +
       `<label class="hm"><input type="checkbox"${this.evHome() ? " checked" : ""}> ⌂ ${this.esc(this.ev("honly"))}</label>` +
-      L.filter((x) => this.evShow(x)).map((x) => `<div class="e${x.vis === false ? " nv" : ""}"><b>${this.fmt(x.timed ? "dt" : "day", x.t)}</b><span>${x.icon} ${x.text}</span></div>`).join("") +
+      L.filter((x) => this.evShow(x)).map((x) => `<div class="e${x.vis === false ? " nv" : ""}"><b>${this.fmt(x.timed ? "dt" : "day", x.t)}</b><span>${x.icon} ${x.text}</span>${x.pic || ""}</div>`).join("") +
       `<div class="e"><i>Meeus (1998) · IMO · JPL · Launch Library 2</i></div>`;
   }
   phaseName(e) { const i = e < 10 || e >= 350 ? 0 : e < 80 ? 1 : e < 100 ? 2 : e < 170 ? 3 : e < 190 ? 4 : e < 260 ? 5 : e < 280 ? 6 : 7; return (PHASES[this.lang] || PHASES.en)[i]; }

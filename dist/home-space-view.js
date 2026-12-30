@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=1b3a50a862`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=97f6d7d735`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -496,14 +496,16 @@ function solarLocal(t0, lat, lon) {
   const at = (t) => {
     const d = days(t), s = sunPos(d), m = moonHi(d + TT_UTC / 86400), g = gmst(d), sv = add(scale(ll2v(s.dec, s.ra - g), s.dist), O, -1), mv = add(scale(ll2v(m.dec, m.ra - g), m.dist), O, -1);
     const ls = len3(sv), lm = len3(mv), sep = Math.acos(clamp(dot(sv, mv) / ls / lm, -1, 1)), rs = Math.asin(696000 / ls), rm = Math.asin(1737.4 / lm);
-    return { sep, rs, rm, alt: Math.asin(dot(sv, up) / ls) * DEG, mag: (rs + rm - sep) / (2 * rs) };
+    // where the Moon sits on the Sun as seen facing it, the zenith up: x to the right, y up, in solar radii
+    const sd = scale(sv, 1 / ls), md = scale(mv, 1 / lm), U = norm(add(up, sd, -dot(up, sd))), Rt = cross(sd, U);
+    return { sep, rs, rm, alt: Math.asin(dot(sv, up) / ls) * DEG, mag: (rs + rm - sep) / (2 * rs), mx: dot(md, Rt) / rs, my: dot(md, U) / rs };
   };
   let best = null, start = null, end = null;
   for (let t = t0 - 4 * 36e5; t <= t0 + 4 * 36e5; t += 60e3) { const c = at(t); if (c.alt < -0.5 || c.mag <= 0) continue; start ??= t; end = t; if (!best || c.mag > best.mag) best = { ...c, t }; }
   if (!best) return null;
   for (let h = 30e3; h >= 1e3; h /= 2) for (const t of [best.t - h, best.t + h]) { const c = at(t); if (c.alt >= -0.5 && c.mag > best.mag) best = { ...c, t }; } // refine the greatest phase
   const type = best.sep < Math.abs(best.rm - best.rs) ? (best.rm > best.rs ? "total" : "annular") : "partial";
-  return { t: best.t, start, end, mag: best.mag, obsc: obscuration(best.rs, best.rm, best.sep), alt: best.alt, type };
+  return { t: best.t, start, end, mag: best.mag, obsc: obscuration(best.rs, best.rm, best.sep), alt: best.alt, type, mx: best.mx, my: best.my, mr: best.rm / best.rs };
 }
 // highest radiant altitude while the Sun is below −12° in the 24 h around a shower's peak; null when it never gets dark
 function radiantBest(m, t0, lat, lon) {
@@ -2201,20 +2203,20 @@ const CMB_DIPOLE = { ra: 167.942, dec: -6.944, v: 369.82 }; // Planck 2018 I, l 
 // [layer: colours, layer: motion, redshift, light travel, measured motion, computed pull, angle, see from here, back, observer, no centre, us, colour = distance,
 //  short labels on the arrows: measured motion, computed pull]
 const RS_T = {
-  en: ["Redshift colours", "Our motion and pull", "Redshift", "light travel", "Our motion relative to the cosmic background · 370 km/s (measured, Planck)", "Pull of the galaxies (computed from {n} galaxies)", "the directions differ by {a}°", "See from here", "Back to the Milky Way", "Observer", "everything recedes from the observer: there is no centre (Hubble's law, illustration)", "Us", "the colour is also the distance: distances are computed from redshift", "CMB motion (measured)", "Pull of the galaxies (computed)"],
-  fi: ["Punasiirtymävärit", "Liikkeemme ja veto", "Punasiirtymä", "valon matka", "Liikkeemme taustasäteilyyn nähden · 370 km/s (mitattu, Planck)", "Galaksien veto (laskettu {n} galaksista)", "suuntien ero {a}°", "Katso täältä", "Takaisin Linnunradalle", "Havaitsija", "kaikki loittonevat havaitsijasta: keskipistettä ei ole (Hubblen laki, havainnollistus)", "Me", "väri kertoo myös etäisyyden: etäisyydet on laskettu punasiirtymästä", "Liike taustasäteilyyn (mitattu)", "Galaksien veto (laskettu)"],
-  sv: ["Rödförskjutningsfärger", "Vår rörelse och dragning", "Rödförskjutning", "ljusets färd", "Vår rörelse relativt bakgrundsstrålningen · 370 km/s (uppmätt, Planck)", "Galaxernas dragning (beräknad från {n} galaxer)", "riktningarna skiljer sig {a}°", "Se härifrån", "Tillbaka till Vintergatan", "Observatör", "allt avlägsnar sig från observatören: det finns inget centrum (Hubbles lag, illustration)", "Vi", "färgen visar också avståndet: avstånden är beräknade från rödförskjutningen", "Rörelse mot bakgrunden (uppmätt)", "Galaxernas dragning (beräknad)"],
-  nb: ["Rødforskyvningsfarger", "Vår bevegelse og trekkraft", "Rødforskyvning", "lysets ferd", "Vår bevegelse i forhold til bakgrunnsstrålingen · 370 km/s (målt, Planck)", "Galaksenes trekk (beregnet fra {n} galakser)", "retningene skiller seg med {a}°", "Se herfra", "Tilbake til Melkeveien", "Observatør", "alt fjerner seg fra observatøren: det finnes ikke noe sentrum (Hubbles lov, illustrasjon)", "Vi", "fargen viser også avstanden: avstandene er beregnet fra rødforskyvningen", "Bevegelse mot bakgrunnen (målt)", "Galaksenes trekk (beregnet)"],
-  da: ["Rødforskydningsfarver", "Vores bevægelse og træk", "Rødforskydning", "lysets rejse", "Vores bevægelse i forhold til baggrundsstrålingen · 370 km/s (målt, Planck)", "Galaksernes træk (beregnet ud fra {n} galakser)", "retningerne afviger {a}°", "Se herfra", "Tilbage til Mælkevejen", "Observatør", "alt fjerner sig fra observatøren: der er intet centrum (Hubbles lov, illustration)", "Os", "farven viser også afstanden: afstandene er beregnet ud fra rødforskydningen", "Bevægelse mod baggrunden (målt)", "Galaksernes træk (beregnet)"],
-  de: ["Rotverschiebungsfarben", "Unsere Bewegung und Anziehung", "Rotverschiebung", "Lichtlaufzeit", "Unsere Bewegung gegenüber der Hintergrundstrahlung · 370 km/s (gemessen, Planck)", "Anziehung der Galaxien (berechnet aus {n} Galaxien)", "die Richtungen weichen um {a}° ab", "Von hier aus sehen", "Zurück zur Milchstraße", "Beobachter", "alles entfernt sich vom Beobachter: es gibt kein Zentrum (Hubble-Gesetz, Illustration)", "Wir", "die Farbe zeigt auch die Entfernung: die Entfernungen sind aus der Rotverschiebung berechnet", "Bewegung zum Hintergrund (gemessen)", "Anziehung der Galaxien (berechnet)"],
-  fr: ["Couleurs du décalage vers le rouge", "Notre mouvement et l'attraction", "Décalage vers le rouge", "trajet de la lumière", "Notre mouvement par rapport au fond diffus cosmologique · 370 km/s (mesuré, Planck)", "Attraction des galaxies (calculée à partir de {n} galaxies)", "les directions diffèrent de {a}°", "Voir d'ici", "Retour à la Voie lactée", "Observateur", "tout s'éloigne de l'observateur : il n'y a pas de centre (loi de Hubble, illustration)", "Nous", "la couleur indique aussi la distance : les distances sont calculées à partir du décalage vers le rouge", "Mouvement / fond cosmique (mesuré)", "Attraction des galaxies (calculée)"],
-  es: ["Colores de corrimiento al rojo", "Nuestro movimiento y la atracción", "Corrimiento al rojo", "viaje de la luz", "Nuestro movimiento respecto al fondo cósmico · 370 km/s (medido, Planck)", "Atracción de las galaxias (calculada con {n} galaxias)", "las direcciones difieren {a}°", "Ver desde aquí", "Volver a la Vía Láctea", "Observador", "todo se aleja del observador: no hay centro (ley de Hubble, ilustración)", "Nosotros", "el color también es la distancia: las distancias se calculan a partir del corrimiento al rojo", "Movimiento / fondo cósmico (medido)", "Atracción de las galaxias (calculada)"],
-  it: ["Colori dello spostamento verso il rosso", "Il nostro moto e l'attrazione", "Spostamento verso il rosso", "viaggio della luce", "Il nostro moto rispetto al fondo cosmico · 370 km/s (misurato, Planck)", "Attrazione delle galassie (calcolata da {n} galassie)", "le direzioni differiscono di {a}°", "Guarda da qui", "Torna alla Via Lattea", "Osservatore", "tutto si allontana dall'osservatore: non c'è un centro (legge di Hubble, illustrazione)", "Noi", "il colore indica anche la distanza: le distanze sono calcolate dallo spostamento verso il rosso", "Moto / fondo cosmico (misurato)", "Attrazione delle galassie (calcolata)"],
-  nl: ["Roodverschuivingskleuren", "Onze beweging en aantrekking", "Roodverschuiving", "reis van het licht", "Onze beweging ten opzichte van de achtergrondstraling · 370 km/s (gemeten, Planck)", "Aantrekking van de sterrenstelsels (berekend uit {n} stelsels)", "de richtingen verschillen {a}°", "Bekijk van hieruit", "Terug naar de Melkweg", "Waarnemer", "alles verwijdert zich van de waarnemer: er is geen middelpunt (wet van Hubble, illustratie)", "Wij", "de kleur is ook de afstand: de afstanden zijn berekend uit de roodverschuiving", "Beweging t.o.v. achtergrond (gemeten)", "Aantrekking van stelsels (berekend)"],
-  pt: ["Cores do desvio para o vermelho", "O nosso movimento e a atração", "Desvio para o vermelho", "viagem da luz", "O nosso movimento em relação à radiação cósmica de fundo · 370 km/s (medido, Planck)", "Atração das galáxias (calculada a partir de {n} galáxias)", "as direções diferem {a}°", "Ver daqui", "Voltar à Via Láctea", "Observador", "tudo se afasta do observador: não há centro (lei de Hubble, ilustração)", "Nós", "a cor também é a distância: as distâncias são calculadas a partir do desvio para o vermelho", "Movimento / fundo cósmico (medido)", "Atração das galáxias (calculada)"],
-  pl: ["Kolory przesunięcia ku czerwieni", "Nasz ruch i przyciąganie", "Przesunięcie ku czerwieni", "podróż światła", "Nasz ruch względem promieniowania tła · 370 km/s (zmierzony, Planck)", "Przyciąganie galaktyk (obliczone z {n} galaktyk)", "kierunki różnią się o {a}°", "Zobacz stąd", "Powrót do Drogi Mlecznej", "Obserwator", "wszystko oddala się od obserwatora: nie ma środka (prawo Hubble'a, ilustracja)", "My", "kolor to także odległość: odległości obliczono z przesunięcia ku czerwieni", "Ruch względem tła (zmierzony)", "Przyciąganie galaktyk (obliczone)"],
-  zh: ["红移着色", "我们的运动与引力", "红移", "光行时间", "我们相对宇宙背景辐射的运动 · 370 km/s（实测，普朗克）", "星系的引力（由 {n} 个星系计算）", "两个方向相差 {a}°", "从这里看", "返回银河系", "观察者", "一切都在远离观察者：宇宙没有中心（哈勃定律，示意）", "我们", "颜色也代表距离：距离由红移算出", "相对背景辐射的运动（实测）", "星系引力（计算）"],
-  ja: ["赤方偏移の色分け", "私たちの運動と引力", "赤方偏移", "光の旅", "宇宙背景放射に対する私たちの運動 · 370 km/s（観測、プランク）", "銀河の引力（{n} 個の銀河から計算）", "方向の差 {a}°", "ここから見る", "天の川銀河に戻る", "観測者", "すべてが観測者から遠ざかる：宇宙に中心はない（ハッブルの法則、イラスト）", "私たち", "色は距離も表す：距離は赤方偏移から計算", "背景放射に対する運動（観測）", "銀河の引力（計算）"],
+  en: ["Redshift colours", "Our motion and pull", "Redshift", "light travel", "Our motion relative to the cosmic background · 370 km/s (measured, Planck)", "Pull of the galaxies (computed from {n} galaxies)", "the cone: how much the direction varies with the sample (estimate)", "See from here", "Back to the Milky Way", "Observer", "everything recedes from the observer: there is no centre (Hubble's law, illustration)", "Us", "the colour is also the distance: distances are computed from redshift", "CMB motion (measured)", "Where the pull comes from (estimate)"],
+  fi: ["Punasiirtymävärit", "Liikkeemme ja veto", "Punasiirtymä", "valon matka", "Liikkeemme taustasäteilyyn nähden · 370 km/s (mitattu, Planck)", "Galaksien veto (laskettu {n} galaksista)", "kartio: kuinka paljon suunta vaihtelee otoksen mukaan (arvio)", "Katso täältä", "Takaisin Linnunradalle", "Havaitsija", "kaikki loittonevat havaitsijasta: keskipistettä ei ole (Hubblen laki, havainnollistus)", "Me", "väri kertoo myös etäisyyden: etäisyydet on laskettu punasiirtymästä", "Liike taustasäteilyyn (mitattu)", "Mistä veto tulee (arvio)"],
+  sv: ["Rödförskjutningsfärger", "Vår rörelse och dragning", "Rödförskjutning", "ljusets färd", "Vår rörelse relativt bakgrundsstrålningen · 370 km/s (uppmätt, Planck)", "Galaxernas dragning (beräknad från {n} galaxer)", "konen: hur mycket riktningen varierar med urvalet (uppskattning)", "Se härifrån", "Tillbaka till Vintergatan", "Observatör", "allt avlägsnar sig från observatören: det finns inget centrum (Hubbles lag, illustration)", "Vi", "färgen visar också avståndet: avstånden är beräknade från rödförskjutningen", "Rörelse mot bakgrunden (uppmätt)", "Varifrån dragningen kommer (uppskattning)"],
+  nb: ["Rødforskyvningsfarger", "Vår bevegelse og trekkraft", "Rødforskyvning", "lysets ferd", "Vår bevegelse i forhold til bakgrunnsstrålingen · 370 km/s (målt, Planck)", "Galaksenes trekk (beregnet fra {n} galakser)", "kjeglen: hvor mye retningen varierer med utvalget (anslag)", "Se herfra", "Tilbake til Melkeveien", "Observatør", "alt fjerner seg fra observatøren: det finnes ikke noe sentrum (Hubbles lov, illustrasjon)", "Vi", "fargen viser også avstanden: avstandene er beregnet fra rødforskyvningen", "Bevegelse mot bakgrunnen (målt)", "Hvor trekket kommer fra (anslag)"],
+  da: ["Rødforskydningsfarver", "Vores bevægelse og træk", "Rødforskydning", "lysets rejse", "Vores bevægelse i forhold til baggrundsstrålingen · 370 km/s (målt, Planck)", "Galaksernes træk (beregnet ud fra {n} galakser)", "keglen: hvor meget retningen varierer med udvalget (skøn)", "Se herfra", "Tilbage til Mælkevejen", "Observatør", "alt fjerner sig fra observatøren: der er intet centrum (Hubbles lov, illustration)", "Os", "farven viser også afstanden: afstandene er beregnet ud fra rødforskydningen", "Bevægelse mod baggrunden (målt)", "Hvor trækket kommer fra (skøn)"],
+  de: ["Rotverschiebungsfarben", "Unsere Bewegung und Anziehung", "Rotverschiebung", "Lichtlaufzeit", "Unsere Bewegung gegenüber der Hintergrundstrahlung · 370 km/s (gemessen, Planck)", "Anziehung der Galaxien (berechnet aus {n} Galaxien)", "der Kegel: wie stark die Richtung mit der Stichprobe schwankt (Schätzung)", "Von hier aus sehen", "Zurück zur Milchstraße", "Beobachter", "alles entfernt sich vom Beobachter: es gibt kein Zentrum (Hubble-Gesetz, Illustration)", "Wir", "die Farbe zeigt auch die Entfernung: die Entfernungen sind aus der Rotverschiebung berechnet", "Bewegung zum Hintergrund (gemessen)", "Woher der Zug kommt (Schätzung)"],
+  fr: ["Couleurs du décalage vers le rouge", "Notre mouvement et l'attraction", "Décalage vers le rouge", "trajet de la lumière", "Notre mouvement par rapport au fond diffus cosmologique · 370 km/s (mesuré, Planck)", "Attraction des galaxies (calculée à partir de {n} galaxies)", "le cône : combien la direction varie selon l’échantillon (estimation)", "Voir d'ici", "Retour à la Voie lactée", "Observateur", "tout s'éloigne de l'observateur : il n'y a pas de centre (loi de Hubble, illustration)", "Nous", "la couleur indique aussi la distance : les distances sont calculées à partir du décalage vers le rouge", "Mouvement / fond cosmique (mesuré)", "D’où vient l’attraction (estimation)"],
+  es: ["Colores de corrimiento al rojo", "Nuestro movimiento y la atracción", "Corrimiento al rojo", "viaje de la luz", "Nuestro movimiento respecto al fondo cósmico · 370 km/s (medido, Planck)", "Atracción de las galaxias (calculada con {n} galaxias)", "el cono: cuánto varía la dirección según la muestra (estimación)", "Ver desde aquí", "Volver a la Vía Láctea", "Observador", "todo se aleja del observador: no hay centro (ley de Hubble, ilustración)", "Nosotros", "el color también es la distancia: las distancias se calculan a partir del corrimiento al rojo", "Movimiento / fondo cósmico (medido)", "De dónde viene la atracción (estimación)"],
+  it: ["Colori dello spostamento verso il rosso", "Il nostro moto e l'attrazione", "Spostamento verso il rosso", "viaggio della luce", "Il nostro moto rispetto al fondo cosmico · 370 km/s (misurato, Planck)", "Attrazione delle galassie (calcolata da {n} galassie)", "il cono: quanto varia la direzione con il campione (stima)", "Guarda da qui", "Torna alla Via Lattea", "Osservatore", "tutto si allontana dall'osservatore: non c'è un centro (legge di Hubble, illustrazione)", "Noi", "il colore indica anche la distanza: le distanze sono calcolate dallo spostamento verso il rosso", "Moto / fondo cosmico (misurato)", "Da dove viene l’attrazione (stima)"],
+  nl: ["Roodverschuivingskleuren", "Onze beweging en aantrekking", "Roodverschuiving", "reis van het licht", "Onze beweging ten opzichte van de achtergrondstraling · 370 km/s (gemeten, Planck)", "Aantrekking van de sterrenstelsels (berekend uit {n} stelsels)", "de kegel: hoeveel de richting varieert met de steekproef (schatting)", "Bekijk van hieruit", "Terug naar de Melkweg", "Waarnemer", "alles verwijdert zich van de waarnemer: er is geen middelpunt (wet van Hubble, illustratie)", "Wij", "de kleur is ook de afstand: de afstanden zijn berekend uit de roodverschuiving", "Beweging t.o.v. achtergrond (gemeten)", "Waar de aantrekking vandaan komt (schatting)"],
+  pt: ["Cores do desvio para o vermelho", "O nosso movimento e a atração", "Desvio para o vermelho", "viagem da luz", "O nosso movimento em relação à radiação cósmica de fundo · 370 km/s (medido, Planck)", "Atração das galáxias (calculada a partir de {n} galáxias)", "o cone: quanto a direção varia com a amostra (estimativa)", "Ver daqui", "Voltar à Via Láctea", "Observador", "tudo se afasta do observador: não há centro (lei de Hubble, ilustração)", "Nós", "a cor também é a distância: as distâncias são calculadas a partir do desvio para o vermelho", "Movimento / fundo cósmico (medido)", "De onde vem a atração (estimativa)"],
+  pl: ["Kolory przesunięcia ku czerwieni", "Nasz ruch i przyciąganie", "Przesunięcie ku czerwieni", "podróż światła", "Nasz ruch względem promieniowania tła · 370 km/s (zmierzony, Planck)", "Przyciąganie galaktyk (obliczone z {n} galaktyk)", "stożek: jak bardzo kierunek zmienia się z próbą (szacunek)", "Zobacz stąd", "Powrót do Drogi Mlecznej", "Obserwator", "wszystko oddala się od obserwatora: nie ma środka (prawo Hubble'a, ilustracja)", "My", "kolor to także odległość: odległości obliczono z przesunięcia ku czerwieni", "Ruch względem tła (zmierzony)", "Skąd pochodzi przyciąganie (szacunek)"],
+  zh: ["红移着色", "我们的运动与引力", "红移", "光行时间", "我们相对宇宙背景辐射的运动 · 370 km/s（实测，普朗克）", "星系的引力（由 {n} 个星系计算）", "锥体：方向随样本变化的范围（估计）", "从这里看", "返回银河系", "观察者", "一切都在远离观察者：宇宙没有中心（哈勃定律，示意）", "我们", "颜色也代表距离：距离由红移算出", "相对背景辐射的运动（实测）", "引力来自的方向（估计）"],
+  ja: ["赤方偏移の色分け", "私たちの運動と引力", "赤方偏移", "光の旅", "宇宙背景放射に対する私たちの運動 · 370 km/s（観測、プランク）", "銀河の引力（{n} 個の銀河から計算）", "円錐：標本によって方向がどれだけ変わるか（推定）", "ここから見る", "天の川銀河に戻る", "観測者", "すべてが観測者から遠ざかる：宇宙に中心はない（ハッブルの法則、イラスト）", "私たち", "色は距離も表す：距離は赤方偏移から計算", "背景放射に対する運動（観測）", "引力の来る方向（推定）"],
 };
 function rsRGB(cz) {
   if (cz <= 0) return RS_STOPS[0][1]; const L = RS_STOPS[RS_STOPS.length - 1]; if (cz >= L[0]) return L[1];
@@ -2245,11 +2247,35 @@ const RedshiftMixin = {
   /* the pull of the galaxies on us: Σ r̂/r² (computed once), and the direction of our motion against the CMB */
   rsDipole(cz) {
     if (this.rsDip?.gal === cz.gal) return this.rsDip;
-    const G = cz.gal, d = [0, 0, 0], r5 = 5e6 * AU_LY; let n = 0;
-    for (let i = 0; i < G.length; i += 3) { const x = G[i], y = G[i + 1], z = G[i + 2], r = Math.hypot(x, y, z); if (r < r5) continue; const k = 1 / (r * r * r); d[0] += x * k; d[1] += y * k; d[2] += z * k; n++; }
+    const G = cz.gal, N = G.length / 3, Mly = 1e6 * AU_LY, sum = (idx, rin, rout) => {
+      const d = [0, 0, 0]; let n = 0;
+      for (const j of idx) { const x = G[j * 3], y = G[j * 3 + 1], z = G[j * 3 + 2], r = Math.hypot(x, y, z); if (r < rin || r > rout) continue; const k = 1 / (r * r * r); d[0] += x * k; d[1] += y * k; d[2] += z * k; n++; }
+      return { d: norm(d), n };
+    };
+    const all = Array.from({ length: N }, (_, i) => i), main = sum(all, 5 * Mly, Infinity);
+    // how far the direction wanders: resample the galaxies (with replacement) and move the inner and outer cuts, 60 times
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), ang = [];
+    for (let b = 0; b < 60; b++) {
+      const rin = [5, 10, 20, 40][b % 4] * Mly, rout = [Infinity, 1000 * Mly, 600 * Mly][b % 3], idx = new Uint32Array(N);
+      for (let i = 0; i < N; i++) idx[i] = Math.floor(rnd() * N);
+      ang.push(Math.acos(clamp(dot(sum(idx, rin, rout).d, main.d), -1, 1)) * DEG);
+    }
+    ang.sort((a, b) => a - b);
     const e = ll2v(CMB_DIPOLE.dec, CMB_DIPOLE.ra), cmb = [e[0], e[1] * Math.cos(E2000) + e[2] * Math.sin(E2000), -e[1] * Math.sin(E2000) + e[2] * Math.cos(E2000)]; // equatorial → ecliptic
-    const pull = norm(d), ang = Math.acos(clamp(dot(pull, cmb), -1, 1)) * DEG;
-    return (this.rsDip = { gal: cz.gal, pull, cmb, ang, n });
+    return (this.rsDip = { gal: cz.gal, pull: main.d, cmb, n: main.n, c68: clamp(ang[40], 3, 60), c95: clamp(ang[57], 5, 75) });
+  },
+  /* a cone from us along `axis`, half-opening `half` degrees, slant length `len` (AU): filled, brightest at the apex */
+  drawCone(g, P, axis, half, len, rgb, a, dp) {
+    const h = half * RAD, u = norm(Math.abs(axis[2]) < 0.9 ? cross(axis, [0, 0, 1]) : cross(axis, [1, 0, 0])), v = cross(axis, u), o = P([0, 0, 0]), ring = [];
+    for (let k = 0; k < 48; k++) { const t = (k / 48) * 2 * Math.PI; ring.push(P(add(scale(axis, len * Math.cos(h)), add(scale(u, Math.cos(t)), v, Math.sin(t)), len * Math.sin(h)))); }
+    const pts = [o, ...ring].sort((p, q) => p[0] - q[0] || p[1] - q[1]), cr = (o2, a2, b2) => (a2[0] - o2[0]) * (b2[1] - o2[1]) - (a2[1] - o2[1]) * (b2[0] - o2[0]), lo = [], hi = [];
+    for (const q of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of pts.slice().reverse()) { while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+    const hull = lo.slice(0, -1).concat(hi.slice(0, -1)), R = Math.max(...ring.map((q) => Math.hypot(q[0] - o[0], q[1] - o[1])), 1);
+    const gr = g.createRadialGradient(o[0], o[1], 0, o[0], o[1], R); gr.addColorStop(0, `rgba(${rgb},${0.6 * a})`); gr.addColorStop(1, `rgba(${rgb},${0.14 * a})`);
+    g.fillStyle = gr; g.beginPath(); hull.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill();
+    g.strokeStyle = `rgba(${rgb},${0.35 * a})`; g.lineWidth = dp; g.stroke(); // the outline keeps it readable over the bright galaxies
+    g.strokeStyle = `rgba(${rgb},${0.7 * a})`; g.lineWidth = dp; g.beginPath(); ring.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.stroke();
   },
   drawArrow(g, a, b, col, dp, wd = 2) {
     const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 3) return; const ux = dx / l, uy = dy / l, h = Math.min(10 * dp, l * 0.35);
@@ -2258,8 +2284,9 @@ const RedshiftMixin = {
   },
   drawDipole(g, P, cz, a, rmax, dp, lab) {
     if (a <= 0.02 || this.czObs) return; const D = this.rsDipole(cz), o = P([0, 0, 0]), len = rmax * 0.55;
-    const m = P(scale(D.cmb, len)), p = P(scale(D.pull, len));
-    g.globalAlpha = a; this.drawArrow(g, o, m, "#ff8a8a", dp, 2.2); this.drawArrow(g, o, p, "#7fd8ff", dp, 2.2); g.globalAlpha = 1;
+    const m = P(scale(D.cmb, len)), p = P(scale(D.pull, len * 1.04));
+    this.drawCone(g, P, D.pull, D.c95, len, "127,216,255", a * 0.6, dp); this.drawCone(g, P, D.pull, D.c68, len, "127,216,255", a, dp); // the pull: two thirds and 95 % of the trials
+    g.globalAlpha = a; this.drawArrow(g, o, m, "#ff8a8a", dp, 2.2); g.globalAlpha = 1;
     const below = p[1] > m[1]; // each label on its own side of the two tips
     lab(this.rsT(13), [m[0], m[1] + (below ? -12 : 15) * dp], { col: "#ffb0b0", size: 10.5, avoid: false });
     lab(this.rsT(14), [p[0], p[1] + (below ? 15 : -12) * dp], { col: "#a8e6ff", size: 10.5, avoid: false });
@@ -2295,7 +2322,7 @@ const RedshiftMixin = {
       rows.push(`${this.esc(this.rsT(2))} ${bar} 0…${this.num(RS_MAX)} km/s · z 0…${this.num(RS_MAX / RS_C, 2)} · ${this.esc(this.rsT(3))} 0…${this.czLight((RS_MAX / RS_H0) * RS_MLY_PER_MPC * 1e6 * AU_LY)}`);
       rows.push(`<i>${this.esc(this.czObs ? this.rsT(10) : this.rsT(12))}</i>`);
     }
-    if (s.dipole && !this.czObs && chunkOk.deep) { const D = this.rsDipole(this.cosmos()); rows.push(`➤ <span style="color:#7fd8ff">${this.esc(this.rsT(5).replace("{n}", this.num(D.n)))}</span> · <span style="color:#ff9a9a">${this.esc(this.rsT(4))}</span> · ${this.esc(this.rsT(6).replace("{a}", this.num(D.ang, 0)))}`); }
+    if (s.dipole && !this.czObs && chunkOk.deep) { const D = this.rsDipole(this.cosmos()); rows.push(`➤ <span style="color:#7fd8ff">${this.esc(this.rsT(5).replace("{n}", this.num(D.n)))}</span> · <span style="color:#ff9a9a">${this.esc(this.rsT(4))}</span> · <i>${this.esc(this.rsT(6))}</i>`); }
   },
 };
 
@@ -2564,7 +2591,7 @@ class HomeSpaceView extends HTMLElement {
       .scn{display:flex} .scn button{border-radius:0;margin-left:-1px} .scn button:first-child{border-radius:16px 0 0 16px;margin-left:0} .scn button:last-child{border-radius:0 16px 16px 0}
       .scn button.on{background:rgba(50,90,170,.8);color:#fff}
       .evp{right:10px;top:42px;bottom:22px;width:min(420px,calc(100% - 20px));overflow:auto;font-size:12.5px;line-height:1.5;padding:12px 14px;cursor:default}
-      .evp .hm{display:flex;align-items:center;gap:6px;font-size:12px;color:#aebbe0;margin:-2px 0 8px;cursor:pointer} .evp .hm input{accent-color:#7fc4ff;margin:0} .evp .e.nv{opacity:.55}
+      .evp .hm{display:flex;align-items:center;gap:6px;font-size:12px;color:#aebbe0;margin:-2px 0 8px;cursor:pointer} .evp .hm input{accent-color:#7fc4ff;margin:0} .evp .e.nv{opacity:.55} .evp .ecp{flex:0 0 44px;margin-left:auto;align-self:center}
       .evp h3{margin:0 24px 8px 0;font-size:14px} .evp .e{display:flex;gap:8px;padding:2px 0} .evp .e b{flex:0 0 auto;min-width:84px;font-weight:600} .evp .e i{color:#8fa0c8;font-style:normal}
       .stg{left:50%;transform:translateX(-50%);bottom:20px;display:flex;gap:3px;padding:4px;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}
       .stg button{font-size:11px;padding:3px 8px;white-space:nowrap;background:transparent;border-color:transparent} .stg button.on{background:rgba(50,90,170,.8);border-color:rgba(160,190,255,.35)} .stg .go{border-color:rgba(160,190,255,.35)}
@@ -2583,6 +2610,7 @@ class HomeSpaceView extends HTMLElement {
       .sr .it{display:flex;gap:8px;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sr .it:hover,.sr .it.on{background:rgba(50,90,170,.6)}
       .sr .ic{flex:0 0 18px;text-align:center;color:#9fd0ff} .sr .em{color:#8fa0c8;font-size:12px;padding:6px}
       .pr{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px} .pr .pt{width:100%;font-size:11px;color:#8fa0c8} .pr button{font-size:11px;padding:3px 8px} .pr button.on{background:rgba(50,90,170,.8);color:#fff}
+      .evp,.src,.sr,.detail{box-sizing:border-box} /* their widths include the padding: on a phone they used to stick out of the card's left edge */
       [hidden]{display:none!important}
     </style><ha-card><div class="wrap"><canvas></canvas><div class="panel info"></div>
       <div class="btns"><span class="scn"></span><button class="b-sr" title="Search">🔍</button><button class="b-ev" title="Events">📅</button><button class="b-ly" title="Layers">☰</button><button class="b-src" title="Sources">ⓘ</button></div>
@@ -3896,14 +3924,14 @@ class HomeSpaceView extends HTMLElement {
     const now = Date.now(); if (this.evC && now - this.evC.at < 10 * 60e3) return this.evC.list;
     const [la, lo] = this.home, list = [], EC = this.ev("ecl"), idx = { solar: { total: 0, annular: 1, partial: 2, hybrid: 3 }, lunar: { total: 4, partial: 5, penumbral: 6 } };
     for (const e of eclipses(now, 6)) {
-      let vis, note, t = e.t;
+      let vis, note, t = e.t, P = null;
       if (e.kind === "lunar") { vis = [-1, 0, 1].some((h) => altitude(days(e.t + h * 36e5), la, lo, moonPos(days(e.t + h * 36e5))) > 0); note = vis ? `${this.ev("vis")}${e.type === "penumbral" ? ` (${this.ev("faint")})` : ""}` : this.ev("novis"); }
       else { // what home sees: the partial phase, its greatest moment and how much of the Sun is covered; under 1 % counts as not visible
-        const P = solarLocal(e.t, la, lo); vis = !!P && P.obsc >= 0.01;
+        P = solarLocal(e.t, la, lo); vis = !!P && P.obsc >= 0.01;
         if (vis) t = P.t;
         note = !vis ? this.ev("novis") : P.type === "total" ? this.ev("ht") : P.type === "annular" ? this.ev("ha") : this.ev("hp").replace("{p}", this.num(P.obsc * 100, P.obsc < 0.1 ? 1 : 0));
       }
-      list.push({ kind: "ecl", t, timed: true, vis, icon: e.kind === "solar" ? "◐" : "◑", text: `${EC[idx[e.kind][e.type]]} · <i>${note}</i>` });
+      list.push({ kind: "ecl", t, timed: true, vis, icon: e.kind === "solar" ? "◐" : "◑", pic: e.kind === "solar" && vis ? this.eclPic(P) : "", text: `${EC[idx[e.kind][e.type]]} · <i>${note}</i>` });
     }
     const MN = METEOR_NAMES[this.lang];
     for (const { m, t } of nextShowers(now, 3)) {
@@ -3917,6 +3945,14 @@ class HomeSpaceView extends HTMLElement {
     list.sort((a, b) => a.t - b.t);
     this.evC = { at: now, list }; return list;
   }
+  /* the greatest phase as seen from home, drawn to scale: the Sun with the Moon's disc where it sits, the zenith up */
+  eclPic(P) { // the Moon's whole disc as a faint outline, so even a small bite shows where it passes
+    const R = 11, c = 22, id = `ecl${Math.round(P.t / 6e4)}`, x = (c + P.mx * R).toFixed(2), y = (c - P.my * R).toFixed(2), r = (P.mr * R).toFixed(2);
+    return `<svg class="ecp" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="${c}" cy="${c}" r="${R}"/></clipPath>` +
+      `<radialGradient id="${id}g"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#ffc24a"/></radialGradient></defs>` +
+      `<circle cx="${c}" cy="${c}" r="${R}" fill="url(#${id}g)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#0a1124" clip-path="url(#${id})"/>` +
+      `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="rgba(170,190,235,.5)" stroke-width="0.8" stroke-dasharray="2 2"/></svg>`;
+  }
   // the events list can leave out what cannot be seen from home: the card option events_home_only, then the choice made in the list
   evHome() { try { const v = localStorage.getItem("home-space-view:ev-home"); if (v != null) return v === "1"; } catch (e) { /* private mode */ } return !!this.cfg.events_home_only; }
   evShow(x) { return x.vis !== false || !this.evHome(); }
@@ -3928,7 +3964,7 @@ class HomeSpaceView extends HTMLElement {
     L.sort((a, b) => a.t - b.t);
     this.evEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(this.ev("ev"))}</h3>` +
       `<label class="hm"><input type="checkbox"${this.evHome() ? " checked" : ""}> ⌂ ${this.esc(this.ev("honly"))}</label>` +
-      L.filter((x) => this.evShow(x)).map((x) => `<div class="e${x.vis === false ? " nv" : ""}"><b>${this.fmt(x.timed ? "dt" : "day", x.t)}</b><span>${x.icon} ${x.text}</span></div>`).join("") +
+      L.filter((x) => this.evShow(x)).map((x) => `<div class="e${x.vis === false ? " nv" : ""}"><b>${this.fmt(x.timed ? "dt" : "day", x.t)}</b><span>${x.icon} ${x.text}</span>${x.pic || ""}</div>`).join("") +
       `<div class="e"><i>Meeus (1998) · IMO · JPL · Launch Library 2</i></div>`;
   }
   phaseName(e) { const i = e < 10 || e >= 350 ? 0 : e < 80 ? 1 : e < 100 ? 2 : e < 170 ? 3 : e < 190 ? 4 : e < 260 ? 5 : e < 280 ? 6 : 7; return (PHASES[this.lang] || PHASES.en)[i]; }

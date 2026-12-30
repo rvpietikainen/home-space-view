@@ -14,7 +14,7 @@ A live 3D Earth, Moon, Mars and solar system for your Home Assistant dashboard, 
 - **Zoom out to the edge of the observable universe:** keep zooming out of the solar system, or press ▶ for the journey (one power of ten every 2.5 seconds): heliosphere, Oort cloud, the 29 nearest stars in their real places, the Milky Way seen from above with a "you are here" marker, the Local Group, 7,000 real galaxies from the 2MASS Redshift Survey and the big clusters, and finally the edge of the observable universe 46.5 billion light years away. The info panel shows the view's width and how long light takes to cross it
 - **Space weather:** X-ray flares from the GOES satellites (light fronts spreading at the speed of light in the solar system view; the Sun glows brighter and the sunlight on Earth strengthens during an M- or X-class flare, with the radio blackout level), coronal mass ejections from NASA DONKI drawn as cones in their measured direction, and the WSA-Enlil forecast of when one reaches Earth
 - **Sunlight:** soft light streaming from the Sun's direction onto the day side; the Sun itself in the sky, or a glow on the screen edge on its side
-- **Sky events** (📅): eclipses as seen from your home (how much of the Sun is covered, and when), a switch to list only what is visible at home, meteor shower peaks with moonlight, equinoxes and solstices, moon phases, oppositions, launches and the next ISS pass
+- **Sky events** (📅): eclipses as seen from your home (how much of the Sun is covered and when, with a small picture of the greatest phase, the zenith up), a switch to list only what is visible at home, meteor shower peaks with moonlight, equinoxes and solstices, moon phases, oppositions, launches and the next ISS pass
 - **Layers menu** (☰) in the card to turn layers on and off without editing the dashboard, with its own layers in each view (Earth, Moon, Mars, solar system); the choice is remembered per browser
 - **Aurora** forecast (NOAA OVATION) drawn on the globe, the Kp index and the chance of aurora at your home
 - **Earthquakes** from the last 24 hours (USGS). The newest pulse; tap one for details
@@ -147,10 +147,13 @@ At the galaxy-cluster scale of the solar system view, two layers in the ☰ menu
 
 - **Redshift colours** colour each galaxy by its redshift, blue near, red far (0–30,000 km/s, z 0–0.1, light travel up to 1.4 billion years).
   This is the measured redshift, but the card places the galaxies at distance = redshift / H0, so the colour also shows the distance.
-- **Our motion and pull** draws two arrows from the Milky Way: our motion relative to the cosmic microwave background
-  (370 km/s, measured by Planck) and the pull of the galaxies, computed here as the sum of r̂/r² over the galaxies. The two point
-  about 15° apart: the galaxies around us explain where we move. The sum counts every galaxy the same and does not correct for
-  the faint galaxies the survey misses, so the close match is partly luck; the published 2MRS dipole studies agree in direction.
+- **Our motion and pull** draws an arrow for our motion relative to the cosmic microwave background (370 km/s, measured by
+  Planck) and a cone for where the pull of the galaxies comes from, computed here as the sum of r̂/r² over the galaxies. The cone
+  is a visual estimate: its axis is the direction from all of them, and it opens as far as the direction wanders when the
+  galaxies are resampled and the nearest or farthest ones are left out (inner cone two thirds of 60 trials, outer cone 95 %).
+  That is only the spread of this simple sum: it counts every galaxy the same and misses the galaxies behind the Milky Way,
+  so the true uncertainty is larger. The measured arrow is the Sun's motion, which includes its orbit around the centre of
+  the Milky Way; the Local Group as a whole moves about 620 km/s some 20° away from it.
 
 Tap a cluster and **See from here** (or the command `{"observer": "Coma"}`, `observer Coma`) moves the observer there: every
 galaxy gets an arrow away from the observer, longer and redder the farther it is. From any galaxy the expansion looks the same,

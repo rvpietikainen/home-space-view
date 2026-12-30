@@ -113,14 +113,16 @@ function solarLocal(t0, lat, lon) {
   const at = (t) => {
     const d = days(t), s = sunPos(d), m = moonHi(d + TT_UTC / 86400), g = gmst(d), sv = add(scale(ll2v(s.dec, s.ra - g), s.dist), O, -1), mv = add(scale(ll2v(m.dec, m.ra - g), m.dist), O, -1);
     const ls = len3(sv), lm = len3(mv), sep = Math.acos(clamp(dot(sv, mv) / ls / lm, -1, 1)), rs = Math.asin(696000 / ls), rm = Math.asin(1737.4 / lm);
-    return { sep, rs, rm, alt: Math.asin(dot(sv, up) / ls) * DEG, mag: (rs + rm - sep) / (2 * rs) };
+    // where the Moon sits on the Sun as seen facing it, the zenith up: x to the right, y up, in solar radii
+    const sd = scale(sv, 1 / ls), md = scale(mv, 1 / lm), U = norm(add(up, sd, -dot(up, sd))), Rt = cross(sd, U);
+    return { sep, rs, rm, alt: Math.asin(dot(sv, up) / ls) * DEG, mag: (rs + rm - sep) / (2 * rs), mx: dot(md, Rt) / rs, my: dot(md, U) / rs };
   };
   let best = null, start = null, end = null;
   for (let t = t0 - 4 * 36e5; t <= t0 + 4 * 36e5; t += 60e3) { const c = at(t); if (c.alt < -0.5 || c.mag <= 0) continue; start ??= t; end = t; if (!best || c.mag > best.mag) best = { ...c, t }; }
   if (!best) return null;
   for (let h = 30e3; h >= 1e3; h /= 2) for (const t of [best.t - h, best.t + h]) { const c = at(t); if (c.alt >= -0.5 && c.mag > best.mag) best = { ...c, t }; } // refine the greatest phase
   const type = best.sep < Math.abs(best.rm - best.rs) ? (best.rm > best.rs ? "total" : "annular") : "partial";
-  return { t: best.t, start, end, mag: best.mag, obsc: obscuration(best.rs, best.rm, best.sep), alt: best.alt, type };
+  return { t: best.t, start, end, mag: best.mag, obsc: obscuration(best.rs, best.rm, best.sep), alt: best.alt, type, mx: best.mx, my: best.my, mr: best.rm / best.rs };
 }
 // highest radiant altitude while the Sun is below −12° in the 24 h around a shower's peak; null when it never gets dark
 function radiantBest(m, t0, lat, lon) {
