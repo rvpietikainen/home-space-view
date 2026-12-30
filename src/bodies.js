@@ -50,9 +50,35 @@ const BODY = {
   apophis: { r: 0.17, look: "rock", col: "#8f857a" }, bennu: { r: 0.245, look: "rock", col: "#3e3b38" }, phaethon: { r: 2.6, look: "rock", col: "#7a746e" },
   eris: { r: 1163, look: "rock", col: "#ecebe6" }, haumea: { r: 798, look: "rock", col: "#e8e6e0" }, makemake: { r: 715, look: "rock", col: "#c9a27e" },
   sedna: { r: 500, look: "rock", col: "#b45a3c" }, gonggong: { r: 615, look: "rock", col: "#b06a4a" }, quaoar: { r: 555, look: "rock", col: "#a97a5e" },
-  orcus: { r: 455, look: "rock", col: "#a4a09a" }, halley: { r: 5.5, look: "rock", col: "#3a3734" }, encke: { r: 2.4, look: "rock", col: "#3a3734" },
-  churyumov: { r: 2, look: "rock", col: "#3b3936" }, swift: { r: 13, look: "rock", col: "#3a3734" }, tempel: { r: 1.8, look: "rock", col: "#3a3734" }, pons: { r: 17, look: "rock", col: "#3a3734" },
+  orcus: { r: 455, look: "rock", col: "#a4a09a" }, halley: { r: 5.5, look: "rock", col: "#2e2b28", col2: "#3d3833" }, encke: { r: 2.4, look: "rock", col: "#2e2b28" },
+  churyumov: { r: 2, look: "rock", col: "#2f2c2a", col2: "#45403a" }, swift: { r: 13, look: "rock", col: "#2e2b28" }, tempel: { r: 1.8, look: "rock", col: "#2e2b28" }, pons: { r: 17, look: "rock", col: "#2e2b28" },
 };
+/* shapes of small bodies measured by spacecraft: one or two ellipsoids [centre, semi-axes] in km fitted to the published size,
+ * simplified (the real ones have more hills and hollows). Halley: Giotto, 16 × 8.2 × 7.5 km (Keller et al. 1987); 67P: Rosetta,
+ * lobes 4.1 × 3.3 × 1.8 and 2.6 × 2.3 × 1.8 km; Eros: NEAR, 34.4 × 11.2 × 11.2 km; Bennu: OSIRIS-REx, 565 × 535 × 508 m;
+ * Haumea: occultation 2017, 2322 × 1704 × 1026 km; Pallas 568 × 532 × 448 km; Vesta and Ceres: Dawn. */
+const SHAPES = {
+  halley: { src: "Giotto 1986", lump: 0.035, lobes: [[[-3.3, 0, 0], [4.7, 4.1, 3.75]], [[3.6, 0.25, 0.1], [4.4, 3.6, 3.3]]] },
+  churyumov: { src: "Rosetta", lump: 0.03, lobes: [[[-0.55, 0, -0.35], [2.05, 1.65, 1.0]], [[1.35, 0, 0.85], [1.3, 1.15, 0.9]]] },
+  eros: { src: "NEAR Shoemaker", lump: 0.03, lobes: [[[-7.5, -0.9, 0], [9.7, 5.6, 5.4]], [[7.8, -0.6, 0.2], [9.4, 5.2, 5.2]]] },
+  bennu: { src: "OSIRIS-REx", lump: 0.02, lobes: [[[0, 0, 0], [0.2825, 0.2675, 0.254]]] },
+  haumea: { src: "2017", lump: 0, lobes: [[[0, 0, 0], [1161, 852, 513]]] },
+  pallas: { src: "", lump: 0.01, lobes: [[[0, 0, 0], [284, 266, 224]]] },
+  vesta: { src: "Dawn", lump: 0, lobes: [[[0, 0, 0], [286.3, 278.6, 223.2]]] },
+  ceres: { src: "Dawn", lump: 0, lobes: [[[0, 0, 0], [482.2, 482.1, 445.9]]] },
+};
+/* a small body's shape for the globe shader, scaled into the unit sphere. Unmeasured ones under 150 km get an invented one
+ * (comets: two lobes, as most nuclei seen so far; asteroids: a lumpy ellipsoid); larger unmeasured ones stay round. */
+function bodyShape(key, seed, r, comet) {
+  let S = SHAPES[key];
+  if (!S) {
+    if (r >= 150) return null; const q = czRng(seed);
+    S = comet ? { src: null, lump: 0.04, lobes: [[[-0.45, 0, 0], [0.62, 0.5 + 0.08 * q(), 0.45]], [[0.5, 0.06 * q.g(), 0.05 * q.g()], [0.45 + 0.1 * q(), 0.42, 0.38 + 0.06 * q()]]] }
+      : { src: null, lump: 0.045, lobes: [[[0, 0, 0], [1, 0.68 + 0.17 * q(), 0.52 + 0.15 * q()]]] };
+  }
+  const L = S.lobes.length > 1 ? S.lobes : [S.lobes[0], S.lobes[0]], ext = Math.max(...L.map(([c, a]) => Math.hypot(...c) + Math.max(...a))) * (1 + 1.1 * S.lump) / 0.97;
+  return { c1: L[0][0].map((v) => v / ext), a1: L[0][1].map((v) => v / ext), c2: L[1][0].map((v) => v / ext), a2: L[1][1].map((v) => v / ext), lump: S.lump, seed: (seed % 1000) / 100, src: S.src };
+}
 // stars by spectral class: typical main-sequence radius [solar radii] and colour (an estimate: the catalogue here gives only the class)
 const STAR_R = { O: 10, B: 4, A: 1.7, F: 1.3, G: 1, K: 0.75, M: 0.3 };
 const STAR_COL = { O: "#9bb0ff", B: "#aabfff", A: "#cad7ff", F: "#f8f7ff", G: "#fff1d8", K: "#ffd2a1", M: "#ffbe7a" };
@@ -89,6 +115,15 @@ function rockTexture(b, seed) {
     p[q] = (C0[0] * (1 - t) + C1[0] * t) * k; p[q + 1] = (C0[1] * (1 - t) + C1[1] * t) * k; p[q + 2] = (C0[2] * (1 - t) + C1[2] * t) * k; p[q + 3] = 255;
   }
   x.putImageData(img, 0, 0);
+  if (b.comet) { // a comet nucleus: soft dark hollows and a few brighter patches (exposed ice); craters like the Moon's are rare
+    for (let k = 0; k < 90; k++) {
+      const la = Math.asin(r() * 1.9 - 0.95) * DEG, s = 4 + 30 * Math.pow(r(), 3), cx = r() * W, cy = ((90 - la) / 180) * H, st = 1 / Math.max(0.2, Math.cos(la * RAD)), br = r() < 0.12;
+      x.save(); x.translate(cx, cy); x.scale(st, 1);
+      const gr = x.createRadialGradient(0, 0, 0, 0, 0, s); gr.addColorStop(0, br ? "rgba(255,250,240,.18)" : "rgba(0,0,0,.22)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gr; x.beginPath(); x.arc(0, 0, s, 0, 7); x.fill(); x.restore();
+    }
+    return c;
+  }
   // craters: a darker floor inside a thin bright rim, few large and many small (the lighting comes from the globe)
   for (let k = 0; k < 380; k++) {
     const la = Math.asin(r() * 1.9 - 0.95) * DEG, s = 1.5 + 24 * Math.pow(r(), 4), cx = r() * W, cy = ((90 - la) / 180) * H, st = 1 / Math.max(0.2, Math.cos(la * RAD));

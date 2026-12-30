@@ -212,7 +212,8 @@ const ControlMixin = {
     if (dn) { const de = new Intl.DisplayNames(["en"], { type: "region" }); for (const [cc, la, lo] of NE_COUNTRIES) { let a = cc, b = cc; try { a = dn.of(cc); b = de.of(cc); } catch (e) { /* unknown code */ } add(a, [b], "⊕", () => this.navigate("earth", () => this.glideTo(la, lo, 2.6)), 5, skyFrom(la, lo)); } }
     for (const [name, la, lo] of [...MOON_FEATURES, ...MOON_SITES]) add(name, [], "☾", () => this.navigate("moon", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("moon"));
     for (const [name, la, lo] of [...MARS_FEATURES, ...MARS_SITES]) add(name, [], "♂", () => this.navigate("mars", () => this.glideTo(la, lo, 3)), 6, () => this.skyFind("mars"), solarFocus({ kind: "planet", ref: 3 }));
-    for (const st of this.stars || []) if (st.n) add(st.n, [], "✧", () => this.navigate("sky", () => this.skyLookStar(st)), 3, () => this.skyLookStar(st));
+    const in3d = new Set(cz.stars.map((s) => czName(s.n, "en")));
+    for (const st of this.stars || []) if (st.n && !in3d.has(st.n)) add(st.n, [], "✧", () => this.navigate("sky", () => this.skyLookStar(st)), 3, () => this.skyLookStar(st));
     add("ISS", ["international space station", "iss"], "🛰", () => this.navigate("earth", () => { const p = this.issNow(Date.now()); if (p) { const [la, lo] = v2ll(p.v); this.glideTo(la, lo, 2.2); } }), 1, () => { if (!this.skyFind("iss", true)) this.skyPass("ISS"); });
     this.sIdx = { lang: this.lang, items };
     return items;

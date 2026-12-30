@@ -7,10 +7,19 @@ const FS = `#version 300 es
 precision highp float;
 uniform vec2 uCen; uniform float uFoc, uTexW, uNight, uAur, uGrid, uHasNight, uHasAur, uKind, uShine, uHasDet, uHasDetN, uAmb, uHasToday, uHasDetT, uHasToday2, uHasIR, uHasTmp;
 uniform vec4 uDet;
+uniform float uShp, uLump, uSeed; uniform vec3 uC1, uA1, uC2, uA2;       // a small body's shape: two ellipsoids (centre, semi-axes) and bumps
 uniform vec3 uCam, uR, uU, uF, uSun;
 uniform sampler2D tDay, tNight, tAur, tDet, tDetN, tToday, tDetT, tToday2, tIR, tTmp;
 out vec4 o;
 const float PI = 3.14159265;
+float sdE(vec3 p, vec3 r) { float k0 = length(p / r), k1 = length(p / (r * r)); return k0 * (k0 - 1.) / max(k1, 1e-6); }
+float smin(float a, float b, float k) { float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
+float sdB(vec3 p) {                                                         // the body: two lobes melted together, smooth bumps on top
+  float d = smin(sdE(p - uC1, uA1), sdE(p - uC2, uA2), .14);
+  return d + uLump * (sin(dot(p, vec3(5.3, 2.1, -3.7)) + uSeed) * .5 + sin(dot(p, vec3(-2.9, 6.1, 4.3)) + 2. * uSeed) * .3
+    + sin(dot(p, vec3(9.7, -7.3, 6.9)) + 3.1 + uSeed) * .15 + sin(dot(p, vec3(-13.1, 11.7, -10.3)) + 1.7) * .08);
+}
+vec3 nB(vec3 p) { const vec2 e = vec2(1., -1.) * 1.5e-3; return normalize(e.xyy * sdB(p + e.xyy) + e.yyx * sdB(p + e.yyx) + e.yxy * sdB(p + e.yxy) + e.xxx * sdB(p + e.xxx)); }
 void main(){
   vec2 q = (gl_FragCoord.xy - uCen) / uFoc;
   vec3 rd = normalize(uF + uR * q.x + uU * q.y);
@@ -26,9 +35,19 @@ void main(){
     float g = exp(-h / .018) * (.12 + .88 * smoothstep(-.3, .4, dot(pc, uSun))) * step(h, .15);
     o = vec4(vec3(.30, .58, 1.) * g * .8, g * .5); return;
   }
-  float t = -b - sqrt(max(disc, 0.)), cov = clamp(disc / fw + .5, 0., 1.);
-  vec3 n = normalize(uCam + rd * t);
-  float lon = atan(n.y, n.x), lat = asin(clamp(n.z, -1., 1.)), view = max(dot(n, -rd), .05);
+  float t = -b - sqrt(max(disc, 0.)), cov = clamp(disc / fw + .5, 0., 1.), sh = 1.;
+  vec3 n = normalize(uCam + rd * t), sp = n;
+  if (uShp > .5) {                                                        // a shaped small body inside its bounding sphere
+    float t1 = -b + sqrt(max(disc, 0.)), tt = t, md = 1e9, tm = t; bool hit = false;
+    for (int i = 0; i < 110; i++) { float d = sdB(uCam + rd * tt); if (d < md) { md = d; tm = tt; } if (d < 3e-4 * tt) { hit = true; break; } tt += max(d * .7, 1e-4 * tt); if (tt > t1) break; }
+    t = hit ? tt : tm; cov = hit ? 1. : clamp(1. - md / (1.2 * t / uFoc), 0., 1.); if (cov <= 0.) { o = vec4(0.); return; }
+    vec3 p = uCam + rd * t; n = nB(p); sp = normalize(p);
+    if (dot(n, uSun) > 0.) {                                              // its own shadow: lobes and hills shade each other
+      float ts = .004; for (int i = 0; i < 40; i++) { float d = sdB(p + n * .002 + uSun * ts); sh = min(sh, 10. * d / ts); if (sh < .02 || ts > 2.) break; ts += clamp(d * .8, .006, .15); }
+      sh = clamp(sh, 0., 1.);
+    }
+  }
+  float lon = atan(sp.y, sp.x), lat = asin(clamp(sp.z, -1., 1.)), view = max(dot(n, -rd), .05);
   vec2 uv = vec2(lon / (2. * PI) + .5, .5 - lat / PI);
   float lod = max(0., log2(uTexW / (2. * PI) * t / uFoc / view));
   vec3 base = textureLod(tDay, uv, lod).rgb;
@@ -57,7 +76,7 @@ void main(){
     float lit = smoothstep(-.05, .1, l);
     col = base * (uShine + lit * (.12 + 1.05 * pow(max(l, 0.), .6))) * (.6 + .4 * sqrt(view));
   } else if (uKind > .5) {                                                // Moon: airless, hard terminator, earthshine
-    float lit = uKind > 1.5 ? smoothstep(-.06, .08, l) : smoothstep(-.012, .035, l);
+    float lit = (uKind > 1.5 ? smoothstep(-.06, .08, l) : smoothstep(-.012, .035, l)) * sh;
     if (uKind > 1.5) base = pow(base, vec3(.85)) * 1.15;
     col = base * (uShine + lit * (.16 + 1.1 * pow(max(l, 0.), .55)));
   } else {
@@ -132,6 +151,8 @@ class GlobeGL {
     g.uniform1f(u("uNight"), v.nightOn ? 1 : 0); g.uniform1f(u("uAur"), v.aurOn ? 1 : 0); g.uniform1f(u("uGrid"), v.grid ? 1 : 0); g.uniform1f(u("uHasIR"), has(v.ir)); g.uniform1f(u("uHasTmp"), has(v.tmp));
     g.uniform1f(u("uHasNight"), has(v.night)); g.uniform1f(u("uHasAur"), has(v.aur)); g.uniform1f(u("uHasDet"), v.detBox ? has(v.det) : 0); g.uniform1f(u("uHasDetN"), v.detBox ? has(v.detN) : 0); g.uniform1f(u("uHasDetT"), v.detBox && v.today ? has(v.detT) : 0); g.uniform1f(u("uHasToday2"), v.today ? has(v.today2) : 0);
     g.uniform4fv(u("uDet"), v.detBox || [0, 0, 1, 1]);
+    const S = v.shape; g.uniform1f(u("uShp"), S ? 1 : 0); g.uniform1f(u("uLump"), S ? S.lump : 0); g.uniform1f(u("uSeed"), S ? S.seed : 0);
+    for (const k of ["c1", "a1", "c2", "a2"]) g.uniform3fv(u("u" + k.toUpperCase()), S ? S[k] : [0, 0, 0]);
     [["tDay", v.day], ["tNight", v.night], ["tAur", v.aur], ["tDet", v.det], ["tDetN", v.detN], ["tToday", v.today], ["tDetT", v.detT], ["tToday2", v.today2], ["tIR", v.ir], ["tTmp", v.tmp]].forEach(([n, k], i) => {
       g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, (k && this.tex[k]) || this.black); g.uniform1i(u(n), i);
     });

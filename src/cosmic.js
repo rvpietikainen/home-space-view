@@ -78,6 +78,19 @@ function makeWeb() {
   return new Float64Array(pts.map((x) => x * AU_LY));
 }
 
+/* the named bright stars where they are: direction from the star catalogue, distance, class and radius from the Wikipedia star
+ * boxes (BSC_DIST). The nearest ones are already in COSMOS_STARS: those only get the class and radius. */
+function farStars(cz, sky) {
+  const near = new Map(cz.stars.map((s) => [typeof s.n === "string" ? s.n : s.n.en, s])), alias = { "Rigil Kentaurus": "Alpha Centauri" }, c = Math.cos(E2000), sn = Math.sin(E2000);
+  for (const [k, ly, sp, rad, cls, art] of BSC_DIST) {
+    const st = sky[k]; if (!st?.n) continue; const had = near.get(alias[st.n] || st.n);
+    if (had) { had.rad = rad || had.rad; had.cls = cls; had.art = art; continue; }
+    const e = st.v, d = ly * AU_LY; // equatorial → ecliptic
+    cz.stars.push({ n: st.n, v: [e[0] * d, (e[1] * c + e[2] * sn) * d, (-e[1] * sn + e[2] * c) * d], ly, sp, rad, cls, art, far: true });
+  }
+  cz.far = true;
+}
+
 function buildCosmos() {
   const g16 = decodeI16(COSMOS_GAL), gal = new Float64Array(g16.length);
   for (let i = 0; i < g16.length; i++) gal[i] = g16[i] * AU_MLY;

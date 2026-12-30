@@ -216,7 +216,8 @@ class HomeSpaceView extends HTMLElement {
   }
   /* the solar system's deep-sky data: built once its chunk has arrived, an empty sky meanwhile */
   cosmos() {
-    if (chunkOk.deep) return this.cz || (this.cz = buildCosmos()); this.useChunk("deep");
+    if (chunkOk.deep) { const cz = this.cz || (this.cz = buildCosmos()); if (!cz.far && chunkOk.stars && this.stars.length) { farStars(cz, this.stars); this.sIdx = null; } return cz; }
+    this.useChunk("deep");
     return this.czEmpty || (this.czEmpty = buildCosmos());
   }
   buildLabels() {
@@ -571,9 +572,10 @@ class HomeSpaceView extends HTMLElement {
     if (h.kind === "planet") { const key = PLANETS[h.ref][0]; return BODY[key] && { ...BODY[key], h: { kind: h.kind, ref: h.ref }, key, kind: "planet", name: n[h.ref + 1], tex: "b_" + key }; }
     if (h.kind === "small") {
       const row = h.ref, name = row[0].replace(/^\d+\s+/, ""), low = name.toLowerCase(), key = Object.keys(BODY).find((k) => low.includes(k));
-      return { look: "rock", col: "#8a8278", r: 1, ...(key ? BODY[key] : {}), h: { kind: "small", ref: row }, key: key || low, kind: "small", name, tex: "b_" + (key || low), comet: row[1] === 1, shape: !(key && BODY[key].tile) };
+      const b = { look: "rock", col: "#8a8278", r: 1, ...(key ? BODY[key] : {}), h: { kind: "small", ref: row }, key: key || low, kind: "small", name, tex: "b_" + (key || low), comet: row[1] === 1, shape: !(key && BODY[key].tile) };
+      b.shp = bodyShape(key, [...b.tex].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 2147483647, 7), b.r, b.comet); return b;
     }
-    if (h.kind === "cstar") { const sp = h.ref.sp; return { h: { kind: "cstar", ref: h.ref }, key: "star", kind: "star", name: czName(h.ref.n, this.lang), r: 695700 * (STAR_R[sp] || 1), col: STAR_COL[sp] || "#fff", look: "star", est: true, tex: "b_star_" + sp }; }
+    if (h.kind === "cstar") { const sp = h.ref.sp, rad = h.ref.rad; return { h: { kind: "cstar", ref: h.ref }, key: "star", kind: "star", name: czName(h.ref.n, this.lang), r: 695700 * (rad || STAR_R[sp] || 1), col: STAR_COL[sp] || "#fff", look: "star", est: !rad, tex: "b_star_" + sp }; }
     return null;
   }
   bodyFrame(b, d) { const R = b.rot || [270, 0, 66.56, 0, 0, 900], T = d / 36525; return bodyAxes((R[0] + R[1] * T) * RAD, (R[2] + R[3] * T) * RAD, wrap360(R[4] + R[5] * d) * RAD); } // unknown spin: about the ecliptic pole
@@ -618,7 +620,7 @@ class HomeSpaceView extends HTMLElement {
       const q = K.proj([0, 0, 0]), Rs = K.f / Math.sqrt(Math.max(1.0001, dot(K.C, K.C)) - 1);
       if (q) { const gr = g.createRadialGradient(q[0], q[1], Rs * 0.9, q[0], q[1], Rs * 3.2), [r0, g0, b0] = hexRGB(b.col); gr.addColorStop(0, `rgba(${r0},${g0},${b0},.35)`); gr.addColorStop(1, `rgba(${r0},${g0},${b0},0)`); g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], Rs * 3.2, 0, 7); g.fill(); }
     }
-    const img = this.gl.render({ W: K.W, H: K.H, cx: K.cx, cy: K.cy, f: K.f, uCam: K.C, uR: K.R, uU: K.U, uF: K.F, uSun: sun, kind: star ? 4 : b.look === "bands" ? 3 : 1, day: b.tex, shine: star ? 0 : 0.008 });
+    const img = this.gl.render({ W: K.W, H: K.H, cx: K.cx, cy: K.cy, f: K.f, uCam: K.C, uR: K.R, uU: K.U, uF: K.F, uSun: sun, kind: star ? 4 : b.look === "bands" ? 3 : 1, day: b.tex, shine: star ? 0 : 0.008, shape: b.shp });
     if (img) g.drawImage(img, 0, 0);
     if (b.rings) this.drawRings(g, K, b, sun, true);
     if (lit) { g.globalAlpha = nA; this.drawSunlight(g, K, sun, this.view.zoom, rS); g.globalAlpha = 1; }
@@ -636,13 +638,22 @@ class HomeSpaceView extends HTMLElement {
     }
     g.globalAlpha = 1;
   }
-  /* a comet near the Sun: coma and a tail pointing away from the Sun (illustration) */
+  /* a comet near the Sun, seen close to the nucleus (illustration): a faint haze, gas jets from the sunlit side, and the start of
+   * the tail pointing away from the Sun. Stronger nearer the Sun; none beyond 5 AU. */
   drawComa(g, K, sun, r) {
     if (r > 5) return; const q = K.proj([0, 0, 0]); if (!q) return;
-    const a = clamp(1.5 / (r * r), 0.06, 1), Rs = K.f / Math.sqrt(Math.max(1.0001, dot(K.C, K.C)) - 1), tx = -dot(sun, K.R), ty = dot(sun, K.U), L = Math.hypot(K.W, K.H) * Math.hypot(tx, ty);
+    const a = clamp(1.5 / (r * r), 0.06, 1), Rs = K.f / Math.sqrt(Math.max(1.0001, dot(K.C, K.C)) - 1), tx = -dot(sun, K.R), ty = dot(sun, K.U), sl = Math.hypot(tx, ty);
+    const ux = sl > 1e-3 ? tx / sl : 0, uy = sl > 1e-3 ? ty / sl : 1, L = Math.hypot(K.W, K.H) * sl; // (ux, uy): away from the Sun on screen
     g.save(); g.globalCompositeOperation = "lighter";
-    const gc = g.createRadialGradient(q[0], q[1], Rs, q[0], q[1], Rs * 14); gc.addColorStop(0, `rgba(190,225,255,${0.4 * a})`); gc.addColorStop(1, "rgba(190,225,255,0)"); g.fillStyle = gc; g.beginPath(); g.arc(q[0], q[1], Rs * 14, 0, 7); g.fill();
-    if (L > 4) { const ux = tx / Math.hypot(tx, ty), uy = ty / Math.hypot(tx, ty), w = Rs * 4, gt = g.createLinearGradient(q[0], q[1], q[0] + ux * L, q[1] + uy * L); gt.addColorStop(0, `rgba(170,210,255,${0.35 * a})`); gt.addColorStop(1, "rgba(170,210,255,0)"); g.fillStyle = gt; g.beginPath(); g.moveTo(q[0] - uy * w * 0.3, q[1] + ux * w * 0.3); g.lineTo(q[0] + ux * L - uy * w * 3, q[1] + uy * L + ux * w * 3); g.lineTo(q[0] + ux * L + uy * w * 3, q[1] + uy * L - ux * w * 3); g.lineTo(q[0] + uy * w * 0.3, q[1] - ux * w * 0.3); g.fill(); }
+    const gc = g.createRadialGradient(q[0], q[1], Rs * 0.4, q[0], q[1], Rs * 5); gc.addColorStop(0, `rgba(200,225,255,${0.1 * a})`); gc.addColorStop(1, "rgba(200,225,255,0)");
+    g.fillStyle = gc; g.beginPath(); g.arc(q[0], q[1], Rs * 5, 0, 7); g.fill();
+    const blob = (x, y, rad, al, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
+    if (L > 4) for (let i = 1; i <= 14; i++) { const t = i / 14, d = L * Math.pow(t, 1.3); blob(q[0] + ux * d, q[1] + uy * d, Rs * (0.9 + 4.5 * t), 0.07 * a * (1 - t), "170,210,255"); } // the tail: soft, widening, fading
+    const s0 = Math.atan2(-uy, -ux); // jets leave the sunlit side: rows of small glows, no hard edges
+    for (const [o, len] of [[-0.75, 2.4], [-0.38, 3.2], [0.04, 2.0], [0.42, 2.8], [0.8, 2.2]]) {
+      const th = s0 + o * Math.min(1, 0.4 + sl), cx = Math.cos(th), cy = Math.sin(th), l = Rs * len * (0.6 + 0.4 * sl);
+      for (let i = 0; i < 24; i++) { const t = i / 23, d = Rs * 0.4 + l * t; blob(q[0] + cx * d, q[1] + cy * d, Rs * (0.16 + 0.3 * t), 0.06 * a * (1 - t), "215,235,255"); }
+    }
     g.restore();
   }
   /* the Sun today: the latest SDO/HMI image (via Helioviewer) where you look at it from Earth's side; elsewhere it fades to the drawn surface */
@@ -664,11 +675,11 @@ class HomeSpaceView extends HTMLElement {
     const B = BD[this.lang] || BD.en, S = this.ss(), C = this.czT(), d = days(Date.now()) + TT_UTC / 86400, pos = this.bodyPos(b, d), E = planetXYZ(PLANETS[2], d), dE = len3(add(pos, E, -1));
     const rot = b.rot ? 24 / Math.abs(b.rot[5] / 360) : null, dur = rot == null ? "" : rot < 48 ? `${Math.floor(rot)} h ${Math.round((rot % 1) * 60)} min` : `${this.num(rot / 24, 1)} d`;
     const rows = [`● <b>${this.esc(b.name)}</b> · ${B.rad} <b>${this.num(b.r, b.r < 10 ? 2 : 0)} km</b>${dur ? ` · ${B.day} <b>${dur}</b>` : ""}`];
-    if (b.kind === "star") { rows.push(`<b>${this.num(b.h.ref.ly, 2)} ${C.ly}</b> · ${C.cls} ${this.esc(b.h.ref.sp)}`); rows.push(`<i>${B.est}</i>`); return rows; }
+    if (b.kind === "star") { const x = b.h.ref; rows.push(`<b>${this.num(x.ly, x.ly < 100 ? 2 : 0)} ${C.ly}</b> · ${C.cls} ${this.esc(x.cls || x.sp)}`); rows.push(`<i>${b.est ? B.est : B.illus}${x.far ? " · Wikipedia" : ""}</i>`); return rows; }
     rows.push(`${S.fromE} <b>${this.czDist(dE)}</b> · ${S.lt} <b>${this.czLight(dE)}</b>${b.kind === "sun" ? "" : ` · ${B.fromS} <b>${this.czDist(len3(pos))}</b>`}`);
     if (b.kind !== "sun") { const f = 1 / len3(pos) ** 2; rows.push(`☀ ${B.light.replace("{p}", `<b>${f >= 10 ? this.num(f, 0) + " ×" : f >= 1 ? this.num(f, 1) + " ×" : this.num(f * 100, f < 0.01 ? 2 : 1) + " %"}</b>`)}`); }
     if (b.kind === "sun") { this.spaceWxRows(rows); if (this.sdo?.img) rows.push(`<i>${B.surf}: SDO/HMI (NASA), ${B.sdo} · Helioviewer</i>`); return rows; }
-    rows.push(`<i>${b.look === "trek" ? `${B.surf}: ${this.esc(b.credit)}` : b.look === "map" ? `${B.surf}: ${this.esc(b.credit)} · ${B.tint} · ${B.unimg.replace("{d}", -b.edge)}` : b.shape && b.kind === "small" ? B.shape : B.illus}${b.comet ? ` · ${B.coma}` : ""}</i>`);
+    rows.push(`<i>${b.look === "trek" ? `${B.surf}: ${this.esc(b.credit)}` : b.look === "map" ? `${B.surf}: ${this.esc(b.credit)} · ${B.tint} · ${B.unimg.replace("{d}", -b.edge)}` : b.shp?.src != null ? B.shp.replace("{s}", b.shp.src || "") : b.shape && b.kind === "small" ? B.shape : B.illus}${b.comet ? ` · ${len3(pos) > 5 ? B.dorm : B.coma}` : ""}</i>`);
     return rows;
   }
   /* arriving at a globe: it starts as a dot and grows to its usual size */
@@ -1161,7 +1172,7 @@ class HomeSpaceView extends HTMLElement {
     const blobs = (x, arr, col, a, size, keep) => { x.fillStyle = col; x.globalAlpha = a; const sz = Math.max(1.5 * dp, size), m = sz; for (let i = 0, k = 0; i < arr.length; i += 3, k++) { if (keep && !keep(k)) continue; const q = P([arr[i], arr[i + 1], arr[i + 2]]); if (q[0] > -m && q[1] > -m && q[0] < K.W + m && q[1] < K.H + m) x.fillRect(q[0] - sz / 2, q[1] - sz / 2, sz, sz); } };
     const path = (fn, n) => { g.beginPath(); let started = false; for (let k = 0; k <= n; k++) { const v = fn(k); if (!v) { started = false; continue; } const q = P(v); if (started) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); started = true; } g.stroke(); };
     { const fz = this.flight ? (this.flight.e > 0.5 ? this.flight.to : this.flight.from) : this.focus; this.orbA = fz && this.globeOf(fz) ? clamp(Math.log10(this.zHand(fz) / z) / 1.2, 0, 1) : 1; } // orbits and labels give way to the globe
-    if (this.focus && !this.flight && (L > { sun: 3.6, planet: 3.6, probe: 3.6, small: 3.6, cstar: 9, cgal: 13.4, ccl: 15.8 }[this.focus.kind] || (this.fpos && ["planet", "probe", "small"].includes(this.focus.kind) && rmax > 8 * len3(this.fpos)))) this.unfocus(true); // zoomed well out: back to the view centred on the Sun
+    if (this.focus && !this.flight && (L > { sun: 3.6, planet: 3.6, probe: 3.6, small: 3.6, cstar: 9.7, cgal: 13.4, ccl: 15.8 }[this.focus.kind] || (this.fpos && ["planet", "probe", "small"].includes(this.focus.kind) && rmax > 8 * len3(this.fpos)))) this.unfocus(true); // zoomed well out: back to the view centred on the Sun
     if (this.stgEl && !this.stgEl.hidden && this.czStage() !== this.stgAt) this.renderStages();
     if (this.czObs && !this.flight && this.focus?.ref !== this.czObs.ref) { this.czObs = null; this.rsCache = null; this.lastInfo = 0; } // focus moved elsewhere
     if (s.stars) this.drawSky(g, K, d, L); // the sky backdrop belongs to the inside of the Milky Way
@@ -1215,10 +1226,11 @@ class HomeSpaceView extends HTMLElement {
       g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
       if (L < 11.2) lab(`${C.st[4]} (${C.illus})`, (() => { const q = P(M.C); return [q[0], q[1] + Math.min(0.85 * R, 0.6 * R * (5.1e9 / rmax))]; })(), { col: "rgba(200,215,255,.8)", size: 11 });
     }
-    w = win(4.7, 8.3);
-    if (w > 0) for (const st of cz.stars) { // nearest stars, measured
-      const q = P(st.v); if (!on(q, 20)) continue; const col = { A: "#dfe8ff", F: "#f4f2ff", G: "#fff2cf", K: "#ffd9a8", M: "#ffb48a" }[st.sp] || "#fff";
-      g.globalAlpha = w; this.dot(g, q, { A: 2.8, F: 2.5, G: 2.3, K: 2.1, M: 1.7 }[st.sp] || 2, col); g.globalAlpha = 1;
+    const wn = win(4.7, 8.3), wf = win(5.4, 9.5); // the nearest stars, and the named bright stars out to a few thousand light years
+    if (wn > 0 || wf > 0) for (const st of cz.stars) {
+      const w = st.far ? wf : wn; if (w <= 0) continue;
+      const q = P(st.v); if (!on(q, 20)) continue; const col = { O: "#b4c4ff", B: "#c4d2ff", A: "#dfe8ff", F: "#f4f2ff", G: "#fff2cf", K: "#ffd9a8", M: "#ffb48a" }[st.sp] || "#fff";
+      g.globalAlpha = w; this.dot(g, q, (st.rad > 30 ? 0.6 : 0) + ({ O: 3, B: 2.9, A: 2.8, F: 2.5, G: 2.3, K: 2.1, M: 1.7 }[st.sp] || 2), col); g.globalAlpha = 1;
       if (s.labels) lab(czName(st.n, this.lang), [q[0] + 5 * dp, q[1] + 3.5 * dp], { col: "rgba(220,228,255,.8)", size: 9.5, align: "left", alpha: w });
       this.hits.push({ x: q[0], y: q[1], r: 6 * dp, kind: "cstar", ref: st }); if (this.sel?.ref === st) this.sel.pos = q;
     }
@@ -1495,9 +1507,10 @@ class HomeSpaceView extends HTMLElement {
       h.push(`${SS2.period} <b>${this.num(Math.pow(a, 1.5), a < 3 ? 2 : 1)} ${SS2.yr}</b> · q <b>${this.num(a * (1 - e), 2)} AU</b> · Q <b>${this.num(a * (1 + e), 1)} AU</b>`);
       note = "JPL Small-Body Database · two-body orbit";
     } else if (S.kind === "cstar") {
-      const C = this.czT(); title = czName(x.n, this.lang); sub = `${C.cls} ${x.sp}`;
-      h.push(`<b>${this.num(x.ly, 2)} ${C.ly}</b> · ${this.num(x.ly * 0.306601, 2)} pc`);
-      note = "SIMBAD / RECONS (published distances)";
+      const C = this.czT(); title = czName(x.n, this.lang); sub = `${C.cls} ${this.esc(x.cls || x.sp)}`;
+      h.push(`<b>${this.num(x.ly, x.ly < 100 ? 2 : 0)} ${C.ly}</b> · ${this.num(x.ly * 0.306601, x.ly < 100 ? 2 : 0)} pc${x.rad ? ` · ⌀ <b>${this.num(x.rad * 2, x.rad < 10 ? 1 : 0)}</b> × ☉` : ""}`);
+      note = x.far ? "Yale BSC" : "SIMBAD / RECONS (published distances)";
+      if (x.art) h.push(link(`https://en.wikipedia.org/wiki/${encodeURIComponent(x.art.replace(/ /g, "_"))}`, `Wikipedia: ${x.art} ↗`) + ` <span style="opacity:.7">(CC BY-SA 4.0)</span>`);
     } else if (S.kind === "cgal" || S.kind === "ccl") {
       const C = this.czT(); title = czName(x.n, this.lang); sub = S.kind === "cgal" ? C.st[5] : C.st[6];
       h.push(`<b>${this.czCompact(x.mly * 1e6)} ${C.ly}</b>`);

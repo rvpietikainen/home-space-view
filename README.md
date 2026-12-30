@@ -115,6 +115,19 @@ goes through Home Assistant, so the image is cached there and automations can us
 
 The `temperature` and `wind` layers show NOAA's GFS forecast for the hour nearest to now (1° grid, read straight from NOAA's open data on AWS, refreshed every 3 hours): the 2 m air temperature as colour from −40 to +40 °C and the 10 m wind as drifting particles, brighter where it blows harder. The info panel shows the forecast's valid time and the model's temperature and wind at home. These are model values on a 100 km grid, not measurements: coasts, valleys and towns differ.
 
+### Stars and small bodies up close
+
+The 85 named bright stars (Rigel, Betelgeuse, Deneb…) also sit at their distances in the solar system view, so searching for
+one there flies to it among its neighbours; in the sky view the same search points at it. Their distance, spectral class and
+radius come from the English Wikipedia star articles (CC BY-SA 4.0, linked in the star's panel); Wikidata was tried first, but
+for the brightest stars it often prefers Gaia parallaxes, which are unreliable for stars that bright.
+
+Small bodies are no longer round: comet Halley (Giotto), 67P (Rosetta), Eros (NEAR), Bennu (OSIRIS-REx), Haumea, Pallas,
+Vesta and Ceres take the size and proportions that were measured, as one or two smooth ellipsoids with their own shadows. The
+real ones have more hills and hollows, and the surfaces are illustrations. Unmeasured bodies under 150 km get an invented
+lumpy shape (comets two lobes, as most nuclei seen so far) and say so. Comet nuclei are dark, about a third of the Moon's
+brightness; their coma and jets appear only within 5 AU of the Sun, and the panel says when a comet is too far for one.
+
 ### Redshift, our motion, and the view from another galaxy
 
 At the galaxy-cluster scale of the solar system view, two layers in the ☰ menu add to the 7,000 2MRS galaxies:
@@ -243,6 +256,7 @@ Your browser fetches all data directly from these free services. Only the reques
 | City names in 14 languages (embedded) | [Wikidata](https://www.wikidata.org/) | CC0 1.0 |
 | Country names, date and time formats | Unicode CLDR, via the browser's `Intl` API | Unicode License |
 | Stars (embedded): positions, brightness, colour | [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html), 5th rev. ed. (Hoffleit & Warren 1991, NASA ADC V/50); names from the IAU Working Group on Star Names | Public domain |
+| Distances, spectral classes and radii of the 85 named stars (embedded) | Star boxes of the English Wikipedia articles, read by `tools/build_stardist.py` | CC BY-SA 4.0; the table in `src/stardist.js` is shared under the same licence, with its notice and each article named |
 | Comets, dwarf planets, asteroids (embedded orbits) | [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) | Public domain (NASA/JPL) |
 | Galaxies (embedded, 7,000 rounded 3D positions) | [2MASS Redshift Survey](http://tdc-www.harvard.edu/2mrs/): J. P. Huchra et al., *The 2MASS Redshift Survey — Description and Data Release*, ApJS 199, 26 (2012). Redshifts from the 2MRS itself and from 6dFGS (D. H. Jones et al., MNRAS 399, 683, 2009), SDSS DR8 (H. Aihara et al., ApJS 193, 29, 2011), the Updated Zwicky Catalog (E. E. Falco et al., PASP 111, 438, 1999), RC3 (G. de Vaucouleurs et al., 1991) and the CfA Redshift Survey (J. P. Huchra et al., ApJS 121, 287, 1999). This publication makes use of data products from the Two Micron All Sky Survey, which is a joint project of the University of Massachusetts and the Infrared Processing and Analysis Center/California Institute of Technology, funded by the National Aeronautics and Space Administration and the National Science Foundation | Cited as the survey asks. Only derived, rounded positions are included, not the catalogue files |
 | Coronal mass ejections | [NASA DONKI](https://kauai.ccmc.gsfc.nasa.gov/DONKI/) (CCMC), through [api.nasa.gov](https://api.nasa.gov/) | U.S. Government work, public domain |

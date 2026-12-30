@@ -32,14 +32,15 @@ header = f"""/*!
  *   Temperature, wind NOAA GFS forecast via AWS Open Data · public domain
  *   Mars rovers      NASA/JPL-Caltech MMGIS localizations and raw images · NASA mission data
  *   Constellations   d3-celestial by Olaf Frohn · BSD 3-clause (notice in hsv-sky.js)
+ *   Star distances   English Wikipedia star articles · CC BY-SA 4.0 (the table and its notice in hsv-stars.js)
  * Computed here: Sun and Moon (Meeus; Astronomical Almanac), planets (JPL Keplerian elements, Standish),
  *   Mars time (Mars24, Allison & McEwen 2000), eclipses (Meeus ch. 54), meteor peaks (IMO solar longitudes),
  *   SGP4 (Vallado et al. 2006), CME drag-based model (Vršnak et al. 2013).
  */
 const VERSION = "{version}";
 """
-parts = ["i18n.js", "astro.js", "planets.js", "events.js", "ephem.js", "cosmos.js", "stars.js", "skyglow.js", "pluto.js", "cosmic.js", "bodies.js", "sgp4.js", "data.js", "services.js", "grib.js", "weather.js", "gl.js", "control.js", "constellations.js", "sky.js", "skycam.js", "redshift.js", "rovers.js", "card.js"]
-CHUNKS = {"geo": ["data.js"], "stars": ["stars.js"], "deep": ["cosmos.js", "ephem.js"], "sky": ["skyglow.js", "constellations.js"], "pluto": ["pluto.js"]}
+parts = ["i18n.js", "astro.js", "planets.js", "events.js", "ephem.js", "cosmos.js", "stars.js", "stardist.js", "skyglow.js", "pluto.js", "cosmic.js", "bodies.js", "sgp4.js", "data.js", "services.js", "grib.js", "weather.js", "gl.js", "control.js", "constellations.js", "sky.js", "skycam.js", "redshift.js", "rovers.js", "card.js"]
+CHUNKS = {"geo": ["data.js"], "stars": ["stars.js", "stardist.js"], "deep": ["cosmos.js", "ephem.js"], "sky": ["skyglow.js", "constellations.js"], "pluto": ["pluto.js"]}
 in_chunk = {f: c for c, fs in CHUNKS.items() for f in fs}
 dist = root / "dist"
 chunk_src, names, core = {c: [] for c in CHUNKS}, {c: [] for c in CHUNKS}, []
