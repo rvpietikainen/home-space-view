@@ -191,7 +191,7 @@ const BD = {
 };
 
 const SCENE_LAYERS = {
-  solar: ["orbits", "probes", "belts", "small_bodies", "space_weather", "heliosphere", "labels", "stars", "info"],
+  solar: ["orbits", "probes", "belts", "small_bodies", "space_weather", "heliosphere", "redshift", "dipole", "labels", "stars", "info"],
   moon: ["labels", "sites", "sun", "stars", "grid", "info"],
   mars: ["labels", "sites", "sun", "stars", "grid", "info"],
   body: ["sun", "stars", "info"],

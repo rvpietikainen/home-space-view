@@ -38,7 +38,7 @@ header = f"""/*!
  */
 const VERSION = "{version}";
 """
-parts = ["i18n.js", "astro.js", "planets.js", "events.js", "ephem.js", "cosmos.js", "stars.js", "skyglow.js", "pluto.js", "cosmic.js", "bodies.js", "sgp4.js", "data.js", "services.js", "grib.js", "weather.js", "gl.js", "control.js", "constellations.js", "sky.js", "skycam.js", "rovers.js", "card.js"]
+parts = ["i18n.js", "astro.js", "planets.js", "events.js", "ephem.js", "cosmos.js", "stars.js", "skyglow.js", "pluto.js", "cosmic.js", "bodies.js", "sgp4.js", "data.js", "services.js", "grib.js", "weather.js", "gl.js", "control.js", "constellations.js", "sky.js", "skycam.js", "redshift.js", "rovers.js", "card.js"]
 CHUNKS = {"geo": ["data.js"], "stars": ["stars.js"], "deep": ["cosmos.js", "ephem.js"], "sky": ["skyglow.js", "constellations.js"], "pluto": ["pluto.js"]}
 in_chunk = {f: c for c, fs in CHUNKS.items() for f in fs}
 dist = root / "dist"

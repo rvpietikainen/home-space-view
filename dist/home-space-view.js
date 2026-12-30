@@ -37,7 +37,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; COSMOS_GAL = m.COSMOS_GAL; SMALL_BODIES = m.SMALL_BODIES; REDSHIFT_REFS = m.REDSHIFT_REFS; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=f6c2111a02`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=c453555620`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -232,7 +232,7 @@ const BD = {
 };
 
 const SCENE_LAYERS = {
-  solar: ["orbits", "probes", "belts", "small_bodies", "space_weather", "heliosphere", "labels", "stars", "info"],
+  solar: ["orbits", "probes", "belts", "small_bodies", "space_weather", "heliosphere", "redshift", "dipole", "labels", "stars", "info"],
   moon: ["labels", "sites", "sun", "stars", "grid", "info"],
   mars: ["labels", "sites", "sun", "stars", "grid", "info"],
   body: ["sun", "stars", "info"],
@@ -1030,7 +1030,7 @@ const SOURCES = [
   { k: "solar", name: "JPL Keplerian elements", url: "https://ssd.jpl.nasa.gov/planets/approx_pos.html", what: "Approximate planet positions 1800–2050: E. M. Standish, JPL", lic: "U.S. Government work" },
   { k: "solar", name: "NASA SDO / NOAA SWPC", url: "https://sdo.gsfc.nasa.gov/", what: "Latest image of the Sun (AIA 193 Å, shown when the Sun is clicked) and GOES X-ray flares", lic: "Public domain" },
   { k: "solar", name: "JPL Small-Body Database", url: "https://ssd-api.jpl.nasa.gov/doc/sbdb.html", what: "Orbits of the comets, dwarf planets and asteroids shown (osculating elements, embedded at build time, two-body propagation)", lic: "Public domain (NASA/JPL)" },
-  { k: "solar", name: "2MASS Redshift Survey", url: "http://tdc-www.harvard.edu/2mrs/", what: "3D positions of 7,000 galaxies (rounded, derived from redshifts with H0 = 70 km/s/Mpc). Huchra et al. 2012, ApJS 199, 26; redshifts also from 6dFGS (Jones et al. 2009), SDSS DR8 (Aihara et al. 2011), the Updated Zwicky Catalog (Falco et al. 1999), RC3 (de Vaucouleurs et al. 1991) and the CfA survey (Huchra et al. 1999). This publication makes use of data products from the Two Micron All Sky Survey, a joint project of the University of Massachusetts and IPAC/Caltech, funded by NASA and the NSF", lic: "Cited as the survey asks" },
+  { k: "solar", name: "2MASS Redshift Survey", url: "https://doi.org/10.1088/0067-0049/199/2/26", what: "3D positions of 7,000 galaxies (rounded, derived from redshifts with H0 = 70 km/s/Mpc). Huchra et al. 2012, ApJS 199, 26; redshifts also from 6dFGS (Jones et al. 2009), SDSS DR8 (Aihara et al. 2011), the Updated Zwicky Catalog (Falco et al. 1999), RC3 (de Vaucouleurs et al. 1991) and the CfA survey (Huchra et al. 1999). This publication makes use of data products from the Two Micron All Sky Survey, a joint project of the University of Massachusetts and IPAC/Caltech, funded by NASA and the NSF", lic: "Cited as the survey asks" },
   { k: "solar", name: "Stars, Local Group, clusters", url: "https://www.astro.gsu.edu/RECONS/", what: "Published positions and distances of the nearest stars (RECONS), the Local Group (McConnachie 2012) and galaxy clusters. The Milky Way's arms, belt particles, the Oort cloud and the cosmic web beyond 2MRS are drawn as labelled illustrations", lic: "Facts" },
   { k: "always", name: "NASA Trek: Mercury, Ceres, Vesta", url: "https://trek.nasa.gov/", what: "Close-up surfaces: MESSENGER MDIS (NASA / JHUAPL / CIW) and Dawn FC (NASA / JPL-Caltech / UCLA / MPS / DLR / IDA) global mosaics", lic: "NASA mission data, no copyright" },
   { k: "always", name: "New Horizons Pluto mosaic", url: "https://astrogeology.usgs.gov/", what: "Pluto close up: LORRI/MVIC global mosaic 300 m/px (NASA / JHUAPL / SwRI, USGS Astrogeology 2017), embedded at 1024 × 512; colour estimated from brightness, the unseen south filled", lic: "NASA mission data, no copyright" },
@@ -1395,6 +1395,7 @@ function parseCommand(s) {
   if (k === "home") return { home: true };
   if (k === "preset" || k === "style") return { preset: fold(rest) };
   if (k === "find" || k === "search" || k === "go") return { find: rest };
+  if (k === "observer" || k === "havaitsija") return { observer: rest || false };
   if (k === "layer" && w[1]) return { layers: { [w[1]]: !/^(off|false|0|no)$/i.test(w[2] || "on") } };
   if (k === "sky") {
     const c = { view: "sky" }, a = rest.split(/\s+/);
@@ -1460,6 +1461,16 @@ const ControlMixin = {
       const sc = view === "moon" || view === "mars" ? view : "earth", lat = clamp(+c.lat, -90, 90), lon = wrap180(+c.lon);
       if (c.text || c.marker) this.addMark(sc, lat, lon, c.text || "", c.duration);
       this.navigate(sc, () => this.glideTo(lat, lon, c.zoom != null ? +c.zoom : null));
+      return;
+    }
+    if (c.observer !== undefined) { // see the expanding universe from a galaxy cluster ("Coma", "Virgo"), or false: from us again
+      const q = c.observer, off = !q || /^(off|pois|false|0|no|us|me)$/i.test(String(q));
+      loadChunk("deep").then(() => this.navigate("solar", () => {
+        if (off) { this.setObserver(null); return; }
+        const f = fold(String(q)), names = (n) => (typeof n === "string" ? [n] : Object.values(n)).map(fold);
+        const cl = this.cosmos().clusters.find((x) => names(x.n).some((n) => n === f || n.startsWith(f) || n.includes(f)));
+        if (cl) this.setObserver(cl);
+      }), () => {});
       return;
     }
     if (c.find) { this.findGo(c.find); return; }
@@ -1980,6 +1991,118 @@ const SkyCamMixin = {
   },
 };
 
+/* ------------------------------------------------------------- redshift, our motion, and the view from another galaxy
+ * The 2MRS galaxies sit where their redshift puts them (distance = cz / H0), so the redshift of each one is known again here:
+ *   cz = H0 · d. Colouring by it is measured data, but it shows the same thing as the distance, which the panel says.
+ * Pull of the galaxies: the sum of r̂ / r² over the galaxies (each counted the same, the survey's selection not corrected) is
+ *   computed from the data and compared with our motion against the cosmic microwave background (Planck 2018, measured).
+ * Another observer: a uniform expansion seen from any galaxy looks the same; the arrows and colours from there follow Hubble's
+ *   law v = H0 · d without the galaxies' own motions, so they are an illustration. */
+const RS_LYR = ["redshift", "dipole"];
+const RS_H0 = 70, RS_MLY_PER_MPC = 3.26156, RS_C = 299792.458, RS_MAX = 30000; // km/s/Mpc, Mly, km/s, colour scale top
+const RS_STOPS = [[0, [130, 190, 255]], [5000, [205, 232, 255]], [10000, [255, 246, 220]], [17000, [255, 196, 120]], [24000, [255, 130, 80]], [30000, [235, 60, 60]]];
+const CMB_DIPOLE = { ra: 167.942, dec: -6.944, v: 369.82 }; // Planck 2018 I, l = 264.021°, b = 48.253°
+// [layer: colours, layer: motion, redshift, light travel, measured motion, computed pull, angle, see from here, back, observer, no centre, us, colour = distance,
+//  short labels on the arrows: measured motion, computed pull]
+const RS_T = {
+  en: ["Redshift colours", "Our motion and pull", "Redshift", "light travel", "Our motion relative to the cosmic background · 370 km/s (measured, Planck)", "Pull of the galaxies (computed from {n} galaxies)", "the directions differ by {a}°", "See from here", "Back to the Milky Way", "Observer", "everything recedes from the observer: there is no centre (Hubble's law, illustration)", "Us", "the colour is also the distance: distances are computed from redshift", "CMB motion (measured)", "Pull of the galaxies (computed)"],
+  fi: ["Punasiirtymävärit", "Liikkeemme ja veto", "Punasiirtymä", "valon matka", "Liikkeemme taustasäteilyyn nähden · 370 km/s (mitattu, Planck)", "Galaksien veto (laskettu {n} galaksista)", "suuntien ero {a}°", "Katso täältä", "Takaisin Linnunradalle", "Havaitsija", "kaikki loittonevat havaitsijasta: keskipistettä ei ole (Hubblen laki, havainnollistus)", "Me", "väri kertoo myös etäisyyden: etäisyydet on laskettu punasiirtymästä", "Liike taustasäteilyyn (mitattu)", "Galaksien veto (laskettu)"],
+  sv: ["Rödförskjutningsfärger", "Vår rörelse och dragning", "Rödförskjutning", "ljusets färd", "Vår rörelse relativt bakgrundsstrålningen · 370 km/s (uppmätt, Planck)", "Galaxernas dragning (beräknad från {n} galaxer)", "riktningarna skiljer sig {a}°", "Se härifrån", "Tillbaka till Vintergatan", "Observatör", "allt avlägsnar sig från observatören: det finns inget centrum (Hubbles lag, illustration)", "Vi", "färgen visar också avståndet: avstånden är beräknade från rödförskjutningen", "Rörelse mot bakgrunden (uppmätt)", "Galaxernas dragning (beräknad)"],
+  nb: ["Rødforskyvningsfarger", "Vår bevegelse og trekkraft", "Rødforskyvning", "lysets ferd", "Vår bevegelse i forhold til bakgrunnsstrålingen · 370 km/s (målt, Planck)", "Galaksenes trekk (beregnet fra {n} galakser)", "retningene skiller seg med {a}°", "Se herfra", "Tilbake til Melkeveien", "Observatør", "alt fjerner seg fra observatøren: det finnes ikke noe sentrum (Hubbles lov, illustrasjon)", "Vi", "fargen viser også avstanden: avstandene er beregnet fra rødforskyvningen", "Bevegelse mot bakgrunnen (målt)", "Galaksenes trekk (beregnet)"],
+  da: ["Rødforskydningsfarver", "Vores bevægelse og træk", "Rødforskydning", "lysets rejse", "Vores bevægelse i forhold til baggrundsstrålingen · 370 km/s (målt, Planck)", "Galaksernes træk (beregnet ud fra {n} galakser)", "retningerne afviger {a}°", "Se herfra", "Tilbage til Mælkevejen", "Observatør", "alt fjerner sig fra observatøren: der er intet centrum (Hubbles lov, illustration)", "Os", "farven viser også afstanden: afstandene er beregnet ud fra rødforskydningen", "Bevægelse mod baggrunden (målt)", "Galaksernes træk (beregnet)"],
+  de: ["Rotverschiebungsfarben", "Unsere Bewegung und Anziehung", "Rotverschiebung", "Lichtlaufzeit", "Unsere Bewegung gegenüber der Hintergrundstrahlung · 370 km/s (gemessen, Planck)", "Anziehung der Galaxien (berechnet aus {n} Galaxien)", "die Richtungen weichen um {a}° ab", "Von hier aus sehen", "Zurück zur Milchstraße", "Beobachter", "alles entfernt sich vom Beobachter: es gibt kein Zentrum (Hubble-Gesetz, Illustration)", "Wir", "die Farbe zeigt auch die Entfernung: die Entfernungen sind aus der Rotverschiebung berechnet", "Bewegung zum Hintergrund (gemessen)", "Anziehung der Galaxien (berechnet)"],
+  fr: ["Couleurs du décalage vers le rouge", "Notre mouvement et l'attraction", "Décalage vers le rouge", "trajet de la lumière", "Notre mouvement par rapport au fond diffus cosmologique · 370 km/s (mesuré, Planck)", "Attraction des galaxies (calculée à partir de {n} galaxies)", "les directions diffèrent de {a}°", "Voir d'ici", "Retour à la Voie lactée", "Observateur", "tout s'éloigne de l'observateur : il n'y a pas de centre (loi de Hubble, illustration)", "Nous", "la couleur indique aussi la distance : les distances sont calculées à partir du décalage vers le rouge", "Mouvement / fond cosmique (mesuré)", "Attraction des galaxies (calculée)"],
+  es: ["Colores de corrimiento al rojo", "Nuestro movimiento y la atracción", "Corrimiento al rojo", "viaje de la luz", "Nuestro movimiento respecto al fondo cósmico · 370 km/s (medido, Planck)", "Atracción de las galaxias (calculada con {n} galaxias)", "las direcciones difieren {a}°", "Ver desde aquí", "Volver a la Vía Láctea", "Observador", "todo se aleja del observador: no hay centro (ley de Hubble, ilustración)", "Nosotros", "el color también es la distancia: las distancias se calculan a partir del corrimiento al rojo", "Movimiento / fondo cósmico (medido)", "Atracción de las galaxias (calculada)"],
+  it: ["Colori dello spostamento verso il rosso", "Il nostro moto e l'attrazione", "Spostamento verso il rosso", "viaggio della luce", "Il nostro moto rispetto al fondo cosmico · 370 km/s (misurato, Planck)", "Attrazione delle galassie (calcolata da {n} galassie)", "le direzioni differiscono di {a}°", "Guarda da qui", "Torna alla Via Lattea", "Osservatore", "tutto si allontana dall'osservatore: non c'è un centro (legge di Hubble, illustrazione)", "Noi", "il colore indica anche la distanza: le distanze sono calcolate dallo spostamento verso il rosso", "Moto / fondo cosmico (misurato)", "Attrazione delle galassie (calcolata)"],
+  nl: ["Roodverschuivingskleuren", "Onze beweging en aantrekking", "Roodverschuiving", "reis van het licht", "Onze beweging ten opzichte van de achtergrondstraling · 370 km/s (gemeten, Planck)", "Aantrekking van de sterrenstelsels (berekend uit {n} stelsels)", "de richtingen verschillen {a}°", "Bekijk van hieruit", "Terug naar de Melkweg", "Waarnemer", "alles verwijdert zich van de waarnemer: er is geen middelpunt (wet van Hubble, illustratie)", "Wij", "de kleur is ook de afstand: de afstanden zijn berekend uit de roodverschuiving", "Beweging t.o.v. achtergrond (gemeten)", "Aantrekking van stelsels (berekend)"],
+  pt: ["Cores do desvio para o vermelho", "O nosso movimento e a atração", "Desvio para o vermelho", "viagem da luz", "O nosso movimento em relação à radiação cósmica de fundo · 370 km/s (medido, Planck)", "Atração das galáxias (calculada a partir de {n} galáxias)", "as direções diferem {a}°", "Ver daqui", "Voltar à Via Láctea", "Observador", "tudo se afasta do observador: não há centro (lei de Hubble, ilustração)", "Nós", "a cor também é a distância: as distâncias são calculadas a partir do desvio para o vermelho", "Movimento / fundo cósmico (medido)", "Atração das galáxias (calculada)"],
+  pl: ["Kolory przesunięcia ku czerwieni", "Nasz ruch i przyciąganie", "Przesunięcie ku czerwieni", "podróż światła", "Nasz ruch względem promieniowania tła · 370 km/s (zmierzony, Planck)", "Przyciąganie galaktyk (obliczone z {n} galaktyk)", "kierunki różnią się o {a}°", "Zobacz stąd", "Powrót do Drogi Mlecznej", "Obserwator", "wszystko oddala się od obserwatora: nie ma środka (prawo Hubble'a, ilustracja)", "My", "kolor to także odległość: odległości obliczono z przesunięcia ku czerwieni", "Ruch względem tła (zmierzony)", "Przyciąganie galaktyk (obliczone)"],
+  zh: ["红移着色", "我们的运动与引力", "红移", "光行时间", "我们相对宇宙背景辐射的运动 · 370 km/s（实测，普朗克）", "星系的引力（由 {n} 个星系计算）", "两个方向相差 {a}°", "从这里看", "返回银河系", "观察者", "一切都在远离观察者：宇宙没有中心（哈勃定律，示意）", "我们", "颜色也代表距离：距离由红移算出", "相对背景辐射的运动（实测）", "星系引力（计算）"],
+  ja: ["赤方偏移の色分け", "私たちの運動と引力", "赤方偏移", "光の旅", "宇宙背景放射に対する私たちの運動 · 370 km/s（観測、プランク）", "銀河の引力（{n} 個の銀河から計算）", "方向の差 {a}°", "ここから見る", "天の川銀河に戻る", "観測者", "すべてが観測者から遠ざかる：宇宙に中心はない（ハッブルの法則、イラスト）", "私たち", "色は距離も表す：距離は赤方偏移から計算", "背景放射に対する運動（観測）", "銀河の引力（計算）"],
+};
+function rsRGB(cz) {
+  if (cz <= 0) return RS_STOPS[0][1]; const L = RS_STOPS[RS_STOPS.length - 1]; if (cz >= L[0]) return L[1];
+  const k = RS_STOPS.findIndex((s) => s[0] > cz), [a, A] = RS_STOPS[k - 1], [b, B] = RS_STOPS[k], w = (cz - a) / (b - a);
+  return A.map((x, i) => Math.round(x + (B[i] - x) * w));
+}
+const RS_BINS = 14, RS_COLS = Array.from({ length: RS_BINS }, (_, i) => `rgb(${rsRGB(((i + 0.5) / RS_BINS) * RS_MAX).join(",")})`);
+
+const RedshiftMixin = {
+  rsT(i) { return (RS_T[this.lang] || RS_T.en)[i]; },
+  /* galaxies split into colour bins by redshift as seen from the observer (us: measured; another galaxy: Hubble's law) */
+  rsBins(cz) {
+    const o = this.czObs?.v || null, key = o ? o.join() : "us";
+    if (this.rsCache?.key === key && this.rsCache.gal === cz.gal) return this.rsCache.bins;
+    const G = cz.gal, bins = Array.from({ length: RS_BINS }, () => []), kms = RS_H0 / (RS_MLY_PER_MPC * 1e6 * AU_LY); // km/s per AU of distance
+    for (let i = 0; i < G.length; i += 3) {
+      const d = o ? Math.hypot(G[i] - o[0], G[i + 1] - o[1], G[i + 2] - o[2]) : Math.hypot(G[i], G[i + 1], G[i + 2]);
+      bins[Math.min(RS_BINS - 1, Math.floor(((d * kms) / RS_MAX) * RS_BINS))].push(i);
+    }
+    this.rsCache = { key, gal: cz.gal, bins };
+    return bins;
+  },
+  drawRedshift(g, P, cz, a, on, dp) {
+    if (a <= 0.02) return; const sz = 1.6 * dp; g.globalAlpha = a * (this.ga ?? 1);
+    this.rsBins(cz).forEach((B, b) => { g.fillStyle = RS_COLS[b]; for (const i of B) { const q = P([cz.gal[i], cz.gal[i + 1], cz.gal[i + 2]]); if (on(q)) g.fillRect(q[0] - sz / 2, q[1] - sz / 2, sz, sz); } });
+    g.globalAlpha = 1;
+  },
+  /* the pull of the galaxies on us: Σ r̂/r² (computed once), and the direction of our motion against the CMB */
+  rsDipole(cz) {
+    if (this.rsDip?.gal === cz.gal) return this.rsDip;
+    const G = cz.gal, d = [0, 0, 0], r5 = 5e6 * AU_LY; let n = 0;
+    for (let i = 0; i < G.length; i += 3) { const x = G[i], y = G[i + 1], z = G[i + 2], r = Math.hypot(x, y, z); if (r < r5) continue; const k = 1 / (r * r * r); d[0] += x * k; d[1] += y * k; d[2] += z * k; n++; }
+    const e = ll2v(CMB_DIPOLE.dec, CMB_DIPOLE.ra), cmb = [e[0], e[1] * Math.cos(E2000) + e[2] * Math.sin(E2000), -e[1] * Math.sin(E2000) + e[2] * Math.cos(E2000)]; // equatorial → ecliptic
+    const pull = norm(d), ang = Math.acos(clamp(dot(pull, cmb), -1, 1)) * DEG;
+    return (this.rsDip = { gal: cz.gal, pull, cmb, ang, n });
+  },
+  drawArrow(g, a, b, col, dp, wd = 2) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 3) return; const ux = dx / l, uy = dy / l, h = Math.min(10 * dp, l * 0.35);
+    g.strokeStyle = col; g.fillStyle = col; g.lineWidth = wd * dp; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0] - ux * h * 0.6, b[1] - uy * h * 0.6); g.stroke();
+    g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] - ux * h - uy * h * 0.45, b[1] - uy * h + ux * h * 0.45); g.lineTo(b[0] - ux * h + uy * h * 0.45, b[1] - uy * h - ux * h * 0.45); g.closePath(); g.fill();
+  },
+  drawDipole(g, P, cz, a, rmax, dp, lab) {
+    if (a <= 0.02 || this.czObs) return; const D = this.rsDipole(cz), o = P([0, 0, 0]), len = rmax * 0.55;
+    const m = P(scale(D.cmb, len)), p = P(scale(D.pull, len));
+    g.globalAlpha = a; this.drawArrow(g, o, m, "#ff8a8a", dp, 2.2); this.drawArrow(g, o, p, "#7fd8ff", dp, 2.2); g.globalAlpha = 1;
+    const below = p[1] > m[1]; // each label on its own side of the two tips
+    lab(this.rsT(13), [m[0], m[1] + (below ? -12 : 15) * dp], { col: "#ffb0b0", size: 10.5, avoid: false });
+    lab(this.rsT(14), [p[0], p[1] + (below ? 15 : -12) * dp], { col: "#a8e6ff", size: 10.5, avoid: false });
+  },
+  /* seen from another galaxy: every galaxy flies away from the observer, faster the farther it is */
+  drawHubble(g, P, cz, a, dp, lab, on) {
+    const O = this.czObs; if (!O || a <= 0.02) return;
+    const G = cz.gal, o = O.v, step = 30; // every tenth galaxy gets an arrow
+    g.globalAlpha = 0.75 * a; g.lineWidth = dp;
+    for (let i = 0, k = 0; i < G.length; i += step, k++) {
+      const v = [G[i], G[i + 1], G[i + 2]], rel = [v[0] - o[0], v[1] - o[1], v[2] - o[2]], q = P(v); if (!on(q, 20)) continue;
+      const t = P([v[0] + rel[0] * 0.1, v[1] + rel[1] * 0.1, v[2] + rel[2] * 0.1]), d = len3(rel), cz1 = (d * RS_H0) / (RS_MLY_PER_MPC * 1e6 * AU_LY);
+      const col = RS_COLS[Math.min(RS_BINS - 1, Math.floor((cz1 / RS_MAX) * RS_BINS))];
+      g.strokeStyle = col; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(t[0], t[1]); g.stroke();
+      g.fillStyle = col; g.fillRect(t[0] - 1.2 * dp, t[1] - 1.2 * dp, 2.4 * dp, 2.4 * dp);
+    }
+    g.globalAlpha = 1;
+    const qo = P(o); // the Milky Way keeps its own "you are here" label
+    g.strokeStyle = "#ffffff"; g.lineWidth = 1.6 * dp; g.beginPath(); g.arc(qo[0], qo[1], 9 * dp, 0, 7); g.stroke();
+    lab(`👁 ${this.rsT(9)}`, [qo[0], qo[1] + 20 * dp], { col: "#ffffff", size: 11, weight: 600, avoid: false });
+  },
+  setObserver(cl) {
+    if (!cl) { this.czObs = null; this.rsCache = null; this.lastInfo = 0; this.dirty = true; if (this.sel) this.renderDetail(); this.unfocus(); return; }
+    this.czObs = { v: cl.v, n: cl.n, ref: cl }; this.rsCache = null; this.lastInfo = 0;
+    const h = { kind: "ccl", ref: cl }; this.go(h, { z: 200 / (5e8 * AU_LY) }); // a view half a billion light years across around the observer
+    if (this.sel) this.renderDetail(); this.dirty = true;
+  },
+  /* info rows at the galaxy scale */
+  rsRows(rows, L) {
+    const s = this.cfg.show; if (!(L > 12.2 && L < 15.6)) return;
+    if (s.redshift || this.czObs) {
+      const bar = `<span style="display:inline-block;width:70px;height:7px;border-radius:3px;vertical-align:middle;background:linear-gradient(90deg,${RS_STOPS.map(([c, x]) => `rgb(${x.join(",")}) ${((c / RS_MAX) * 100).toFixed(0)}%`).join(",")})"></span>`;
+      rows.push(`${this.esc(this.rsT(2))} ${bar} 0…${this.num(RS_MAX)} km/s · z 0…${this.num(RS_MAX / RS_C, 2)} · ${this.esc(this.rsT(3))} 0…${this.czLight((RS_MAX / RS_H0) * RS_MLY_PER_MPC * 1e6 * AU_LY)}`);
+      rows.push(`<i>${this.esc(this.czObs ? this.rsT(10) : this.rsT(12))}</i>`);
+    }
+    if (s.dipole && !this.czObs && chunkOk.deep) { const D = this.rsDipole(this.cosmos()); rows.push(`➤ <span style="color:#7fd8ff">${this.esc(this.rsT(5).replace("{n}", this.num(D.n)))}</span> · <span style="color:#ff9a9a">${this.esc(this.rsT(4))}</span> · ${this.esc(this.rsT(6).replace("{a}", this.num(D.ang, 0)))}`); }
+  },
+};
+
 /* ------------------------------------------------------------- Mars rovers
  * Routes and positions: NASA/JPL MMGIS layers for Mars 2020 and MSL (localization by the rover teams). Raw images:
  * the missions' public raw image feeds (NASA/JPL-Caltech). The route is thinned to points 10 m apart for drawing;
@@ -2101,7 +2224,7 @@ const RoverMixin = {
 const DEFAULTS = {
   zoom: 1, texture_size: 4096, max_fps: 30, nasa_api_key: "", transition_speed: 1, idle_return: 60, spin: 0, min_magnitude: 2.5,
   satellites: ["stations", "visual"], launches: 10, pass_min_elevation: 10,
-  show: { sky: true, temperature: false, wind: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
+  show: { sky: true, temperature: false, wind: false, redshift: false, dipole: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
 };
 const SHOW_KEYS = Object.keys(DEFAULTS.show);
 const SAT_GROUPS = ["stations", "visual", "starlink", "oneweb", "gps-ops", "galileo", "glo-ops", "beidou", "weather", "noaa", "geo", "science", "amateur"];
@@ -2291,7 +2414,7 @@ class HomeSpaceView extends HTMLElement {
       const pb = e.target.closest("[data-p]"); if (pb) { this.applyPreset(pb.dataset.p); this.renderLayers(); }
       if (e.target.closest(".rs")) { try { localStorage.removeItem("home-space-view:layers"); localStorage.removeItem("home-space-view:preset"); } catch (x) { /* ignore */ } this.setConfig(this._raw); this.renderLayers(); this.afterLayerChange(); }
     });
-    this.detailEl.addEventListener("click", (e) => { if (e.target.closest(".x")) { this.sel = null; this.detailEl.hidden = true; } if (e.target.closest(".fo") && this.sel) this.focusOn(this.sel); });
+    this.detailEl.addEventListener("click", (e) => { if (e.target.closest(".x")) { this.sel = null; this.detailEl.hidden = true; } if (e.target.closest(".fo") && this.sel) this.focusOn(this.sel); if (e.target.closest(".obs") && this.sel) this.setObserver(this.sel.ref); if (e.target.closest(".obsoff")) this.setObserver(null); });
     this.srcEl.addEventListener("click", (e) => { if (e.target.closest(".x")) this.srcEl.hidden = true; });
     this.renderSceneBtns();
     this.gl = new GlobeGL(this.cfg.texture_size);
@@ -2330,7 +2453,7 @@ class HomeSpaceView extends HTMLElement {
   }
   renderLayers() {
     const L = LY[this.lang] || LY.en, C = this.czT(), keys = [...(SCENE_LAYERS[this.scene] || LAYER_KEYS), ...(this.cfg.idle_return > 0 ? ["auto_return"] : [])];
-    const nm = (k) => (k === "auto_return" ? C.ret : SKY_LYR.includes(k) ? this.skyLy(k) : this.scene === "solar" && k === "labels" ? C.lyr[7] : k in CZ_LYR ? C.lyr[CZ_LYR[k]] : L[2][LAYER_KEYS.indexOf(k)]);
+    const nm = (k) => (k === "auto_return" ? C.ret : SKY_LYR.includes(k) ? this.skyLy(k) : RS_LYR.includes(k) ? this.rsT(RS_LYR.indexOf(k)) : this.scene === "solar" && k === "labels" ? C.lyr[7] : k in CZ_LYR ? C.lyr[CZ_LYR[k]] : L[2][LAYER_KEYS.indexOf(k)]);
     this.lyEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(L[0])}</h3>` + this.presetRow() +
       keys.map((k) => `<label><input type="checkbox" data-k="${k}" ${this.cfg.show[k] ? "checked" : ""}>${this.esc(nm(k))}</label>`).join("") + `<button class="rs">↺ ${this.esc(L[1])}</button>`;
   }
@@ -3262,6 +3385,7 @@ class HomeSpaceView extends HTMLElement {
     { const fz = this.flight ? (this.flight.e > 0.5 ? this.flight.to : this.flight.from) : this.focus; this.orbA = fz && this.globeOf(fz) ? clamp(Math.log10(this.zHand(fz) / z) / 1.2, 0, 1) : 1; } // orbits and labels give way to the globe
     if (this.focus && !this.flight && (L > { sun: 3.6, planet: 3.6, probe: 3.6, small: 3.6, cstar: 9, cgal: 13.4, ccl: 15.8 }[this.focus.kind] || (this.fpos && ["planet", "probe", "small"].includes(this.focus.kind) && rmax > 8 * len3(this.fpos)))) this.unfocus(true); // zoomed well out: back to the view centred on the Sun
     if (this.stgEl && !this.stgEl.hidden && this.czStage() !== this.stgAt) this.renderStages();
+    if (this.czObs && !this.flight && this.focus?.ref !== this.czObs.ref) { this.czObs = null; this.rsCache = null; this.lastInfo = 0; } // focus moved elsewhere
     if (s.stars) this.drawSky(g, K, d, L); // the sky backdrop belongs to the inside of the Milky Way
 
     /* ---- beyond the planets, far to near */
@@ -3281,9 +3405,12 @@ class HomeSpaceView extends HTMLElement {
     w = win(12.0, 15.7);
     if (w > 0) { // 2MRS galaxies and the big clusters
       const ly = pxAU * AU_LY; // the galaxies' light smoothed over ~10 million light years shows the walls, filaments and voids between them
-      this.glowPass(g, K, w, 1.6e7 * ly, (x) => blobs(x, cz.gal, "#ffd9a6", 0.22, Math.max(1.2e7 * ly, 3 * dp)));
-      g.globalCompositeOperation = "lighter"; dots(cz.gal, "#ffe9c4", 0.5 * w, 1.3); g.globalCompositeOperation = "source-over";
+      const rsOn = s.redshift || this.czObs; // coloured by redshift: the warm glow steps back
+      this.glowPass(g, K, w, 1.6e7 * ly, (x) => blobs(x, cz.gal, "#ffd9a6", rsOn ? 0.1 : 0.22, Math.max(1.2e7 * ly, 3 * dp)));
+      if (rsOn) this.drawRedshift(g, P, cz, 0.9 * w, on, dp); else { g.globalCompositeOperation = "lighter"; dots(cz.gal, "#ffe9c4", 0.5 * w, 1.3); g.globalCompositeOperation = "source-over"; }
       for (const cl of cz.clusters) { const q = P(cl.v); if (!on(q, 30)) continue; g.strokeStyle = `rgba(255,214,150,${0.7 * w})`; g.lineWidth = dp; g.beginPath(); g.arc(q[0], q[1], 6 * dp, 0, 7); g.stroke(); if (s.labels) lab(czName(cl.n, this.lang), [q[0], q[1] - 9 * dp], { col: "#ffe1b0" }); this.hits.push({ x: q[0], y: q[1], r: 8 * dp, kind: "ccl", ref: cl }); if (this.sel?.ref === cl) this.sel.pos = q; }
+      if (s.dipole) this.drawDipole(g, P, cz, w, rmax, dp, lab);
+      this.drawHubble(g, P, cz, w, dp, lab, on);
     }
     w = win(10.2, 13.4);
     if (w > 0) for (const ga of cz.local) { // Local Group galaxies at their size
@@ -3495,6 +3622,7 @@ class HomeSpaceView extends HTMLElement {
     if (this.view.zoom < 0.6) { // the cosmic zoom: where we are, how big the view is, how long light takes to cross it
       const C = this.czT(), i = this.czStage(), w = 400 / this.view.zoom, L = Math.log10(w / 2), rows = [`${this.focus ? `⌖ <b>${this.esc(this.focusName(this.focus))}</b> · ` : "☉ "}<b>${C.st[i]}</b>`, `${C.view} <b>${this.czDist(w)}</b> · ${C.light} <b>${this.czLight(w)}</b>`];
       if (L > 12.2 && L < 15.6) rows.push(`${this.num(COSMOS_GAL.length * 0.75 / 6 | 0)} ${C.gal} · 2MRS (Huchra et al. 2012)`);
+      this.rsRows(rows, L);
       if ((L > 7.8 && L < 11.6) || L > 14.4) rows.push(`<i>${L > 14.4 ? C.web : C.st[4]}: ${C.illus}</i>`);
       return rows;
     }
@@ -3596,6 +3724,7 @@ class HomeSpaceView extends HTMLElement {
       const C = this.czT(); title = czName(x.n, this.lang); sub = S.kind === "cgal" ? C.st[5] : C.st[6];
       h.push(`<b>${this.czCompact(x.mly * 1e6)} ${C.ly}</b>`);
       if (x.kly) h.push(`⌀ <b>${this.czCompact(x.kly * 1000)} ${C.ly}</b>`);
+      if (S.kind === "ccl" && this.scene === "solar") h.push(this.czObs?.ref === x ? `<button class="obsoff">↩ ${this.esc(this.rsT(8))}</button>` : `<button class="obs">👁 ${this.esc(this.rsT(7))}</button>`);
       note = S.kind === "cgal" ? "McConnachie 2012 (AJ 144, 4) and later measurements" : "published redshift distances";
     } else if (S.kind === "cme") {
       const F = (i) => this.fl(i), r = this.cmeFront(x, now); title = F(3); sub = `${x.src ? x.src + " · " : ""}${this.fmt("dt", x.t)}`;
@@ -3672,7 +3801,7 @@ class HomeSpaceViewEditor extends HTMLElement {
   }
 }
 if (!customElements.get("home-space-view-editor")) customElements.define("home-space-view-editor", HomeSpaceViewEditor);
-Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, SkyCamMixin, RoverMixin, WeatherMixin);
+Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, SkyCamMixin, RoverMixin, WeatherMixin, RedshiftMixin);
 if (!customElements.get("home-space-view")) customElements.define("home-space-view", HomeSpaceView);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "home-space-view"))

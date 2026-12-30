@@ -40,6 +40,7 @@ function parseCommand(s) {
   if (k === "home") return { home: true };
   if (k === "preset" || k === "style") return { preset: fold(rest) };
   if (k === "find" || k === "search" || k === "go") return { find: rest };
+  if (k === "observer" || k === "havaitsija") return { observer: rest || false };
   if (k === "layer" && w[1]) return { layers: { [w[1]]: !/^(off|false|0|no)$/i.test(w[2] || "on") } };
   if (k === "sky") {
     const c = { view: "sky" }, a = rest.split(/\s+/);
@@ -105,6 +106,16 @@ const ControlMixin = {
       const sc = view === "moon" || view === "mars" ? view : "earth", lat = clamp(+c.lat, -90, 90), lon = wrap180(+c.lon);
       if (c.text || c.marker) this.addMark(sc, lat, lon, c.text || "", c.duration);
       this.navigate(sc, () => this.glideTo(lat, lon, c.zoom != null ? +c.zoom : null));
+      return;
+    }
+    if (c.observer !== undefined) { // see the expanding universe from a galaxy cluster ("Coma", "Virgo"), or false: from us again
+      const q = c.observer, off = !q || /^(off|pois|false|0|no|us|me)$/i.test(String(q));
+      loadChunk("deep").then(() => this.navigate("solar", () => {
+        if (off) { this.setObserver(null); return; }
+        const f = fold(String(q)), names = (n) => (typeof n === "string" ? [n] : Object.values(n)).map(fold);
+        const cl = this.cosmos().clusters.find((x) => names(x.n).some((n) => n === f || n.startsWith(f) || n.includes(f)));
+        if (cl) this.setObserver(cl);
+      }), () => {});
       return;
     }
     if (c.find) { this.findGo(c.find); return; }

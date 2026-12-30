@@ -2,7 +2,7 @@
 const DEFAULTS = {
   zoom: 1, texture_size: 4096, max_fps: 30, nasa_api_key: "", transition_speed: 1, idle_return: 60, spin: 0, min_magnitude: 2.5,
   satellites: ["stations", "visual"], launches: 10, pass_min_elevation: 10,
-  show: { sky: true, temperature: false, wind: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
+  show: { sky: true, temperature: false, wind: false, redshift: false, dipole: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
 };
 const SHOW_KEYS = Object.keys(DEFAULTS.show);
 const SAT_GROUPS = ["stations", "visual", "starlink", "oneweb", "gps-ops", "galileo", "glo-ops", "beidou", "weather", "noaa", "geo", "science", "amateur"];
@@ -192,7 +192,7 @@ class HomeSpaceView extends HTMLElement {
       const pb = e.target.closest("[data-p]"); if (pb) { this.applyPreset(pb.dataset.p); this.renderLayers(); }
       if (e.target.closest(".rs")) { try { localStorage.removeItem("home-space-view:layers"); localStorage.removeItem("home-space-view:preset"); } catch (x) { /* ignore */ } this.setConfig(this._raw); this.renderLayers(); this.afterLayerChange(); }
     });
-    this.detailEl.addEventListener("click", (e) => { if (e.target.closest(".x")) { this.sel = null; this.detailEl.hidden = true; } if (e.target.closest(".fo") && this.sel) this.focusOn(this.sel); });
+    this.detailEl.addEventListener("click", (e) => { if (e.target.closest(".x")) { this.sel = null; this.detailEl.hidden = true; } if (e.target.closest(".fo") && this.sel) this.focusOn(this.sel); if (e.target.closest(".obs") && this.sel) this.setObserver(this.sel.ref); if (e.target.closest(".obsoff")) this.setObserver(null); });
     this.srcEl.addEventListener("click", (e) => { if (e.target.closest(".x")) this.srcEl.hidden = true; });
     this.renderSceneBtns();
     this.gl = new GlobeGL(this.cfg.texture_size);
@@ -231,7 +231,7 @@ class HomeSpaceView extends HTMLElement {
   }
   renderLayers() {
     const L = LY[this.lang] || LY.en, C = this.czT(), keys = [...(SCENE_LAYERS[this.scene] || LAYER_KEYS), ...(this.cfg.idle_return > 0 ? ["auto_return"] : [])];
-    const nm = (k) => (k === "auto_return" ? C.ret : SKY_LYR.includes(k) ? this.skyLy(k) : this.scene === "solar" && k === "labels" ? C.lyr[7] : k in CZ_LYR ? C.lyr[CZ_LYR[k]] : L[2][LAYER_KEYS.indexOf(k)]);
+    const nm = (k) => (k === "auto_return" ? C.ret : SKY_LYR.includes(k) ? this.skyLy(k) : RS_LYR.includes(k) ? this.rsT(RS_LYR.indexOf(k)) : this.scene === "solar" && k === "labels" ? C.lyr[7] : k in CZ_LYR ? C.lyr[CZ_LYR[k]] : L[2][LAYER_KEYS.indexOf(k)]);
     this.lyEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(L[0])}</h3>` + this.presetRow() +
       keys.map((k) => `<label><input type="checkbox" data-k="${k}" ${this.cfg.show[k] ? "checked" : ""}>${this.esc(nm(k))}</label>`).join("") + `<button class="rs">↺ ${this.esc(L[1])}</button>`;
   }
@@ -1163,6 +1163,7 @@ class HomeSpaceView extends HTMLElement {
     { const fz = this.flight ? (this.flight.e > 0.5 ? this.flight.to : this.flight.from) : this.focus; this.orbA = fz && this.globeOf(fz) ? clamp(Math.log10(this.zHand(fz) / z) / 1.2, 0, 1) : 1; } // orbits and labels give way to the globe
     if (this.focus && !this.flight && (L > { sun: 3.6, planet: 3.6, probe: 3.6, small: 3.6, cstar: 9, cgal: 13.4, ccl: 15.8 }[this.focus.kind] || (this.fpos && ["planet", "probe", "small"].includes(this.focus.kind) && rmax > 8 * len3(this.fpos)))) this.unfocus(true); // zoomed well out: back to the view centred on the Sun
     if (this.stgEl && !this.stgEl.hidden && this.czStage() !== this.stgAt) this.renderStages();
+    if (this.czObs && !this.flight && this.focus?.ref !== this.czObs.ref) { this.czObs = null; this.rsCache = null; this.lastInfo = 0; } // focus moved elsewhere
     if (s.stars) this.drawSky(g, K, d, L); // the sky backdrop belongs to the inside of the Milky Way
 
     /* ---- beyond the planets, far to near */
@@ -1182,9 +1183,12 @@ class HomeSpaceView extends HTMLElement {
     w = win(12.0, 15.7);
     if (w > 0) { // 2MRS galaxies and the big clusters
       const ly = pxAU * AU_LY; // the galaxies' light smoothed over ~10 million light years shows the walls, filaments and voids between them
-      this.glowPass(g, K, w, 1.6e7 * ly, (x) => blobs(x, cz.gal, "#ffd9a6", 0.22, Math.max(1.2e7 * ly, 3 * dp)));
-      g.globalCompositeOperation = "lighter"; dots(cz.gal, "#ffe9c4", 0.5 * w, 1.3); g.globalCompositeOperation = "source-over";
+      const rsOn = s.redshift || this.czObs; // coloured by redshift: the warm glow steps back
+      this.glowPass(g, K, w, 1.6e7 * ly, (x) => blobs(x, cz.gal, "#ffd9a6", rsOn ? 0.1 : 0.22, Math.max(1.2e7 * ly, 3 * dp)));
+      if (rsOn) this.drawRedshift(g, P, cz, 0.9 * w, on, dp); else { g.globalCompositeOperation = "lighter"; dots(cz.gal, "#ffe9c4", 0.5 * w, 1.3); g.globalCompositeOperation = "source-over"; }
       for (const cl of cz.clusters) { const q = P(cl.v); if (!on(q, 30)) continue; g.strokeStyle = `rgba(255,214,150,${0.7 * w})`; g.lineWidth = dp; g.beginPath(); g.arc(q[0], q[1], 6 * dp, 0, 7); g.stroke(); if (s.labels) lab(czName(cl.n, this.lang), [q[0], q[1] - 9 * dp], { col: "#ffe1b0" }); this.hits.push({ x: q[0], y: q[1], r: 8 * dp, kind: "ccl", ref: cl }); if (this.sel?.ref === cl) this.sel.pos = q; }
+      if (s.dipole) this.drawDipole(g, P, cz, w, rmax, dp, lab);
+      this.drawHubble(g, P, cz, w, dp, lab, on);
     }
     w = win(10.2, 13.4);
     if (w > 0) for (const ga of cz.local) { // Local Group galaxies at their size
@@ -1396,6 +1400,7 @@ class HomeSpaceView extends HTMLElement {
     if (this.view.zoom < 0.6) { // the cosmic zoom: where we are, how big the view is, how long light takes to cross it
       const C = this.czT(), i = this.czStage(), w = 400 / this.view.zoom, L = Math.log10(w / 2), rows = [`${this.focus ? `⌖ <b>${this.esc(this.focusName(this.focus))}</b> · ` : "☉ "}<b>${C.st[i]}</b>`, `${C.view} <b>${this.czDist(w)}</b> · ${C.light} <b>${this.czLight(w)}</b>`];
       if (L > 12.2 && L < 15.6) rows.push(`${this.num(COSMOS_GAL.length * 0.75 / 6 | 0)} ${C.gal} · 2MRS (Huchra et al. 2012)`);
+      this.rsRows(rows, L);
       if ((L > 7.8 && L < 11.6) || L > 14.4) rows.push(`<i>${L > 14.4 ? C.web : C.st[4]}: ${C.illus}</i>`);
       return rows;
     }
@@ -1497,6 +1502,7 @@ class HomeSpaceView extends HTMLElement {
       const C = this.czT(); title = czName(x.n, this.lang); sub = S.kind === "cgal" ? C.st[5] : C.st[6];
       h.push(`<b>${this.czCompact(x.mly * 1e6)} ${C.ly}</b>`);
       if (x.kly) h.push(`⌀ <b>${this.czCompact(x.kly * 1000)} ${C.ly}</b>`);
+      if (S.kind === "ccl" && this.scene === "solar") h.push(this.czObs?.ref === x ? `<button class="obsoff">↩ ${this.esc(this.rsT(8))}</button>` : `<button class="obs">👁 ${this.esc(this.rsT(7))}</button>`);
       note = S.kind === "cgal" ? "McConnachie 2012 (AJ 144, 4) and later measurements" : "published redshift distances";
     } else if (S.kind === "cme") {
       const F = (i) => this.fl(i), r = this.cmeFront(x, now); title = F(3); sub = `${x.src ? x.src + " · " : ""}${this.fmt("dt", x.t)}`;
@@ -1573,7 +1579,7 @@ class HomeSpaceViewEditor extends HTMLElement {
   }
 }
 if (!customElements.get("home-space-view-editor")) customElements.define("home-space-view-editor", HomeSpaceViewEditor);
-Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, SkyCamMixin, RoverMixin, WeatherMixin);
+Object.assign(HomeSpaceView.prototype, ControlMixin, SkyMixin, SkyCamMixin, RoverMixin, WeatherMixin, RedshiftMixin);
 if (!customElements.get("home-space-view")) customElements.define("home-space-view", HomeSpaceView);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === "home-space-view"))

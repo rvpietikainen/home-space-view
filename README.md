@@ -115,6 +115,23 @@ goes through Home Assistant, so the image is cached there and automations can us
 
 The `temperature` and `wind` layers show NOAA's GFS forecast for the hour nearest to now (1° grid, read straight from NOAA's open data on AWS, refreshed every 3 hours): the 2 m air temperature as colour from −40 to +40 °C and the 10 m wind as drifting particles, brighter where it blows harder. The info panel shows the forecast's valid time and the model's temperature and wind at home. These are model values on a 100 km grid, not measurements: coasts, valleys and towns differ.
 
+### Redshift, our motion, and the view from another galaxy
+
+At the galaxy-cluster scale of the solar system view, two layers in the ☰ menu add to the 7,000 2MRS galaxies:
+
+- **Redshift colours** colour each galaxy by its redshift, blue near, red far (0–30,000 km/s, z 0–0.1, light travel up to 1.4 billion years).
+  This is the measured redshift, but the card places the galaxies at distance = redshift / H0, so the colour also shows the distance.
+- **Our motion and pull** draws two arrows from the Milky Way: our motion relative to the cosmic microwave background
+  (370 km/s, measured by Planck) and the pull of the galaxies, computed here as the sum of r̂/r² over the galaxies. The two point
+  about 10° apart: the galaxies around us explain where we move. The sum counts every galaxy the same and does not correct for
+  the faint galaxies the survey misses, so the close match is partly luck; the published 2MRS dipole studies agree in direction.
+
+Tap a cluster and **See from here** (or the command `{"observer": "Coma"}`, `observer Coma`) moves the observer there: every
+galaxy gets an arrow away from the observer, longer and redder the farther it is. From any galaxy the expansion looks the same,
+so the universe has no centre. These arrows follow Hubble's law alone, without the galaxies' own motions (an illustration). The
+survey is still centred on us, so from far away the galaxies crowd around the Milky Way: that is where they were observed from,
+not where the middle is. **Back to the Milky Way** (or `{"observer": false}`) returns.
+
 ### Mars rovers
 
 On Mars, Perseverance and Curiosity are drawn where they are now, with the route they have driven since landing (NASA/JPL MMGIS
@@ -167,6 +184,7 @@ Without a helper, an automation can fire the event `home_space_view` with the co
 | `lat`, `lon`, `zoom` | A place on the Earth, or on the Moon or Mars with `view`. The view flies there along a great circle |
 | `text`, `duration` | A pulsing marker with this headline at `lat`/`lon`, shown for `duration` seconds (default 600) |
 | `find` | Search and go to the best match: planets, moons, small bodies, probes, stars, galaxies, cities, countries, Moon and Mars features and landing sites, the ISS |
+| `observer` | The name of a galaxy cluster (Virgo, Fornax, Hydra, Centaurus, Perseus, Coma, Great Attractor, Shapley) to see the expanding universe from there, or `false` to return to the Milky Way |
 | `az`, `alt`, `fov` | With `view: sky`: where to look (azimuth from north, altitude, field of view in degrees). With `lat`/`lon` the sky is seen from that place |
 | `follow` | With `view: sky`: keep the view on a planet, the Moon or a satellite, e.g. `{"view": "sky", "follow": "ISS"}` during a pass |
 | `time` | With `view: sky`: the sky at another time: `"22:00"` (today, or tomorrow if that is past), `"+3h"`, `"-1d"`, an ISO time, or `"now"` |
