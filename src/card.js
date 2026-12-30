@@ -78,6 +78,7 @@ class HomeSpaceView extends HTMLElement {
         mars: { v: { lat: 0, lon: 0, zoom: 1 }, t: { lat: 0, lon: 0, zoom: 1 } }, solar: { v: { lat: 55, lon: -90, zoom: 0.7 }, t: { lat: 55, lon: -90, zoom: 1 } }, sky: { v: { lat: 25, lon: 180, zoom: 1 }, t: { lat: 25, lon: 180, zoom: 1 } } };
       this.setScene("earth");
       if (this.gl && this.cfg.scene && this.cfg.scene !== "earth") this.enterScene(this.cfg.scene);
+      if (!this.autoRet()) { try { const r = JSON.parse(localStorage.getItem(this.lastKey()) || "null"); if (r && this.cam[r.sc] && [r.lat, r.lon, r.zoom].every(Number.isFinite)) this.restoreLast = r; } catch (e) { /* ignore */ } }
     }
     this.subscribeControl(h); this.watchControl(h);
   }
@@ -240,7 +241,7 @@ class HomeSpaceView extends HTMLElement {
   buildLabels() {
     const lang = this.lang || "en"; if (this.labelLang === lang) return; this.labelLang = lang;
     this.places = NE_PLACES.map((p) => ({ v: ll2v(p[0], p[1]), rank: p[2], name: p[4]?.[lang] || p[3] }));
-    let dn = null; try { dn = new Intl.DisplayNames([this.loc || "en"], { type: "region" }); } catch (e) { /* old browser */ }
+    let dn = null; try { dn = new Intl.DisplayNames([String(this.loc || "").toLowerCase().startsWith(lang) ? this.loc : lang, "en"], { type: "region" }); } catch (e) { /* old browser */ }
     this.countries = NE_COUNTRIES.map((c) => { let name = c[0]; try { name = dn?.of(c[0]) || c[0]; } catch (e) { /* unknown code */ } return { v: ll2v(c[1], c[2]), rank: c[3], name }; });
   }
   updateCredit() {
@@ -757,6 +758,8 @@ class HomeSpaceView extends HTMLElement {
     if (f < 1 && this.target.zoom <= 0.601 && this.scene === "moon") { if (this.overscroll(f, -1)) this.zoomOutOf(this.scene); return; }
     this.target.zoom = clamp(this.target.zoom * f, 0.6, { moon: 8, mars: 8, body: 8 }[this.scene] || 14);
   }
+  autoRet() { return this.cfg.idle_return > 0 && this.cfg.show.auto_return !== false; }
+  lastKey() { return "home-space-view:last:" + (this.cfg.control_id || location.pathname); }
   goHome() {
     if (this.scene === "sky") { Object.assign(this.target, { lat: 25, lon: 180, zoom: 1 }); this.skySel = null; this.skyFollow = null; }
     else if (this.scene === "moon") { const o = moonOrientation(days(Date.now())); Object.assign(this.target, { lat: o.earth[0], lon: o.earth[1], zoom: 1 }); }
@@ -780,7 +783,15 @@ class HomeSpaceView extends HTMLElement {
     const idle = sinceInput / 1000;
     if (this.queued) { const c = this.queued; this.queued = null; this.command(c); }
     this.stepPending(); this.stepGlide();
-    if (this.cfg.idle_return > 0 && this.cfg.show.auto_return !== false && !this.tour && !this.pending && !this.glide && Date.now() > (this.holdUntil || 0) && this.lastInput && idle > this.cfg.idle_return && idle < this.cfg.idle_return + 1) { const want = this.cfg.scene || "earth"; if (this.scene !== want) this.travel(want); else this.goHome(); }
+    if (this.restoreLast && !this.trip && !this.pending) { // auto-return off: start where this browser left the card
+      const r = this.restoreLast; this.restoreLast = null; if (r.sc !== this.scene) this.enterScene(r.sc);
+      Object.assign(this.target, { lat: r.lat, lon: r.lon, zoom: r.zoom }); Object.assign(this.view, { lat: r.lat, lon: r.lon });
+    }
+    if (!this.autoRet() && ts - (this.lastSave || 0) > 5000 && !this.trip && !this.leaving && !this.pending && !this.glide && !this.tour && ["earth", "moon", "mars", "solar", "sky"].includes(this.scene)) {
+      this.lastSave = ts; const T = this.target, k = JSON.stringify({ sc: this.scene, lat: +T.lat.toFixed(3), lon: +T.lon.toFixed(3), zoom: +T.zoom.toPrecision(4) });
+      if (k !== this.lastSaved) { this.lastSaved = k; try { localStorage.setItem(this.lastKey(), k); } catch (e) { /* private mode */ } }
+    }
+    if (this.autoRet() && !this.tour && !this.pending && !this.glide && Date.now() > (this.holdUntil || 0) && this.lastInput && idle > this.cfg.idle_return && idle < this.cfg.idle_return + 1) { const want = this.cfg.scene || "earth"; if (this.scene !== want) this.travel(want); else this.goHome(); }
     if (this.cfg.spin && idle > 5) this.target.lon = wrap180(this.target.lon + this.cfg.spin * dt);
     if (this.tour && this.scene === "solar") { // one decade every 2.5 s of wall time, whatever the frame rate
       const T0 = this.target; T0.zoom = this.view.zoom = Math.max(CZ_STAGES[7], this.tour.z0 * Math.pow(10, (-(performance.now() - this.tour.t0) * this.speed()) / 2500));

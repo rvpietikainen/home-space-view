@@ -181,7 +181,7 @@ const ControlMixin = {
   applyPreset(name, save = true) {
     const P = PRESETS[name]; if (!P) return;
     Object.assign(this.cfg.show, P.show); this.cfg.fx = P.fx; this.preset = name;
-    if (save) { try { localStorage.setItem("home-space-view:layers", JSON.stringify(P.show)); localStorage.setItem("home-space-view:preset", name); } catch (e) { /* private mode */ } }
+    if (save) { try { const keep = JSON.parse(localStorage.getItem("home-space-view:layers") || "{}"); localStorage.setItem("home-space-view:layers", JSON.stringify({ ...keep, ...P.show })); localStorage.setItem("home-space-view:preset", name); } catch (e) { /* private mode */ } }
     this.afterLayerChange(); if (this.lyEl && !this.lyEl.hidden) this.renderLayers();
   },
   fx() { return this.cfg.fx ?? 1; },
