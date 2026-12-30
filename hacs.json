@@ -1,0 +1,6 @@
+{
+  "name": "Home Space View",
+  "render_readme": true,
+  "filename": "home-space-view.js",
+  "homeassistant": "2024.1.0"
+}

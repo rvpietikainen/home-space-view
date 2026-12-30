@@ -1,0 +1,150 @@
+# Home Space View
+
+A live 3D Earth, Moon, Mars and solar system for your Home Assistant dashboard, centred on your home.
+
+- **Earth** in real sunlight, with the day/night line and city lights on the night side (NASA imagery)
+- **Zoom in** for coastlines, lakes, borders, country names and cities, plus sharper regional imagery loaded for the area you are looking at
+- **Today's clouds** (optional layer): the latest VIIRS true-colour images from NASA (NOAA-20 and NOAA-21, gaps filled from the day before) laid over the map, sharp also when zoomed in
+- **Satellites** from CelesTrak, propagated in the browser with SGP4. Tap one to see its orbit, ground track and its next visible passes over your home
+- **ISS:** position, ground track and the next time you can see it from your home (sunlit station, dark sky, above 10°)
+- **Rocket launches** from Launch Library 2: pads, countdowns and an **estimated** ascent path. A launch in progress is animated with its T+ time, and webcast links appear when available
+- **The Moon:** tap it in the sky, or use the ☾ button, for a 3D Moon with the real phase and libration, maria and craters, Apollo, Luna, Chang'e, Chandrayaan-3, SLIM and other landing sites, moonrise and moonset, distance and upcoming phases
+- **Mars:** the side that faces Earth right now, with its real phase, IAU feature names, every landing site from Mars 3 to Perseverance and Zhurong, the season (Lₛ) and the local solar time at Perseverance and Curiosity (Mars24 algorithm), distance, light time, when Mars is in your night sky and the next opposition
+- **Solar system:** planets in their true directions on a log distance scale, so Mercury and Voyager 1 fit on one screen. 14 spacecraft from NASA/JPL Horizons (Voyager 1 and 2, Pioneer 10 and 11, New Horizons, Parker Solar Probe, Solar Orbiter, BepiColombo, Juno, Europa Clipper, Juice, Lucy, Psyche, Hera) with their recent paths. Tap a planet or a probe for distances and light time, tap the Sun for the latest NASA SDO image and today's solar flares. Also the asteroid belt with its Kirkwood gaps, Jupiter's Trojans, the Kuiper belt, 21 comets, dwarf planets and asteroids on their JPL orbits, and the heliosphere
+- **Zoom out to the edge of the observable universe:** keep zooming out of the solar system, or press ▶ for the journey (one power of ten every 2.5 seconds): heliosphere, Oort cloud, the 29 nearest stars in their real places, the Milky Way seen from above with a "you are here" marker, the Local Group, 7,000 real galaxies from the 2MASS Redshift Survey and the big clusters, and finally the edge of the observable universe 46.5 billion light years away. The info panel shows the view's width and how long light takes to cross it
+- **Space weather:** X-ray flares from the GOES satellites (light fronts spreading at the speed of light in the solar system view; the Sun glows brighter and the sunlight on Earth strengthens during an M- or X-class flare, with the radio blackout level), coronal mass ejections from NASA DONKI drawn as cones in their measured direction, and the WSA-Enlil forecast of when one reaches Earth
+- **Sunlight:** soft light streaming from the Sun's direction onto the day side; the Sun itself in the sky, or a glow on the screen edge on its side
+- **Sky events** (📅): eclipses with visibility from your home, meteor shower peaks with moonlight, equinoxes and solstices, moon phases, oppositions, launches and the next ISS pass
+- **Layers menu** (☰) in the card to turn layers on and off without editing the dashboard, with its own layers in each view (Earth, Moon, Mars, solar system); the choice is remembered per browser
+- **Aurora** forecast (NOAA OVATION) drawn on the globe, the Kp index and the chance of aurora at your home
+- **Earthquakes** from the last 24 hours (USGS). The newest pulse; tap one for details
+- Your **household** (`person.*` with GPS) shown wherever they are
+- Sunrise, sunset and day length, including midnight sun and polar night
+- **Real stars** in every view: all 9,096 naked-eye stars of the Yale Bright Star Catalogue and the glow of the Milky Way from 2.5 million Tycho-2 stars, in their true places, turned to match Earth's rotation, the ecliptic, or the Moon's and Mars's own rotation
+- Drag to rotate, pinch or scroll to zoom, double-tap to return home, tap things for details
+- **14 languages:** English, Finnish, Swedish, Norwegian, Danish, German, French, Spanish, Italian, Dutch, Portuguese, Polish, Chinese and Japanese. Country and city names follow the language
+
+It is one JavaScript file with no dependencies, and it needs WebGL2.
+
+## Installation
+
+**HACS:** HACS → ⋮ → *Custom repositories* → add `https://github.com/rvpietikainen/home-space-view` as type **Dashboard** → install *Home Space View*.
+
+**Manual:** copy `dist/home-space-view.js` to `/config/www/`, then add it under *Settings → Dashboards → ⋮ → Resources* as `/local/home-space-view.js` (JavaScript module).
+
+## Configuration
+
+```yaml
+type: custom:home-space-view
+```
+
+That is enough: the view centres on the location set in Home Assistant. Everything can also be set in the visual editor.
+
+| Option | Default | Description |
+|---|---|---|
+| `latitude`, `longitude` | Home Assistant location | Centre of the view and the home marker |
+| `height` | `480px`; fills the cell in sections views and the screen in panel views | Card height, e.g. `600px` |
+| `zoom` | `1` | Starting zoom (0.6–14) |
+| `scene` | `earth` | Start view: `earth`, `moon`, `mars` or `solar` |
+| `language` | Home Assistant language | e.g. `fi`, `sv`, `de` |
+| `entities` | all `person.*` | People or trackers to show (need `latitude`/`longitude`) |
+| `satellites` | `[stations, visual]` | CelesTrak groups, e.g. `starlink`, `gps-ops`, `galileo`, `weather`, `geo`, `science`, `amateur` |
+| `launches` | `10` | Upcoming launches to fetch (0 = off) |
+| `pass_min_elevation` | `10` | Lowest elevation counted as a visible pass (°) |
+| `min_magnitude` | `2.5` | Smallest earthquake shown |
+| `texture_size` | `4096` | Global Earth image width; `2048` for slow devices |
+| `max_fps` | `30` | Frame rate while you interact (idle: 4 fps, 10 fps during a launch) |
+| `idle_return` | `60` | Seconds before returning to the start view (0 = never) |
+| `spin` | `0` | Slow rotation in °/s when idle |
+| `transition_speed` | `1` | Speed of flights and transitions (0.25–8) |
+| `satellite_source` | CelesTrak | URL template for orbital elements in CelesTrak CSV format, `{group}` = group name. Use your own cache or proxy if many devices in your network show the card |
+| `launch_source` | `https://ll.thespacedevs.com/2.3.0` | Launch Library 2 base URL, e.g. your own caching proxy |
+| `nasa_api_key` | `DEMO_KEY` | Key for NASA's API (coronal mass ejections). DEMO_KEY allows 30 requests an hour per IP address; the card asks at most once every 3 hours per browser. A free key: [api.nasa.gov](https://api.nasa.gov/) |
+| `show` | all on except `grid` and `today` | Layers: `night_lights`, `today`, `aurora`, `iss`, `satellites`, `launches`, `moon`, `mars`, `solar`, `sun`, `earthquakes`, `people`, `home`, `stars`, `info`, `borders`, `labels`, `grid`; solar system: `orbits`, `probes`, `belts`, `small_bodies`, `space_weather`, `heliosphere`; Moon and Mars: `sites`. `moon`, `mars` and `solar` also turn those views on or off. The in-card ☰ menu overrides these per browser |
+
+```yaml
+type: custom:home-space-view
+satellites: [stations, visual, starlink]
+show:
+  earthquakes: false
+  grid: true
+```
+
+## What is measured and what is computed
+
+Some things on the globe are fetched data and some are computed by the card:
+
+| Shown | How |
+|---|---|
+| Earth and night imagery, today's clouds, Moon and Mars surfaces, the Sun | Fetched images (NASA) |
+| Aurora forecast, Kp, earthquakes, launch schedule | Fetched data (NOAA, USGS, Launch Library 2) |
+| Satellite and ISS positions, visible passes | **Computed** with SGP4 from CelesTrak orbital elements. Accurate to about a kilometre for fresh elements; deep-space orbits (GPS, GEO) use a simplified model |
+| Sun, Moon, phases, rise/set, libration | **Computed** with low-precision formulas, accurate to a fraction of a degree or about a minute |
+| Planets | **Computed** from JPL Keplerian elements (Standish), within about 0.01 AU of JPL Horizons for 1800–2050 |
+| Spacecraft | **Precomputed** positions from JPL Horizons, embedded when the card is built (2024–2031) and interpolated |
+| Mars orientation, season, local time | **Computed:** IAU rotation model (agrees with JPL Horizons to about 0.01°) and Mars24 |
+| Eclipses, meteor shower peaks, equinoxes, oppositions | **Computed:** Meeus ch. 54 for eclipses (2026–2028 checked against published dates and times); IMO peak solar longitudes. Solar eclipse visibility from your home is an estimate; unclear cases show none |
+| Comets, dwarf planets, asteroids | **Computed:** two-body orbits from JPL Small-Body Database osculating elements (embedded). Good for a picture; perturbations by the planets are ignored |
+| Nearest stars, Local Group, galaxy clusters | Published positions and distances (embedded) |
+| 7,000 galaxies | **Derived** from the 2MASS Redshift Survey: distance = redshift / H0 (70 km/s/Mpc), so motions of the galaxies stretch nearby clusters along the line of sight |
+| Surfaces of Venus, the giant planets, Saturn's rings, stars and most small bodies in the close-up view | **Illustrations** from known band latitudes, colours and radii, labelled as such in the card. Mercury, Ceres, Vesta, Pluto and the Sun are real images |
+| Belt particles, Oort cloud, Milky Way arms, cosmic web beyond 2MRS | **Illustrations**, labelled as such in the card. The structure follows what is known (Kirkwood gaps, Trojans at L4/L5, plutinos, four spiral arms with a 12° pitch and a bar, the Sun 26,700 light years from the centre), dust lanes on the inner edges of the arms); the individual dots are random, and the glow is the same dots blurred. The Milky Way model has about 8,000 points for its 100–400 billion stars |
+| Heliosphere | **Model:** a simple shape fitted to the Voyager crossings (termination shock 84–94 AU, heliopause about 120 AU), nose towards the interstellar wind |
+| Coronal mass ejection fronts | **Model:** drag-based model (Vršnak et al. 2013) from the speed and direction NASA DONKI measured; the Earth arrival time shown is NASA's WSA-Enlil forecast |
+| Rocket trajectories | **Estimated.** Real trajectories are not published as open data. The card uses the pad, a typical inclination for the target orbit and a generic ascent profile, and the path is labelled as an estimate |
+
+## Data sources and licenses
+
+Your browser fetches all data directly from these free services. Only the request itself is sent to them. Your location and your Home Assistant data never leave your network.
+
+| Data | Source | License / terms |
+|---|---|---|
+| Earth imagery: Blue Marble Next Generation, Black Marble | [NASA GIBS](https://earthdata.nasa.gov/gibs) (NASA Earth Observatory, Suomi NPP VIIRS) | NASA imagery, no copyright. *We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).* |
+| Today's clouds: VIIRS NOAA-20 and NOAA-21 corrected reflectance, last two days | [NASA GIBS](https://earthdata.nasa.gov/gibs) | NASA imagery, no copyright |
+| Mars imagery: Viking MDIM 2.1 colour mosaic | [NASA Mars Trek](https://trek.nasa.gov/mars/) (NASA / JPL / USGS) | NASA mission data, no copyright |
+| Spacecraft positions (embedded) | [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) | U.S. Government work |
+| The Sun: latest AIA 193 Å image, X-ray flares | [NASA SDO](https://sdo.gsfc.nasa.gov/), [NOAA SWPC](https://www.swpc.noaa.gov/) GOES | Public domain. The image is loaded only when you tap the Sun |
+| Moon imagery: LRO WAC global mosaic | [NASA Moon Trek](https://trek.nasa.gov/moon/) (NASA / GSFC / Arizona State University) | NASA mission data, no copyright |
+| Aurora forecast (OVATION), planetary K-index | [NOAA SWPC](https://www.swpc.noaa.gov/) | U.S. Government work, public domain |
+| Earthquakes | [USGS](https://earthquake.usgs.gov/earthquakes/feed/) | U.S. Government work, public domain |
+| Orbital elements | [CelesTrak](https://celestrak.org/) | Free. Following the [usage policy](https://celestrak.org/usage-policy.php), each browser downloads a group at most every 12 h and backs off after errors |
+| Launches | [Launch Library 2](https://thespacedevs.com/llapi) by The Space Devs | Free API, 15 requests per hour. Responses are cached and shared between cards and tabs |
+| Coastlines, lakes, borders, countries, places (embedded) | [Natural Earth](https://www.naturalearthdata.com/) | Public domain. Made with Natural Earth |
+| City names in 14 languages (embedded) | [Wikidata](https://www.wikidata.org/) | CC0 1.0 |
+| Country names, date and time formats | Unicode CLDR, via the browser's `Intl` API | Unicode License |
+| Stars (embedded): positions, brightness, colour | [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html), 5th rev. ed. (Hoffleit & Warren 1991, NASA ADC V/50); names from the IAU Working Group on Star Names | Public domain |
+| Comets, dwarf planets, asteroids (embedded orbits) | [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) | Public domain (NASA/JPL) |
+| Galaxies (embedded, 7,000 rounded 3D positions) | [2MASS Redshift Survey](http://tdc-www.harvard.edu/2mrs/): J. P. Huchra et al., *The 2MASS Redshift Survey — Description and Data Release*, ApJS 199, 26 (2012). Redshifts from the 2MRS itself and from 6dFGS (D. H. Jones et al., MNRAS 399, 683, 2009), SDSS DR8 (H. Aihara et al., ApJS 193, 29, 2011), the Updated Zwicky Catalog (E. E. Falco et al., PASP 111, 438, 1999), RC3 (G. de Vaucouleurs et al., 1991) and the CfA Redshift Survey (J. P. Huchra et al., ApJS 121, 287, 1999). This publication makes use of data products from the Two Micron All Sky Survey, which is a joint project of the University of Massachusetts and the Infrared Processing and Analysis Center/California Institute of Technology, funded by the National Aeronautics and Space Administration and the National Science Foundation | Cited as the survey asks. Only derived, rounded positions are included, not the catalogue files |
+| Coronal mass ejections | [NASA DONKI](https://kauai.ccmc.gsfc.nasa.gov/DONKI/) (CCMC), through [api.nasa.gov](https://api.nasa.gov/) | U.S. Government work, public domain |
+| Nearest stars, Local Group | Published coordinates and distances (RECONS; A. W. McConnachie, AJ 144, 4, 2012) | Facts |
+| Milky Way glow (embedded 256 × 128 map of star density and mean colour) | Star counts from the [Tycho-2 Catalogue](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/tycho2.html): E. Høg et al., *The Tycho-2 Catalogue of the 2.5 million brightest stars*, A&A 355, L27 (2000), ESA; via NASA HEASARC | Cited; only the derived map is included |
+| Mercury, Ceres and Vesta imagery: MESSENGER MDIS and Dawn FC global mosaics | [NASA Trek](https://trek.nasa.gov/) (NASA / JHUAPL / CIW; NASA / JPL-Caltech / UCLA / MPS / DLR / IDA) | NASA mission data, no copyright |
+| Pluto (embedded 1024 × 512 grey map) | New Horizons LORRI/MVIC global mosaic, 300 m/px, [USGS Astrogeology](https://astrogeology.usgs.gov/) (NASA / JHUAPL / SwRI), July 2017 | NASA mission data, no copyright. The colour is estimated from brightness; south of about 31° S Pluto was dark during the flyby and is filled with a neutral tone (the card says so) |
+| The Sun close up: latest SDO/HMI continuum image | [Helioviewer](https://helioviewer.org/) (NASA / ESA), NASA SDO | Public data |
+| Rotation of the planets and small bodies | IAU WGCCRE: B. A. Archinal et al., *Celest. Mech. Dyn. Astr.* 130, 22 (2018) | Facts |
+| Lunar and Martian feature names | [IAU / USGS Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/) | Public domain |
+| ISS position (only if CelesTrak is unreachable) | [wheretheiss.at](https://wheretheiss.at/) | Free API |
+
+**Algorithms (implemented in this card):**
+- SGP4: F. R. Hoots and R. L. Roehrich, *Spacetrack Report No. 3* (1980); D. A. Vallado, P. Crawford, R. Hujsak and T. S. Kelso, *Revisiting Spacetrack Report #3*, AIAA 2006-6753
+- Sun and Moon: J. Meeus, *Astronomical Algorithms* (2nd ed., 1998), ch. 47 and 53; the *Astronomical Almanac* low-precision formulas
+- Eclipses: Meeus, ch. 54
+- Planets: E. M. Standish, *Keplerian Elements for Approximate Positions of the Major Planets*, NASA/JPL
+- Mars time: M. Allison and M. McEwen, *A post-Pathfinder evaluation of areocentric solar coordinates with improved timing recipes for Mars seasons/days*, Planetary and Space Science 48 (2000) 215–235; Mars rotation: IAU WGCCRE report 2000
+- Kepler's equation: Newton's method started from π (Charles & Tatum, Celestial Mechanics 69, 357, 1998)
+- CME propagation: B. Vršnak et al., *Propagation of interplanetary coronal mass ejections: the drag-based model*, Solar Physics 285, 295 (2013)
+- Meteor showers: International Meteor Organization, working list of visual meteor showers (peak solar longitudes, ZHR, radiants)
+
+No Wikipedia text, Wikimedia Commons images or other copyrighted material is used. Facts such as coordinates, dates and orbital parameters are not subject to copyright.
+
+## Building
+
+`dist/home-space-view.js` is built from `src/` by `python3 tools/build.py` (plain concatenation, no npm). The embedded map data comes from `tools/wikidata_labels.py` and `tools/build_data.py`, the spacecraft table from `tools/build_ephem.py` (queries JPL Horizons; rerun it to extend the table), the stars from `tools/build_stars.py` (Yale Bright Star Catalogue file as argument), the Milky Way glow from `tools/build_skyglow.py` (Tycho-2 file from HEASARC as argument) and the cosmos table from `tools/build_cosmos.py` (2MRS catalogue file as argument, queries the JPL Small-Body Database). The catalogue files are not part of this repository.
+
+## Translations
+
+The translations were written for this card and have not been checked by native speakers. Corrections are welcome: see `src/i18n.js`.
+
+## License
+
+MIT. See [LICENSE](LICENSE). Data sources keep their own terms, listed above.

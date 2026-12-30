@@ -1,0 +1,90 @@
+/* ------------------------------------------------------------------ cosmos
+ * Everything beyond the planets, in AU, ecliptic J2000, centred on the Sun.
+ * Measured: stars, Local Group, clusters (published coordinates), 2MRS galaxies (redshift distances), small-body orbits (JPL SBDB).
+ * Illustrations (labelled so in the card): belt particles (the real structure: Kirkwood gaps, Trojans at L4/L5, plutinos, classical
+ * belt; the individual dots are random), the Oort cloud, the Milky Way's arms, and the cosmic web beyond the 2MRS survey. */
+const AU_LY = 63241.077, AU_MLY = 6.3241077e10, LY_EDGE = 46.5e9;
+const CZ_STAGES = [1, 0.5, 1.33e-3, 2.1e-4, 3.95e-8, 9e-10, 3.5e-12, 5.7e-14]; // zoom of each stage in the solar view
+const DIVE_Z = 600; // solar-view zoom at which Earth and Mars hand over to their own views
+const CZ_MIN = 5e-14;
+
+function czRng(seed) { let s = seed; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; r.g = () => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(6.2832 * r()); return r; }
+function czName(n, lang) { return typeof n === "string" ? n : n[lang] || n.en; }
+
+/* Kepler's equation for any elliptical orbit, M in [0, 2π). Newton's method started from π converges for every M and e < 1
+   (Charles & Tatum 1998); a negative M with that start does not, which made Halley's comet jump about. */
+function kepE(M, e) { M = ((M % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); let E = e < 0.8 ? M : Math.PI; for (let k = 0; k < 40; k++) { const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); E -= dE; if (Math.abs(dE) < 1e-11) break; } return E; }
+/* SBDB osculating elements, two-body: [name, kind, a, e, i, Ω, ω, M, epoch JD, n °/d]; d = days since J2000 (TT) */
+function sbXYZ(o, d, Eover) {
+  const [, , a, e, i, Om, w, M0, ep, n] = o;
+  let E = Eover;
+  if (E == null) E = kepE(wrap360(M0 + n * (2451545 + d - ep)) * RAD, e);
+  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const cw = Math.cos(w * RAD), sw = Math.sin(w * RAD), cO = Math.cos(Om * RAD), sO = Math.sin(Om * RAD), ci = Math.cos(i * RAD), si = Math.sin(i * RAD);
+  return [(cw * cO - sw * sO * ci) * xp + (-sw * cO - cw * sO * ci) * yp, (cw * sO + sw * cO * ci) * xp + (-sw * sO + cw * cO * ci) * yp, sw * si * xp + cw * si * yp];
+}
+
+function decodeI16(b64) { const bin = atob(b64), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return new Int16Array(b.buffer); }
+
+/* belt particles as [a, e, i, Ω, ϖ, L0]; positions follow from the mean motion, so the belts turn at the right speed */
+function makeBelts() {
+  const r = czRng(4242), main = [], kuiper = [], trojans = [];
+  const gaps = [2.502, 2.825, 2.958, 3.279]; // Kirkwood gaps: 3:1, 5:2, 7:3 and 2:1 resonances with Jupiter
+  while (main.length < 1100) { const a = 2.1 + 1.25 * Math.pow(r(), 0.85); if (gaps.some((g) => Math.abs(a - g) < 0.028) || a > 3.3) continue; main.push([a, 0.2 * r() * r(), Math.abs(r.g()) * 7, r() * 360, r() * 360, r() * 360]); }
+  for (let k = 0; k < 360; k++) trojans.push([5.203 + 0.08 * r.g(), (k % 2 ? 60 : -60) + 13 * r.g(), Math.abs(r.g()) * 11, r() * 360]); // [a, offset from Jupiter, i, Ω]
+  for (let k = 0; k < 900; k++) {
+    const u = r();
+    if (u < 0.28) kuiper.push([39.4 + 0.25 * r.g(), 0.1 + 0.2 * r(), Math.abs(r.g()) * 11, r() * 360, r() * 360, r() * 360]); // plutinos (3:2 with Neptune)
+    else if (u < 0.85) kuiper.push([42 + 6 * r(), 0.08 * r(), Math.abs(r.g()) * (r() < 0.6 ? 2.5 : 12), r() * 360, r() * 360, r() * 360]); // classical belt, cold and hot
+    else kuiper.push([50 + 60 * r() * r(), 0.3 + 0.35 * r(), Math.abs(r.g()) * 16, r() * 360, r() * 360, r() * 360]); // scattered disc
+  }
+  return { main, kuiper, trojans };
+}
+function beltXYZ(p, d) {
+  const [a, e, i, Om, varpi, L0] = p, n = 0.9856076686 / Math.pow(a, 1.5), L = (L0 + n * d) * RAD, Mx = L - varpi * RAD;
+  const lam = L + 2 * e * Math.sin(Mx), rr = a * (1 - e * Math.cos(Mx)), z = rr * Math.sin(i * RAD) * Math.sin(lam - Om * RAD);
+  return [rr * Math.cos(lam), rr * Math.sin(lam), z];
+}
+
+/* the Milky Way seen from outside (illustration): 4-arm logarithmic spiral, pitch 12°, bar, bulge and disc; the Sun 26,700 ly from the
+   centre between the Sagittarius and Perseus arms. Galactic frame from the IAU galactic centre and north pole directions. */
+function makeMilkyWay() {
+  const r = czRng(1977), gc = norm([-0.05488, -0.99382, -0.09647]), Z = norm([-0.86767, -0.00035, 0.49714]), X = norm(add(gc, Z, -dot(gc, Z))), Y = cross(Z, X);
+  const R0 = 26700, C = scale(X, R0), tp = Math.tan(12 * RAD), pts = [], typ = [];
+  const put = (R, phi, z, t) => { const u = add(scale(X, -Math.cos(phi)), Y, Math.sin(phi)), v = add(add(C, u, R), Z, z); pts.push(v[0] * AU_LY, v[1] * AU_LY, v[2] * AU_LY); typ.push(t); };
+  for (let k = 0; k < 4; k++) for (let j = 0; j < 1100; j++) { const R = 10000 * Math.pow(5.2, r()), phi = (k * Math.PI) / 2 - Math.log(R / 22600) / tp + 0.11 * r.g(); put(Math.max(3000, R + 900 * r.g()), phi, 280 * r.g(), 0); }
+  for (let j = 0; j < 700; j++) { const R = -11000 * Math.log(1 - 0.95 * r()), phi = r() * 6.2832; put(R, phi, 500 * r.g(), 1); }
+  const bar = 27 * RAD; for (let j = 0; j < 600; j++) { const s = 15000 * (2 * r() - 1), w = 2200 * r.g(); const u = add(scale(X, -Math.cos(bar)), Y, Math.sin(bar)), v = add(add(add(C, u, s), cross(Z, u), w), Z, 900 * r.g()); pts.push(v[0] * AU_LY, v[1] * AU_LY, v[2] * AU_LY); typ.push(2); }
+  for (let j = 0; j < 500; j++) put(Math.abs(3200 * r.g()), r() * 6.2832, 2200 * r.g(), 2);
+  // dust lanes on the inner (concave) edges of the arms, and star-forming (H II) regions along them
+  for (let k = 0; k < 4; k++) for (let j = 0; j < 500; j++) { const R = 10000 * Math.pow(5.2, r()), phi = (k * Math.PI) / 2 - Math.log(R / 22600) / tp + 0.05 * r.g(); put(Math.max(3000, R * 0.9 + 350 * r.g()), phi, 120 * r.g(), 3); }
+  for (let k = 0; k < 4; k++) for (let j = 0; j < 45; j++) { const R = 12000 * Math.pow(4, r()), phi = (k * Math.PI) / 2 - Math.log(R / 22600) / tp + 0.06 * r.g(); put(R + 500 * r.g(), phi, 100 * r.g(), 4); }
+  return { p: new Float64Array(pts), t: new Uint8Array(typ), C: scale(C, AU_LY), G: [X, Y, Z] }; // G: galactic axes (to the centre, l = 90°, north pole)
+}
+
+/* Oort cloud (illustration): 2,000–100,000 AU, the inner (Hills) part flattened towards the ecliptic */
+function makeOort() { const r = czRng(1950), out = []; for (let k = 0; k < 1500; k++) { const R = 2000 * Math.pow(50, r()), z = 2 * r() - 1, a = r() * 6.2832, q = Math.sqrt(1 - z * z), f = R < 20000 ? 0.45 : 1; out.push(R * q * Math.cos(a), R * q * Math.sin(a), R * z * f); } return new Float64Array(out); }
+
+/* cosmic web beyond the 2MRS survey (illustration): random nodes joined to their nearest neighbours, galaxies strewn along the filaments */
+function makeWeb() {
+  const r = czRng(1965), N = 220, nodes = [];
+  while (nodes.length < N) { const R = 1.6e9 + (LY_EDGE * 0.97 - 1.6e9) * Math.cbrt(r()), z = 2 * r() - 1, a = r() * 6.2832, q = Math.sqrt(1 - z * z); nodes.push([R * q * Math.cos(a), R * q * Math.sin(a), R * z]); }
+  const pts = [];
+  for (const A of nodes) {
+    const near = nodes.filter((B) => B !== A).sort((B1, B2) => len3(add(B1, A, -1)) - len3(add(B2, A, -1))).slice(0, 3);
+    for (const B of near) { const L = len3(add(B, A, -1)), n = Math.min(60, Math.round(L / 6e8)); for (let k = 0; k < n; k++) { const t = r(), sp = 1.5e8 * (1 + 2 * Math.sin(Math.PI * t)); pts.push(A[0] + (B[0] - A[0]) * t + sp * r.g(), A[1] + (B[1] - A[1]) * t + sp * r.g(), A[2] + (B[2] - A[2]) * t + sp * r.g()); } }
+    for (let k = 0; k < 14; k++) pts.push(A[0] + 2e8 * r.g(), A[1] + 2e8 * r.g(), A[2] + 2e8 * r.g());
+  }
+  return new Float64Array(pts.map((x) => x * AU_LY));
+}
+
+function buildCosmos() {
+  const g16 = decodeI16(COSMOS_GAL), gal = new Float64Array(g16.length);
+  for (let i = 0; i < g16.length; i++) gal[i] = g16[i] * AU_MLY;
+  return {
+    stars: COSMOS_STARS.map(([n, x, y, z, ly, sp]) => ({ n, v: [x * AU_LY, y * AU_LY, z * AU_LY], ly, sp })),
+    local: COSMOS_LOCAL.map(([n, x, y, z, mly, kly]) => ({ n, v: [x * AU_MLY, y * AU_MLY, z * AU_MLY], mly, kly })),
+    clusters: COSMOS_CLUSTERS.map(([n, x, y, z, mly]) => ({ n, v: [x * AU_MLY, y * AU_MLY, z * AU_MLY], mly })),
+    gal, belts: makeBelts(), mw: makeMilkyWay(), oort: makeOort(), web: null, // the web is built the first time it is needed
+  };
+}
