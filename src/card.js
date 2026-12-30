@@ -94,9 +94,10 @@ class HomeSpaceView extends HTMLElement {
   lt(sec) { return sec < 3600 ? `${Math.floor(sec / 60)} min ${Math.round(sec % 60)} s` : `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min`; }
   t(k, vars) { let s = (STR[this.lang] || STR.en)[k] ?? STR.en[k]; if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace("{" + a + "}", b); return s; }
   get loc() { return { zh: "zh-CN", nb: "nb-NO" }[this.lang] || this.lang; }
+  fmtFar(ms) { return this.fmt(Math.abs(ms - Date.now()) < 300 * 864e5 ? "dt" : "dty", ms); } // with the year when it is not near
   fmt(kind, ms) {
     const tz = this._hass?.config?.time_zone, key = kind + this.lang;
-    const opts = { time: { hour: "2-digit", minute: "2-digit" }, day: { weekday: "short", day: "numeric", month: "short" }, dt: { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }, date: { year: "numeric", month: "long", day: "numeric" } }[kind];
+    const opts = { time: { hour: "2-digit", minute: "2-digit" }, day: { weekday: "short", day: "numeric", month: "short" }, dt: { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }, dty: { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }, date: { year: "numeric", month: "long", day: "numeric" } }[kind];
     this._fmts ||= {};
     try { this._fmts[key] ||= new Intl.DateTimeFormat(this.loc, { ...opts, timeZone: tz }); } catch (e) { this._fmts[key] ||= new Intl.DateTimeFormat(this.loc, opts); }
     return this._fmts[key].format(ms);
@@ -466,6 +467,20 @@ class HomeSpaceView extends HTMLElement {
   }
   /* focus in the solar view: the view centres on an object (and follows it) instead of the Sun */
   focusable(k) { return ["sun", "planet", "probe", "small", "cstar", "cgal", "ccl"].includes(k); }
+  /* small bodies: the built-in list plus, from the integration, the interstellar objects and those passing Earth (with their
+     JPL approach time and distance as an 11th item). Kept while the state objects stay the same, so drawing allocates nothing. */
+  smallBodies() {
+    const st = this._hass?.states || {}, a = st["sensor.home_space_view_next_close_approach"]?.attributes?.orbits, b = st["sensor.home_space_view_interstellar_objects"]?.attributes?.orbits;
+    if (this.sbC && this.sbC.a === a && this.sbC.b === b && this.sbC.s === SMALL_BODIES) return this.sbC.list; // the list arrives with the deep chunk
+    const list = SMALL_BODIES.slice(), num = (r) => /^(\d+) /.exec(r[0])?.[1];
+    const ism = b?.length ? b.map((r) => (r[10] ? r : [...r, INTERSTELLAR.find((x) => x[0].split("/")[0] === r[0].split("/")[0])?.[10] || { est: 1 }])) : INTERSTELLAR;
+    for (const r of ism.concat(Array.isArray(a) ? a : [])) { // a built-in one (Apophis) gets the approach data instead of a twin
+      const n = num(r), i = n ? list.findIndex((x) => num(x) === n) : -1;
+      if (i >= 0 && i < SMALL_BODIES.length) list[i] = [...list[i].slice(0, 10), { ...r[10], n: r[0] }]; else list.push(r); // n: its JPL name, for find
+    }
+    if (this.sbC) this.sIdx = null; // the search index lists them
+    this.sbC = { a, b, s: SMALL_BODIES, list }; return list;
+  }
   focusPos(f, d) { const r = f.ref; return f.kind === "sun" ? [0, 0, 0] : f.kind === "planet" ? planetXYZ(PLANETS[r], d) : f.kind === "probe" ? probeXYZ(r, d) : f.kind === "small" ? sbXYZ(r, d) : r.v; }
   focusName(f) { return f.kind === "sun" ? this.ss("n")[0] : f.kind === "planet" ? this.ss("n")[f.ref + 1] : f.kind === "probe" ? f.ref.name : f.kind === "small" ? f.ref[0] : czName(f.ref.n, this.lang); }
   speed() { return clamp(+this.cfg.transition_speed || 1, 0.25, 8); }
@@ -579,8 +594,8 @@ class HomeSpaceView extends HTMLElement {
     if (h.kind === "sun") return { ...BODY.sun, h: { kind: "sun" }, key: "sun", kind: "sun", name: n[0], tex: "b_sun" };
     if (h.kind === "planet") { const key = PLANETS[h.ref][0]; return BODY[key] && { ...BODY[key], h: { kind: h.kind, ref: h.ref }, key, kind: "planet", name: n[h.ref + 1], tex: "b_" + key }; }
     if (h.kind === "small") {
-      const row = h.ref, name = row[0].replace(/^\d+\s+/, ""), low = name.toLowerCase(), key = Object.keys(BODY).find((k) => low.includes(k));
-      const b = { look: "rock", col: "#8a8278", r: 1, ...(key ? BODY[key] : {}), h: { kind: "small", ref: row }, key: key || low, kind: "small", name, tex: "b_" + (key || low), comet: row[1] === 1, shape: !(key && BODY[key].tile) };
+      const row = h.ref, name = sbName(row[0]), low = name.toLowerCase(), key = Object.keys(BODY).find((k) => low.includes(k));
+      const b = { look: "rock", col: "#8a8278", r: row[10]?.r || 1, est: !!row[10]?.est || (row[10]?.ld != null && !key), ...(key ? BODY[key] : {}), h: { kind: "small", ref: row }, key: key || low, kind: "small", name, tex: "b_" + (key || low), comet: row[1] === 1, shape: !(key && BODY[key].tile) };
       b.shp = bodyShape(key, [...b.tex].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 2147483647, 7), b.r, b.comet); return b;
     }
     if (h.kind === "cstar") { const sp = h.ref.sp, rad = h.ref.rad; return { h: { kind: "cstar", ref: h.ref }, key: "star", kind: "star", name: czName(h.ref.n, this.lang), r: 695700 * (rad || STAR_R[sp] || 1), col: STAR_COL[sp] || "#fff", look: "star", est: !rad, tex: "b_star_" + sp }; }
@@ -682,10 +697,13 @@ class HomeSpaceView extends HTMLElement {
     const b = this.body; if (!b) return [];
     const B = BD[this.lang] || BD.en, S = this.ss(), C = this.czT(), d = days(Date.now()) + TT_UTC / 86400, pos = this.bodyPos(b, d), E = planetXYZ(PLANETS[2], d), dE = len3(add(pos, E, -1));
     const rot = b.rot ? 24 / Math.abs(b.rot[5] / 360) : null, dur = rot == null ? "" : rot < 48 ? `${Math.floor(rot)} h ${Math.round((rot % 1) * 60)} min` : `${this.num(rot / 24, 1)} d`;
-    const rows = [`● <b>${this.esc(b.name)}</b> · ${B.rad} <b>${this.num(b.r, b.r < 10 ? 2 : 0)} km</b>${dur ? ` · ${B.day} <b>${dur}</b>` : ""}`];
+    const rows = [`● <b>${this.esc(b.name)}</b> · ${B.rad} <b>${b.est && b.kind === "small" ? "≈ " : ""}${this.num(b.r, b.r < 10 ? 2 : 0)} km</b>${dur ? ` · ${B.day} <b>${dur}</b>` : ""}`];
     if (b.kind === "star") { const x = b.h.ref; rows.push(`<b>${this.num(x.ly, x.ly < 100 ? 2 : 0)} ${C.ly}</b> · ${C.cls} ${this.esc(x.cls || x.sp)}`); rows.push(`<i>${b.est ? B.est : B.illus}${x.far ? " · Wikipedia" : ""}</i>`); return rows; }
     rows.push(`${S.fromE} <b>${this.czDist(dE)}</b> · ${S.lt} <b>${this.czLight(dE)}</b>${b.kind === "sun" ? "" : ` · ${B.fromS} <b>${this.czDist(len3(pos))}</b>`}`);
     if (b.kind !== "sun") { const f = 1 / len3(pos) ** 2; rows.push(`☀ ${B.light.replace("{p}", `<b>${f >= 10 ? this.num(f, 0) + " ×" : f >= 1 ? this.num(f, 1) + " ×" : this.num(f * 100, f < 0.01 ? 2 : 1) + " %"}</b>`)}`); }
+    const xr = b.kind === "small" ? b.h.ref : null;
+    if (xr?.[3] >= 1) rows.push(`✧ ${C.ism} · ${C.vinf} <b>${this.num(29.7847 / Math.sqrt(-xr[2]), 1)} km/s</b>`);
+    if (xr?.[10]?.ld != null) rows.push(`☄ ${C.ca} <b>${this.fmtFar(Date.parse(xr[10].t))}</b> · <b>${this.num(xr[10].ld, 2)}</b> ${C.ld}`);
     if (b.kind === "sun") { this.spaceWxRows(rows); if (this.sdo?.img) rows.push(`<i>${B.surf}: SDO/HMI (NASA), ${B.sdo} · Helioviewer</i>`); return rows; }
     rows.push(`<i>${b.look === "trek" ? `${B.surf}: ${this.esc(b.credit)}` : b.look === "map" ? `${B.surf}: ${this.esc(b.credit)} · ${B.tint} · ${B.unimg.replace("{d}", -b.edge)}` : b.shp?.src != null ? B.shp.replace("{s}", b.shp.src || "") : b.shape && b.kind === "small" ? B.shape : B.illus}${b.comet ? ` · ${len3(pos) > 5 ? B.dorm : B.coma}` : ""}</i>`);
     return rows;
@@ -1318,13 +1336,13 @@ class HomeSpaceView extends HTMLElement {
       dots(pts, "#d8cbb0", 0.5, 1.2, 0, nm); dots(pts, "#d8c49a", 0.55, 1.2, nm, nt); dots(pts, "#aebfe0", 0.5, 1.2, nt);
       if (s.labels) { const jv = (jl + 60) * RAD; lab(C.belt, P([2.75 * 0.7, 2.75 * 0.7, 0]), { col: "rgba(230,215,185,.7)", size: 9.5 }); lab(C.trojans, P([5.2 * Math.cos(jv), 5.2 * Math.sin(jv), 0]), { col: "rgba(230,210,165,.7)", size: 9.5 }); if (220 / z > 44) lab(C.kuiper, P([-44 * 0.7, 44 * 0.7, 0]), { col: "rgba(185,205,240,.75)", size: 10 }); }
     }
-    if (s.small_bodies) for (const o of SMALL_BODIES) {
-      const kind = o[1], col = ["rgba(205,205,205,", "rgba(130,225,255,", "rgba(215,195,255,"][kind];
-      if (s.orbits && this.orbA > 0 && (this.sel?.ref === o || (kind === 2 && z < 3) || (kind === 0 && z > 2.5))) { g.globalAlpha = this.orbA; g.strokeStyle = col + (this.sel?.ref === o ? ".5)" : ".14)"); g.lineWidth = dp; path((k) => sbXYZ(o, d, (k / 240) * 2 * Math.PI), 240); g.globalAlpha = 1; }
+    if (s.small_bodies) for (const o of this.smallBodies()) {
+      const kind = o[1], ism = o[3] >= 1, ca = o[10]?.ld != null, col = ism ? "rgba(120,240,205," : ca ? "rgba(255,170,95," : ["rgba(205,205,205,", "rgba(130,225,255,", "rgba(215,195,255,"][kind];
+      if (s.orbits && this.orbA > 0 && (this.sel?.ref === o || ism || (ca && z > 8) || (kind === 2 && z < 3) || (kind === 0 && !ca && z > 2.5))) { g.globalAlpha = this.orbA; g.strokeStyle = col + (this.sel?.ref === o ? ".5)" : ".14)"); g.lineWidth = dp; path((k) => sbXYZ(o, d, (k / 240) * 2 * Math.PI), 240); g.globalAlpha = 1; }
       const v = sbXYZ(o, d), q = P(v); if (!on(q, 10)) continue; const r = len3(v);
       if (kind === 1 && r < 5) { const t = P(scale(v, 1 + Math.min(0.5, 0.25 / r))); g.strokeStyle = col + ".55)"; g.lineWidth = 1.6 * dp; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(t[0], t[1]); g.stroke(); } // tail away from the Sun
       this.dot(g, q, kind === 2 ? 2.2 : 1.7, col + ".95)");
-      if (s.labels && (kind !== 0 || z > 2.5)) lab(o[0].replace(/^\d+ /, ""), [q[0] + 5 * dp, q[1] + 3.5 * dp], { col: col + ".8)", size: 9, align: "left" });
+      if (s.labels && (kind !== 0 || ism || z > 2.5) && !(ca && !o[10].n && Date.parse(o[10].t) - Date.now() > 60 * 864e5 && this.sel?.ref !== o)) lab(sbName(o[0]), [q[0] + 5 * dp, q[1] + 3.5 * dp], { col: col + ".8)", size: 9, align: "left" });
       this.hits.push({ x: q[0], y: q[1], r: 6 * dp, kind: "small", ref: o }); if (this.sel?.ref === o) this.sel.pos = q;
     }
     const items = PLANETS.map((p, i) => ({ kind: "planet", ref: i, v: planetXYZ(p, d) }));
@@ -1468,6 +1486,7 @@ class HomeSpaceView extends HTMLElement {
   renderEvents() {
     const now = Date.now(), L = [...this.events()];
     for (const x of (this.launches || []).filter((x) => x.net > now).slice(0, 5)) L.push({ t: x.net, timed: x.precise, icon: "🚀", text: `${this.esc(x.mission)} · <i>${this.esc(x.rocket)}</i>` });
+    for (const o of this.smallBodies()) if (o[10]?.ld <= 1) { const t = Date.parse(o[10].t); if (t > now && t - now < 400 * 864e5) L.push({ t, timed: true, icon: "☄", text: `${this.esc(sbName(o[0]))} · ${this.num(o[10].ld, 2)} ${this.esc(this.czT().ld)}` }); }
     if (this.issPass) L.push({ t: this.issPass.vStart, timed: true, icon: "🛰", text: `ISS · ${Math.round(this.issPass.maxEl)}° · ${this.compass(this.issPass.azA)}→${this.compass(this.issPass.azB)}` });
     L.sort((a, b) => a.t - b.t);
     this.evEl.innerHTML = `<button class="x" title="${this.esc(this.t("close"))}">×</button><h3>${this.esc(this.ev("ev"))}</h3>` +
@@ -1518,11 +1537,13 @@ class HomeSpaceView extends HTMLElement {
       title = x.name; h.push(`<b>${this.num(gcDist(x.lat, x.lon, ...this.home))} km</b> · ${this.rel(x.changed)}`);
     } else if (S.kind === "small") {
       const C = this.czT(), [name, kind, a, e, inc] = x, d = days(now) + TT_UTC / 86400, v = sbXYZ(x, d), E = planetXYZ(PLANETS[2], d), SS2 = this.ss();
-      title = name; sub = C.kinds[kind];
+      title = sbName(name); sub = e >= 1 ? `${C.ism} · ${C.kinds[kind]}` : C.kinds[kind];
       h.push(`${SS2.fromS} <b>${this.num(len3(v), 2)} AU</b> · ${SS2.fromE} <b>${this.num(len3(add(v, E, -1)), 2)} AU</b>`);
-      h.push(`a <b>${this.num(a, 3)} AU</b> · e <b>${this.num(e, 3)}</b> · i <b>${this.num(inc, 1)}°</b>`);
-      h.push(`${SS2.period} <b>${this.num(Math.pow(a, 1.5), a < 3 ? 2 : 1)} ${SS2.yr}</b> · q <b>${this.num(a * (1 - e), 2)} AU</b> · Q <b>${this.num(a * (1 + e), 1)} AU</b>`);
-      note = "JPL Small-Body Database · two-body orbit";
+      if (x[10]?.ld != null) h.push(`${C.ca} <b>${this.fmtFar(Date.parse(x[10].t))}</b> · <b>${this.num(x[10].ld, 2)}</b> ${C.ld} (${this.num(x[10].ld * 384400, 0)} km)`);
+      h.push(`${e >= 1 ? "q" : "a"} <b>${this.num(e >= 1 ? a * (1 - e) : a, 3)} AU</b> · e <b>${this.num(e, 3)}</b> · i <b>${this.num(inc, 1)}°</b>`);
+      if (e >= 1) h.push(`${C.vinf} <b>${this.num(29.7847 / Math.sqrt(-a), 1)} km/s</b> · ${C.noret}`);
+      else h.push(`${SS2.period} <b>${this.num(Math.pow(a, 1.5), a < 3 ? 2 : 1)} ${SS2.yr}</b> · q <b>${this.num(a * (1 - e), 2)} AU</b> · Q <b>${this.num(a * (1 + e), 1)} AU</b>`);
+      note = "JPL Small-Body Database · two-body orbit" + (x[10]?.ld != null ? " · approach time and distance: JPL CNEOS (integrated)" : "") + (x[10]?.est ? " · size an estimate" : "");
     } else if (S.kind === "cstar") {
       const C = this.czT(); title = czName(x.n, this.lang); sub = `${C.cls} ${this.esc(x.cls || x.sp)}`;
       h.push(`<b>${this.num(x.ly, x.ly < 100 ? 2 : 0)} ${C.ly}</b> · ${this.num(x.ly * 0.306601, x.ly < 100 ? 2 : 0)} pc${x.rad ? ` · ⌀ <b>${this.num(x.rad * 2, x.rad < 10 ? 1 : 0)}</b> × ☉` : ""}`);

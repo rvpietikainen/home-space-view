@@ -14,12 +14,31 @@ function czName(n, lang) { return typeof n === "string" ? n : n[lang] || n.en; }
 /* Kepler's equation for any elliptical orbit, M in [0, 2π). Newton's method started from π converges for every M and e < 1
    (Charles & Tatum 1998); a negative M with that start does not, which made Halley's comet jump about. */
 function kepE(M, e) { M = ((M % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); let E = e < 0.8 ? M : Math.PI; for (let k = 0; k < 40; k++) { const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); E -= dE; if (Math.abs(dE) < 1e-11) break; } return E; }
-/* SBDB osculating elements, two-body: [name, kind, a, e, i, Ω, ω, M, epoch JD, n °/d]; d = days since J2000 (TT) */
+/* A small body's short name: "99942 Apophis" -> "Apophis", "153814 (2001 WN5)" -> "2001 WN5"; a provisional designation
+   such as "2026 XP5" stays whole (its first number is the year of discovery, not a catalogue number) */
+function sbName(s) { return /^\d{4} [A-Z]{2}\d*$/.test(s) ? s : /^\d+\s+\((.+)\)$/.exec(s)?.[1] || s.replace(/^\d+\s+/, ""); }
+
+/* Hyperbolic Kepler equation e sinh H − H = M, Newton from asinh(M/e); f is monotonic, so it converges for every M */
+function kepH(M, e) { let H = Math.asinh(M / e); for (let k = 0; k < 60; k++) { const dH = (e * Math.sinh(H) - H - M) / (e * Math.cosh(H) - 1); H -= dH; if (Math.abs(dH) < 1e-12) break; } return H; }
+
+/* The three interstellar objects known on 30.12.2026, JPL SBDB elements (heliocentric, two-body). A hyperbolic row has a < 0,
+   M = 0 at the perihelion time (in the epoch slot) and n = k/|a|^1.5. The last item: radius in km, an estimate (the nuclei are
+   unresolved; 3I/ATLAS between 0.16 and 2.8 km, Jewitt et al. 2025). The integration's list replaces this one when it has one. */
+const INTERSTELLAR = [["1I/ʻOumuamua",0,-1.272345,1.2011338,122.74171,24.59691,241.81054,0,2458006.00732,0.686746949,{"r":0.1,"est":1}],["2I/Borisov",1,-0.8514923,3.3564758,44.05264,308.14773,209.12369,0,2458826.05285,1.254391264,{"r":0.4,"est":1}],["3I/ATLAS",1,-0.2638835,6.1234674,175.24031,323.02518,128.79694,0,2460977.9418,7.270858064,{"r":1,"est":1}]];
+
+/* SBDB osculating elements, two-body: [name, kind, a, e, i, Ω, ω, M, epoch JD, n °/d]; d = days since J2000 (TT).
+   Eover draws the orbit: an eccentric anomaly 0..2π, or for a hyperbola the same range spread over the arc within 120 AU. */
 function sbXYZ(o, d, Eover) {
   const [, , a, e, i, Om, w, M0, ep, n] = o;
-  let E = Eover;
-  if (E == null) E = kepE(wrap360(M0 + n * (2451545 + d - ep)) * RAD, e);
-  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  let xp, yp;
+  if (e >= 1) {
+    const A = Math.abs(a), H = Eover != null ? (Eover / Math.PI - 1) * Math.acosh((1 + 120 / A) / e) : kepH(n * RAD * (2451545 + d - ep), e);
+    xp = A * (e - Math.cosh(H)); yp = A * Math.sqrt(e * e - 1) * Math.sinh(H);
+  } else {
+    let E = Eover;
+    if (E == null) E = kepE(wrap360(M0 + n * (2451545 + d - ep)) * RAD, e);
+    xp = a * (Math.cos(E) - e); yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  }
   const cw = Math.cos(w * RAD), sw = Math.sin(w * RAD), cO = Math.cos(Om * RAD), sO = Math.sin(Om * RAD), ci = Math.cos(i * RAD), si = Math.sin(i * RAD);
   return [(cw * cO - sw * sO * ci) * xp + (-sw * cO - cw * sO * ci) * yp, (cw * sO + sw * cO * ci) * xp + (-sw * sO + cw * cO * ci) * yp, sw * si * xp + cw * si * yp];
 }

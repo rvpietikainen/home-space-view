@@ -199,7 +199,7 @@ const ControlMixin = {
     PLANETS.forEach((p, i) => add(n[i + 1], [en[i + 1], p[0]], ["☿", "♀", "⊕", "♂", "♃", "♄", "⛢", "♆", "♇"][i], i === 2 ? () => this.navigate("earth", () => this.goHome()) : () => this.goBody({ kind: "planet", ref: i }), 0,
       i === 2 ? null : () => this.skyFind(en[i + 1]), solarFocus({ kind: "planet", ref: i })));
     add(this.t("moon"), ["moon", "luna"], "☾", () => this.navigate("moon", null), 0, () => this.skyFind("moon"), solarFocus({ kind: "planet", ref: 2 }));
-    for (const row of SMALL_BODIES) { const nmB = row[0].replace(/^\d+\s+/, ""), h = { kind: "small", ref: row }; add(nmB, [row[0]], "☄", () => this.goBody(h), 2, skyObj(h, nmB), solarFocus(h)); }
+    for (const row of this.smallBodies()) { const nmB = sbName(row[0]), h = { kind: "small", ref: row }; add(nmB, [row[0], row[10]?.n].filter(Boolean), "☄", () => this.goBody(h), 2, skyObj(h, nmB), solarFocus(h)); }
     for (const pr of PROBES) { const h = { kind: "probe", ref: pr }; add(pr.name, [], "🛰", () => this.goBody(h), 2, skyObj(h, pr.name), solarFocus(h)); }
     ["geo", "stars", "deep"].forEach((c) => this.useChunk(c)); // the index is rebuilt as each arrives
     const cz = this.cosmos(), nm = (x) => czName(x, this.lang), alt = (x) => (typeof x === "string" ? [] : Object.values(x));

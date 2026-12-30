@@ -128,6 +128,18 @@ real ones have more hills and hollows, and the surfaces are illustrations. Unmea
 lumpy shape (comets two lobes, as most nuclei seen so far) and say so. Comet nuclei are dark, about a third of the Moon's
 brightness; their coma and jets appear only within 5 AU of the Sun, and the panel says when a comet is too far for one.
 
+### Interstellar visitors and close approaches
+
+The three known interstellar objects, 1I/ʻOumuamua (2017), 2I/Borisov (2019) and 3I/ATLAS (2025), fly on their hyperbolic
+paths in green: they are not bound to the Sun and pass only once, and the panel gives their speed far from the Sun (26, 32
+and 58 km/s). Their sizes are estimates; the nuclei have never been resolved. With the
+[integration](https://github.com/rvpietikainen/home-space-view-integration) installed, a newly numbered one (4I…) appears by
+itself, and asteroids passing Earth appear in orange: those within 10 lunar distances in the next 60 days, and the known
+ones of about 35 m and up that come inside the Moon's distance in the next hundred years, such as Apophis on 13 April 2029
+at a tenth of the Moon's distance. Their panel gives JPL's time and distance for the pass. The time and distance are JPL's
+integrated predictions; the card's own dot follows a two-body orbit, which is right to a fraction of a degree for these
+far-off visitors but too coarse for the last hours of a close pass.
+
 ### Redshift, our motion, and the view from another galaxy
 
 At the galaxy-cluster scale of the solar system view, two layers in the ☰ menu add to the 7,000 2MRS galaxies:
@@ -168,7 +180,7 @@ The card can be driven by automations: fly to a place, a planet or a star, mark 
 
 With the companion [Home Space View integration](https://github.com/rvpietikainen/home-space-view-integration) installed, set
 `control_entity: sensor.home_space_view_command` and use the `home_space_view.show` action, which has a form in the automation editor.
-The integration also brings the triggers: geomagnetic storms, flares, aurora at home, visible ISS passes, earthquakes and a calendar of sky events.
+The integration also brings the triggers: geomagnetic storms, flares, aurora at home, visible ISS passes, earthquakes, asteroids passing Earth, a new interstellar object, and a calendar of sky events.
 
 Without it, create a text helper (Settings → Devices & services → Helpers → Text, max length 255), here `input_text.home_space_view`, and set it on the card:
 
@@ -257,7 +269,8 @@ Your browser fetches all data directly from these free services. Only the reques
 | Country names, date and time formats | Unicode CLDR, via the browser's `Intl` API | Unicode License |
 | Stars (embedded): positions, brightness, colour | [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html), 5th rev. ed. (Hoffleit & Warren 1991, NASA ADC V/50); names from the IAU Working Group on Star Names | Public domain |
 | Distances, spectral classes and radii of the 85 named stars (embedded) | Star boxes of the English Wikipedia articles, read by `tools/build_stardist.py` | CC BY-SA 4.0; the table in `src/stardist.js` is shared under the same licence, with its notice and each article named |
-| Comets, dwarf planets, asteroids (embedded orbits) | [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) | Public domain (NASA/JPL) |
+| Comets, dwarf planets, asteroids, interstellar objects (embedded orbits) | [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) | Public domain (NASA/JPL) |
+| Close approaches to Earth (with the integration) | [JPL CNEOS close-approach data](https://ssd-api.jpl.nasa.gov/doc/cad.html) | Public domain (NASA/JPL) |
 | Galaxies (embedded, 7,000 rounded 3D positions) | [2MASS Redshift Survey](http://tdc-www.harvard.edu/2mrs/): J. P. Huchra et al., *The 2MASS Redshift Survey — Description and Data Release*, ApJS 199, 26 (2012). Redshifts from the 2MRS itself and from 6dFGS (D. H. Jones et al., MNRAS 399, 683, 2009), SDSS DR8 (H. Aihara et al., ApJS 193, 29, 2011), the Updated Zwicky Catalog (E. E. Falco et al., PASP 111, 438, 1999), RC3 (G. de Vaucouleurs et al., 1991) and the CfA Redshift Survey (J. P. Huchra et al., ApJS 121, 287, 1999). This publication makes use of data products from the Two Micron All Sky Survey, which is a joint project of the University of Massachusetts and the Infrared Processing and Analysis Center/California Institute of Technology, funded by the National Aeronautics and Space Administration and the National Science Foundation | Cited as the survey asks. Only derived, rounded positions are included, not the catalogue files |
 | Coronal mass ejections | [NASA DONKI](https://kauai.ccmc.gsfc.nasa.gov/DONKI/) (CCMC), through [api.nasa.gov](https://api.nasa.gov/) | U.S. Government work, public domain |
 | Nearest stars, Local Group | Published coordinates and distances (RECONS; A. W. McConnachie, AJ 144, 4, 2012) | Facts |
