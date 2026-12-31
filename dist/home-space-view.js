@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; }, tz: (m) => { TZ_ZONES = m.TZ_ZONES; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=7f12e09e04`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=218f5b0bd1`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -3542,7 +3542,7 @@ class HomeSpaceView extends HTMLElement {
       if (cone) { g.strokeStyle = `rgba(${col},${(0.06 * ca * pulse).toFixed(3)})`; g.lineWidth = 2.5 * dp; poly(rim); g.stroke(); g.strokeStyle = `rgba(255,225,190,${(0.08 * ca).toFixed(3)})`; g.lineWidth = 0.7 * dp; poly(rim); g.stroke(); }
       g.globalCompositeOperation = prev;
       this.hits.push({ x: fq[0], y: fq[1], r: 10 * dp, kind: "cme", ref: c }); if (this.sel?.kind === "cme" && this.sel.ref.id === c.id) this.sel.pos = fq;
-      if (hot || n < 3) this.label(g, this.cmeLabel(c, now), fq[0] + 6 * dp, fq[1] - 6 * dp, { col: hot ? "#ffb39e" : "rgba(255,210,160,.85)", size: 9.5, weight: 500, avoid: true, align: "left" });
+      if (cone && (hot || n < 3)) this.label(g, this.cmeLabel(c, now), fq[0] + 6 * dp, fq[1] - 6 * dp, { col: hot ? "#ffb39e" : "rgba(255,210,160,.85)", size: 9.5, weight: 500, avoid: true, align: "left" });
     });
   }
   /* CMEs seen from the Earth view: thin streaks of particles coming in from the Sun's direction on screen, their heads glinting

@@ -1063,7 +1063,7 @@ class HomeSpaceView extends HTMLElement {
       if (cone) { g.strokeStyle = `rgba(${col},${(0.06 * ca * pulse).toFixed(3)})`; g.lineWidth = 2.5 * dp; poly(rim); g.stroke(); g.strokeStyle = `rgba(255,225,190,${(0.08 * ca).toFixed(3)})`; g.lineWidth = 0.7 * dp; poly(rim); g.stroke(); }
       g.globalCompositeOperation = prev;
       this.hits.push({ x: fq[0], y: fq[1], r: 10 * dp, kind: "cme", ref: c }); if (this.sel?.kind === "cme" && this.sel.ref.id === c.id) this.sel.pos = fq;
-      if (hot || n < 3) this.label(g, this.cmeLabel(c, now), fq[0] + 6 * dp, fq[1] - 6 * dp, { col: hot ? "#ffb39e" : "rgba(255,210,160,.85)", size: 9.5, weight: 500, avoid: true, align: "left" });
+      if (cone && (hot || n < 3)) this.label(g, this.cmeLabel(c, now), fq[0] + 6 * dp, fq[1] - 6 * dp, { col: hot ? "#ffb39e" : "rgba(255,210,160,.85)", size: 9.5, weight: 500, avoid: true, align: "left" });
     });
   }
   /* CMEs seen from the Earth view: thin streaks of particles coming in from the Sun's direction on screen, their heads glinting
