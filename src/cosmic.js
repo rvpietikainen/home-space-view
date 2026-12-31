@@ -133,7 +133,8 @@ const GAL_KEY = "home-space-view:2mrs";
 async function load2MRS() {
   try { const c = JSON.parse(localStorage.getItem(GAL_KEY) || "null"); if (c && Date.now() - c.at < 30 * 864e5) return decodeI16(c.b); } catch (e) { /* private mode */ }
   const q = (d) => `/viz-bin/asu-tsv?-source=J/ApJS/199/26/table3&-out=RAJ2000,DEJ2000,cz&-out.max=unlimited&cz=600..30000&ID=*${d}`;
-  for (const h of GAL_HOSTS) {
+  let last = ""; try { last = localStorage.getItem(GAL_KEY + ":host") || ""; } catch (e) { /* private mode */ }
+  for (const h of [...new Set([last, ...GAL_HOSTS].filter(Boolean))]) { // the host that answered last time first: a mirror stays fast while CDS is down
     if (h.startsWith("http:") && location.protocol === "https:") continue; // a secure page may not fetch over plain http
     try {
       const get = (d) => fetch(h + q(d), AbortSignal.timeout ? { signal: AbortSignal.timeout(45000) } : {}).then((r) => (r.ok ? r.text() : ""));
@@ -145,6 +146,7 @@ async function load2MRS() {
       const keep = rows.slice(0, 7000), g = new Int16Array(keep.length * 3), c = Math.cos(E2000), s = Math.sin(E2000);
       keep.forEach(([ra, de, cz], i) => { const d = (cz / 70) * 3.26156, v = scale(ll2v(de, ra), d); g[i * 3] = Math.round(v[0]); g[i * 3 + 1] = Math.round(v[1] * c + v[2] * s); g[i * 3 + 2] = Math.round(-v[1] * s + v[2] * c); });
       try { let bin = ""; const b = new Uint8Array(g.buffer); for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]); localStorage.setItem(GAL_KEY, JSON.stringify({ at: Date.now(), b: btoa(bin) })); } catch (e) { /* full or private: fetch again next time */ }
+      try { localStorage.setItem(GAL_KEY + ":host", h); } catch (e) { /* private mode */ }
       return g;
     } catch (e) { /* unreachable or too slow: next host */ }
   }

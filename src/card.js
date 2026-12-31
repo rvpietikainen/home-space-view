@@ -2,7 +2,7 @@
 const DEFAULTS = {
   zoom: 1, texture_size: 4096, max_fps: 30, nasa_api_key: "", transition_speed: 1, idle_return: 60, spin: 0, min_magnitude: 2.5,
   satellites: ["stations", "visual"], launches: 10, pass_min_elevation: 10,
-  show: { sky: true, temperature: false, wind: false, redshift: false, dipole: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, heliosphere: true, sites: true, auto_return: true },
+  show: { sky: true, temperature: false, wind: false, redshift: false, dipole: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, cme_cones: true, heliosphere: true, sites: true, auto_return: true },
 };
 const SHOW_KEYS = Object.keys(DEFAULTS.show);
 const SAT_GROUPS = ["stations", "visual", "starlink", "oneweb", "gps-ops", "galileo", "glo-ops", "beidou", "weather", "noaa", "geo", "science", "amateur"];
@@ -280,9 +280,16 @@ class HomeSpaceView extends HTMLElement {
   /* front of a CME in AU: drag-based model (Vršnak et al. 2013, Solar Phys. 285, 295): the ejection relaxes towards the solar wind speed w.
      w = 400 km/s and γ = 0.5e-7 /km (inside the published 0.2–2e-7 range) reproduce WSA-Enlil's arrival times for recent fast CMEs. */
   cmeFront(c, now) {
-    const t = (now - c.t21) / 1000, w = 400, gm = 0.5e-7, dv = c.v - w; if (t <= 0) return 0.1;
-    const r = (dv >= 0 ? Math.log(1 + gm * dv * t) : -Math.log(1 - gm * dv * t)) / gm + w * t;
-    return 0.1 + r / 149597870.7;
+    const at = (ms) => { const t = (ms - c.t21) / 1000, w = 400, gm = 0.5e-7, dv = c.v - w; if (t <= 0) return 0; return ((dv >= 0 ? Math.log(1 + gm * dv * t) : -Math.log(1 - gm * dv * t)) / gm + w * t) / 149597870.7; };
+    const r = at(now); if (!(c.arr > c.t21)) return 0.1 + r;
+    const ra = at(c.arr); return 0.1 + (ra > 0 ? r * 0.885 / ra : r); // with NASA's arrival time (WSA-Enlil) the front is timed to reach the Earth (~0.985 AU) then
+  }
+  /* how a CME meets the Earth: 2 = head on (inside the cone), 1 = a glancing blow, 0 = misses (or no forecast) */
+  cmeHit(c) { if (!c.arr) return 0; const sep = Math.acos(Math.cos(c.lat * RAD) * Math.cos(c.lon * RAD)) * DEG; return c.gb && sep > Math.min(60, c.ha) ? 1 : 2; }
+  cmeCol(c) { return ["255,180,110", "255,125,75", "255,60,50"][this.cmeHit(c)]; }
+  cmeLabel(c, now) {
+    const h = this.cmeHit(c), eta = (c.arr - now) / 36e5, when = !c.arr || eta < -12 ? "" : eta > 0 && eta < 48 ? ` → ${Math.max(1, Math.round(eta))} h` : ` → ${this.fmt(eta > 0 ? "day" : "time", c.arr)}`;
+    return `${this.fl(2)} ${this.num(c.v)} km/s${h === 1 ? ` · ${this.fl(5)}` : ""}${when}`;
   }
   xrLevel() { const x = this.xr; if (!x || Date.now() - Date.parse(x.time_tag) > 30 * 60e3) return 0; const c = x.current_class || ""; return c[0] === "X" ? 2 : c[0] === "M" ? 1 : 0; }
   setLayer(k, on) {
@@ -777,7 +784,7 @@ class HomeSpaceView extends HTMLElement {
     requestAnimationFrame((t) => this.frame(t));
     if (this.onScreen === false || document.hidden || !this.home || !this.gl || this.gl.broken) return;
     const sinceInput = performance.now() - (this.lastInput || 0), flying = this.scene === "earth" && this.launches?.some((L) => L.flying);
-    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving || this.glide || this.pending, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : this.scene === "solar" && this.cmeVis && this.cfg.show.space_weather ? 15 : Math.min(4, this.cfg.max_fps), fpsWant = Math.min(this.cfg.max_fps, Math.max(fps, this.wantFps || 0)); // a layer that moves asks for its own rate
+    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving || this.glide || this.pending, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : (this.cmeVis && this.cfg.show.space_weather && (this.scene === "solar" || this.scene === "earth")) || (this.scene === "solar" && this.tailVis) ? 15 : Math.min(4, this.cfg.max_fps), fpsWant = Math.min(this.cfg.max_fps, Math.max(fps, this.wantFps || 0)); // a layer that moves asks for its own rate
     if (ts - (this.lastFrame || 0) < 1000 / fpsWant && !this.dirty) return;
     const dt = Math.min(0.1, (ts - (this.lastFrame || ts)) / 1000); this.lastFrame = ts; this.dirty = false;
     const idle = sinceInput / 1000;
@@ -956,6 +963,7 @@ class HomeSpaceView extends HTMLElement {
     }
     if (s.wind) this.drawWind(g, K, z);
     if (s.sun) { g.globalAlpha = this.nearA(); this.drawSunlight(g, K, sun, z); g.globalAlpha = 1; }
+    this.cmeVis = false; if (s.space_weather) this.drawCmeEarth(g, K, sun, now, z);
     this.drawMarks(g, K, "earth");
     this.drawSats(g, K, now);
     if (s.launches) this.drawLaunches(g, K, now);
@@ -995,11 +1003,11 @@ class HomeSpaceView extends HTMLElement {
       const A = norm(cross(D, Math.abs(D[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), B = cross(D, A), ha = Math.min(60, c.ha) * RAD, rim = [];
       for (let k = 0; k <= 36; k++) { const f = (k / 36) * 2 * Math.PI, u = add(add(scale(D, Math.cos(ha)), A, Math.cos(f) * Math.sin(ha)), B, Math.sin(f) * Math.sin(ha)); rim.push(P(scale(u, r))); }
       const fq = P(scale(D, r)), L = Math.hypot(fq[0] - sc[0], fq[1] - sc[1]) || 1, al = clamp(1.5 - r / 2, 0.3, 1), hot = soon(c);
-      const col = hot ? "255,120,90" : "255,175,100", gr = g.createRadialGradient(sc[0], sc[1], 0, sc[0], sc[1], L * 1.08);
+      const col = this.cmeCol(c), hit = this.cmeHit(c), cone = this.cfg.show.cme_cones !== false, gr = g.createRadialGradient(sc[0], sc[1], 0, sc[0], sc[1], L * 1.08);
       // the cone: a faint shell, brighter towards the front, outlined from the Sun to the rim
-      gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.6, `rgba(${col},${0.025 * al})`); gr.addColorStop(1, `rgba(${col},${0.09 * al})`);
-      const H = hull([sc, ...rim]); g.fillStyle = gr; poly(H, true); g.fill();
-      g.strokeStyle = `rgba(${col},${0.28 * al})`; g.lineWidth = 0.8 * dp; poly(H, true); g.stroke();
+      const ca = (hit === 2 ? 1.6 : hit ? 1.2 : 0.75) * al;
+      gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.6, `rgba(${col},${0.012 * ca})`); gr.addColorStop(1, `rgba(${col},${0.05 * ca})`);
+      const H = hull([sc, ...rim]); if (cone) { g.fillStyle = gr; poly(H, true); g.fill(); g.strokeStyle = `rgba(${col},${0.13 * ca})`; g.lineWidth = 0.7 * dp; poly(H, true); g.stroke(); }
       const prev = g.globalCompositeOperation; g.globalCompositeOperation = "lighter"; g.lineCap = "round";
       // inside: now and then a jet of fire bursts from the Sun towards a new place in the cone, snakes a little, fades and is gone for a while
       const rad = Math.tan(ha), per = 7 - 2.5 * Math.min(1, c.v / 2000), u = T / per + n * 0.37, cyc = Math.floor(u), ph = u - cyc;
@@ -1021,12 +1029,53 @@ class HomeSpaceView extends HTMLElement {
       }
       // the front: a shock glowing where the ejection meets the solar wind
       const pulse = 0.75 + 0.25 * Math.sin(T * 2.4 + n);
-      g.strokeStyle = `rgba(${col},${(0.35 * al * pulse).toFixed(3)})`; g.lineWidth = 3.2 * dp; poly(rim); g.stroke();
-      g.strokeStyle = `rgba(255,225,190,${(0.5 * al).toFixed(3)})`; g.lineWidth = 0.9 * dp; poly(rim); g.stroke();
+      if (cone) { g.strokeStyle = `rgba(${col},${(0.2 * ca * pulse).toFixed(3)})`; g.lineWidth = 3 * dp; poly(rim); g.stroke(); g.strokeStyle = `rgba(255,225,190,${(0.22 * ca).toFixed(3)})`; g.lineWidth = 0.8 * dp; poly(rim); g.stroke(); }
       g.globalCompositeOperation = prev;
       this.hits.push({ x: fq[0], y: fq[1], r: 10 * dp, kind: "cme", ref: c }); if (this.sel?.kind === "cme" && this.sel.ref.id === c.id) this.sel.pos = fq;
-      if (hot || n < 3) this.label(g, `${this.fl(2)} ${this.num(c.v)} km/s${hot ? ` → ${this.fmt("day", c.arr)}` : ""}`, fq[0] + 6 * dp, fq[1] - 6 * dp, { col: hot ? "#ffb39e" : "rgba(255,210,160,.85)", size: 9.5, weight: 500, avoid: true, align: "left" });
+      if (hot || n < 3) this.label(g, this.cmeLabel(c, now), fq[0] + 6 * dp, fq[1] - 6 * dp, { col: hot ? "#ffb39e" : "rgba(255,210,160,.85)", size: 9.5, weight: 500, avoid: true, align: "left" });
     });
+  }
+  /* CMEs seen from the Earth view: a schematic front coming from the Sun's direction. Along the Sun–Earth line its distance is
+     squeezed (the last 0.8 AU fit into a few Earth radii on screen); sideways, its axis sits where the cone's real direction puts it, so a
+     CME that will hit has the Earth inside its front, a glancing blow brushes it with the edge, and the others pass by. */
+  drawCmeEarth(g, K, S, now, z) {
+    const vis = clamp((3.2 - z) / 1.2, 0, 1) * this.nearA(); if (vis <= 0 || !this.cmes?.length) return;
+    const o = K.proj([0, 0, 0]), qs = K.proj(S), qr = K.proj(K.R); if (!o || !qs || !qr) return;
+    const d = days(now), Np = bodyVec({ ra: 270, dec: 90 - 23.4393 }, d), V = norm(cross(S, Np)), Nq = cross(V, S), dp = K.dpr, T = performance.now() / 1000;
+    const Re = Math.hypot(qr[0] - o[0], qr[1] - o[1]), fs = dot(S, K.F), side = Math.sqrt(Math.max(0, 1 - fs * fs)); // Earth's radius on screen; how sideways the Sun is
+    let ex = qs[0] - o[0], ey = qs[1] - o[1]; const el = Math.hypot(ex, ey); if (el < 1e-3) { ex = -1; ey = 0; } else { ex /= el; ey /= el; } // towards the Sun on screen
+    const px = (v) => { const q = K.proj(v); return q ? [q[0] - o[0], q[1] - o[1]] : [0, 0]; }, Vs = px(V), Ns = px(Nq), Rw = 1.25 * Re, flat = Math.max(0.22, Math.abs(fs));
+    const prev = g.globalCompositeOperation; g.globalCompositeOperation = "lighter"; let any = false;
+    for (const c of this.cmes) {
+      const r = this.cmeFront(c, now), dl = 0.985 - r; if (dl > 0.8 || dl < -0.35 || now - c.t > 6 * 864e5) continue;
+      const sep = Math.acos(Math.cos(c.lat * RAD) * Math.cos(c.lon * RAD)), ha = Math.min(60, c.ha) * RAD, k = sep / ha; if (k > 3.2) continue;
+      const ul = Math.cos(c.lat * RAD) * Math.sin(c.lon * RAD), un = Math.sin(c.lat * RAD), uh = Math.hypot(ul, un) || 1, hit0 = this.cmeHit(c), off = 1.25 * (hit0 === 1 ? 0.95 : k); // Earth radii between the Earth and the front's centre: a glancing blow brushes the Earth with its edge
+      const along = (dl >= 0 ? 1.15 + 1.6 * Math.sqrt(dl / 0.8) : -1.2 - 2 * Math.sqrt(-dl / 0.35)) * Re * Math.max(0.3, side);
+      const cx = o[0] + ex * along + (Vs[0] * ul + Ns[0] * un) / uh * off, cy = o[1] + ey * along + (Vs[1] * ul + Ns[1] * un) / uh * off;
+      if (dl < 0 && Math.hypot(cx - o[0], cy - o[1]) < Re * 1.1) continue; // passed behind the Earth
+      const fade = (dl >= 0 ? Math.min(1, (0.8 - dl) / 0.15) : 1 + dl / 0.35) * vis * clamp((3.2 - k) / 1.2, 0, 1); if (fade <= 0.02) continue; any = true;
+      const col = this.cmeCol(c), hit = this.cmeHit(c), pulse = 0.8 + 0.2 * Math.sin(T * 2.2 + c.v), a0 = (hit === 2 ? 0.17 : hit ? 0.12 : 0.06) * fade, ang = Math.atan2(ey, ex);
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.scale(flat, 1); // the front: a disc facing the Sun, seen at an angle
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, Rw); gr.addColorStop(0, `rgba(${col},${(a0 * 0.25).toFixed(3)})`); gr.addColorStop(0.75, `rgba(${col},${(a0 * 0.6).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},${(a0 * pulse).toFixed(3)})`);
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, Rw, 0, 7); g.fill(); g.restore();
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.strokeStyle = `rgba(${col},${(2.2 * a0 * pulse).toFixed(3)})`; g.lineWidth = 1.2 * dp; g.beginPath(); g.ellipse(0, 0, Rw * flat, Rw, 0, 0, 7); g.stroke();
+      g.lineCap = "round"; for (let j = 0; j < 16; j++) { // wisps streaming on, away from the Sun
+        const h = Math.sin(j * 91.7 + c.v) * 43758.5, fr = h - Math.floor(h), y0 = (fr * 2 - 1) * Rw * 0.9, ph = (T * 0.3 + fr * 3 + j * 0.37) % 1, x0 = -ph * Re * 0.9;
+        g.strokeStyle = `rgba(${col},${(a0 * 1.8 * Math.sin(Math.PI * ph)).toFixed(3)})`; g.lineWidth = 2 * dp; g.beginPath(); g.moveTo(x0, y0 * Math.sqrt(1 - ph * 0.3)); g.lineTo(x0 - Re * 0.28, y0 * Math.sqrt(1 - ph * 0.3)); g.stroke(); }
+      g.restore();
+      if (c.arr && fade > 0.3) this.label(g, this.cmeLabel(c, now), clamp(cx, 110 * dp, K.W - 110 * dp), clamp(cy - Rw - 8 * dp, 20 * dp, K.H - 20 * dp), { col: hit === 2 ? "#ff9a8a" : "#ffbf9e", size: 10, weight: 500, avoid: true });
+    }
+    g.globalCompositeOperation = prev; if (any) this.cmeVis = true;
+  }
+  /* the Earth glows with aurora colours from three hours before a predicted CME arrival to twelve hours after it */
+  drawCmeImpact(g, K, P, d, now) {
+    const c = (this.cmes || []).find((x) => x.arr && now > x.arr - 3 * 36e5 && now < x.arr + 12 * 36e5); if (!c) return;
+    const dp = K.dpr, q = P(planetXYZ(PLANETS[2], d)), T = performance.now() / 1000, k = now < c.arr ? 1 - (c.arr - now) / (3 * 36e5) * 0.6 : 1 - ((now - c.arr) / (12 * 36e5)) * 0.7;
+    const R = (16 + 5 * Math.sin(T * 1.7)) * dp, gr = g.createRadialGradient(q[0], q[1], 2 * dp, q[0], q[1], R);
+    gr.addColorStop(0, `rgba(120,255,170,${(0.45 * k).toFixed(3)})`); gr.addColorStop(0.55, `rgba(90,230,150,${(0.18 * k).toFixed(3)})`); gr.addColorStop(1, "rgba(200,80,160,0)");
+    const prev = g.globalCompositeOperation; g.globalCompositeOperation = "lighter"; g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], R, 0, 7); g.fill();
+    g.strokeStyle = `rgba(150,255,190,${(0.5 * k).toFixed(3)})`; g.lineWidth = 1 * dp; g.beginPath(); g.arc(q[0], q[1], R * 0.62, 0, 7); g.stroke(); g.globalCompositeOperation = prev;
+    this.cmeVis = true;
   }
   /* sunlight: parallel rays streaming from the Sun's direction; they stop on the day side or pass the limb into space.
      The subsolar point (Sun overhead) gets a soft glow. Animated, so the card redraws at 10 fps while it is on. */
@@ -1101,7 +1150,9 @@ class HomeSpaceView extends HTMLElement {
     if (s.iss) {
       // ISS: ground track 45 min back and ahead, refreshed every 30 s
       if (!this.issTrack || now - this.issTrackT > 30e3) { this.issTrackT = now; this.issTrack = []; for (let t = now - 45 * 60e3; t <= now + 45 * 60e3; t += 30e3) { const p = this.issNow(t); if (p) this.issTrack.push(p.v); } }
-      if (this.issTrack.length > 1) { g.lineWidth = 1.6 * dp; g.setLineDash([5 * dp, 5 * dp]); g.strokeStyle = "rgba(130,220,255,.6)"; this.polyline(g, K, this.issTrack); g.setLineDash([]); }
+      if (this.issTrack.length > 1) { // the track ahead, and fainter the one already flown
+        const m = Math.round((now - this.issTrackT) / 30e3) + 90; g.lineWidth = 1.6 * dp; g.setLineDash([5 * dp, 5 * dp]);
+        g.strokeStyle = "rgba(130,220,255,.6)"; this.polyline(g, K, this.issTrack.slice(m)); g.strokeStyle = "rgba(130,220,255,.18)"; this.polyline(g, K, this.issTrack.slice(0, m + 1)); g.setLineDash([]); }
       const p = this.issNow(now); this.iss = p;
       if (p) {
         const pos = scale(p.v, 1 + p.alt / R_EARTH);
@@ -1392,19 +1443,25 @@ class HomeSpaceView extends HTMLElement {
       dots(pts, "#d8cbb0", 0.5, 1.2, 0, nm); dots(pts, "#d8c49a", 0.55, 1.2, nm, nt); dots(pts, "#aebfe0", 0.5, 1.2, nt);
       if (s.labels) { const jv = (jl + 60) * RAD; lab(C.belt, P([2.75 * 0.7, 2.75 * 0.7, 0]), { col: "rgba(230,215,185,.7)", size: 9.5 }); lab(C.trojans, P([5.2 * Math.cos(jv), 5.2 * Math.sin(jv), 0]), { col: "rgba(230,210,165,.7)", size: 9.5 }); if (220 / z > 44) lab(C.kuiper, P([-44 * 0.7, 44 * 0.7, 0]), { col: "rgba(185,205,240,.75)", size: 10 }); }
     }
-    if (s.small_bodies) for (const o of this.smallBodies()) {
+    this.tailVis = false; if (s.small_bodies) for (const o of this.smallBodies()) {
       const kind = o[1], ism = o[3] >= 1, ca = o[10]?.ld != null, col = ism ? "rgba(120,240,205," : ca ? "rgba(255,170,95," : ["rgba(205,205,205,", "rgba(130,225,255,", "rgba(215,195,255,"][kind];
       if (s.orbits && this.orbA > 0 && (this.sel?.ref === o || ism || (ca && z > 8) || (kind === 2 && z < 3) || (kind === 0 && !ca && z > 2.5))) { g.globalAlpha = this.orbA; g.strokeStyle = col + (this.sel?.ref === o ? ".5)" : ".14)"); g.lineWidth = dp; path((k) => sbXYZ(o, d, (k / 240) * 2 * Math.PI), 240); g.globalAlpha = 1; }
       const v = sbXYZ(o, d), q = P(v); if (!on(q, 10)) continue; const r = len3(v);
-      if (kind === 1 && r < 5) { const t = P(scale(v, 1 + Math.min(0.5, 0.25 / r))); g.strokeStyle = col + ".55)"; g.lineWidth = 1.6 * dp; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(t[0], t[1]); g.stroke(); } // tail away from the Sun
+      if (kind === 1 && r < 5) { // tail away from the Sun: a faint haze drifting outwards
+        const t = P(scale(v, 1 + Math.min(0.5, 0.25 / r))), dx = t[0] - q[0], dy = t[1] - q[1], Lt = Math.hypot(dx, dy), T = performance.now() / 1000, prev = g.globalCompositeOperation; g.globalCompositeOperation = "lighter";
+        if (Lt > 2 * dp) for (let j = 0; j < 9; j++) { const ph = (j / 9 + T * 0.12) % 1, x = q[0] + dx * ph, y = q[1] + dy * ph, R = (2 + Lt * 0.22 * ph) + 1.5 * dp, hz = g.createRadialGradient(x, y, 0, x, y, R);
+          hz.addColorStop(0, `rgba(150,215,255,${(0.16 * Math.sin(Math.PI * ph) * (1 - 0.5 * ph)).toFixed(3)})`); hz.addColorStop(1, "rgba(150,215,255,0)"); g.fillStyle = hz; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
+        g.globalCompositeOperation = prev; this.tailVis = true; }
       this.dot(g, q, kind === 2 ? 2.2 : 1.7, col + ".95)");
       if (s.labels && (kind !== 0 || ism || z > 2.5) && !(ca && !o[10].n && Date.parse(o[10].t) - Date.now() > 60 * 864e5 && this.sel?.ref !== o)) lab(sbName(o[0]), [q[0] + 5 * dp, q[1] + 3.5 * dp], { col: col + ".8)", size: 9, align: "left" });
       this.hits.push({ x: q[0], y: q[1], r: 6 * dp, kind: "small", ref: o }); if (this.sel?.ref === o) this.sel.pos = q;
     }
     const items = PLANETS.map((p, i) => ({ kind: "planet", ref: i, v: planetXYZ(p, d) }));
     if (s.probes) for (const pr of PROBES) { const v = probeXYZ(pr, d); if (!v) continue; items.push({ kind: "probe", ref: pr, v });
-      const span = len3(v) < 2 ? 150 : 730, st = Math.max(2, pr.step); g.strokeStyle = "rgba(255,207,110,.3)"; g.lineWidth = dp; path((k) => probeXYZ(pr, d - span + k * st), Math.floor(span / st)); }
-    if (s.space_weather) this.drawSpaceWeather(g, K, P, d, now);
+      const span = len3(v) < 2 ? 150 : 730, st = Math.max(2, pr.step), n = Math.floor(span / st), pts = []; g.lineWidth = dp; // the path behind it, fading into the past
+      for (let k = 0; k <= n; k++) { const w = probeXYZ(pr, d - span + k * st); pts.push(w ? P(w) : null); } pts.push(P(v));
+      for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k]; if (!a || !b) continue; g.strokeStyle = `rgba(255,207,110,${(0.2 * (k / pts.length) ** 1.6).toFixed(3)})`; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } }
+    if (s.space_weather) { this.drawSpaceWeather(g, K, P, d, now); this.drawCmeImpact(g, K, P, d, now); }
     const lv = s.space_weather ? this.xrLevel() : 0, sR = 22 * dp * (1 + 0.45 * lv + (lv ? 0.12 * Math.sin(performance.now() / 300) : 0)), c = P([0, 0, 0]), gr = g.createRadialGradient(c[0], c[1], 0, c[0], c[1], sR);
     gr.addColorStop(0, "rgba(255,252,230,1)"); gr.addColorStop(0.22, "rgba(255,214,130,.95)"); gr.addColorStop(1, "rgba(255,150,50,0)"); g.fillStyle = gr; g.beginPath(); g.arc(c[0], c[1], sR, 0, 7); g.fill();
     this.hits.push({ x: c[0], y: c[1], r: 9 * dp, kind: "sun" }); if (this.sel?.kind === "sun") this.sel.pos = c;
