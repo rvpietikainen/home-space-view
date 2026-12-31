@@ -92,7 +92,7 @@ const RoverMixin = {
     const X = (lo) => (ox + (lo * k - x0) * s).toFixed(1), Y = (la) => (H - oy - (la - y0) * s).toFixed(1);
     let d = "", pen = false; for (const p of r.pts) { if (!p) { pen = false; continue; } d += `${pen ? "L" : "M"}${X(p[0])} ${Y(p[1])}`; pen = true; }
     const km = ((x1 - x0) / k) * MARS_M_PER_DEG / 1000, bar = [0.5, 1, 2, 5, 10, 20].find((b) => b * 1000 / MARS_M_PER_DEG * k * s > 50) || 20, bpx = (bar * 1000 / MARS_M_PER_DEG) * k * s;
-    const marks = r.marks.filter((m, i) => i % 2 === 0).map(([i, sol]) => { const p = r.pts[i]; return p ? `<text x="${X(p[0])}" y="${Y(p[1])}" dx="4" dy="-3" font-size="9" fill="rgba(220,230,255,.6)">${sol}</text>` : ""; }).join("");
+    const marks = r.marks.filter((m, i) => i % 2 === 0).map(([i, sol]) => { const p = r.pts[i]; return p ? `<text x="${X(p[0])}" y="${Y(p[1])}" dx="4" dy="-3" font-size="9" fill="rgba(220,230,255,.6)">${this.esc(sol)}</text>` : ""; }).join("");
     const a = P[0], b = [r.last.lon, r.last.lat];
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin:6px 0;background:rgba(0,0,0,.25);border-radius:6px" aria-label="${this.esc(this.rovT(2))}">`
       + `<path d="${d}" fill="none" stroke="${r.col}" stroke-width="1.4" stroke-linejoin="round" opacity=".9"/>${marks}`
@@ -103,12 +103,12 @@ const RoverMixin = {
   roverDetail(r, h) {
     this.loadRoverImages(r);
     const L = r.last, mt = marsTime(Date.now()), lh = mt.ltst(L.lon);
-    h.push(`${this.esc(this.rovT(0))} <b>${L.dist != null ? this.num(L.dist / 1000, 1) + " km" : "–"}</b> · sol <b>${L.sol}</b>`);
+    h.push(`${this.esc(this.rovT(0))} <b>${L.dist != null ? this.num(L.dist / 1000, 1) + " km" : "–"}</b> · sol <b>${this.esc(L.sol)}</b>`);
     h.push(`${this.num(Math.abs(L.lat), 4)}° ${L.lat >= 0 ? "N" : "S"}, ${this.num(Math.abs(L.lon), 4)}° ${L.lon >= 0 ? "E" : "W"} · ${this.ss("ltst")} <b>${String(Math.floor(lh)).padStart(2, "0")}:${String(Math.floor((lh % 1) * 60)).padStart(2, "0")}</b>`);
     h.push(this.roverMap(r));
     if (r.imgs?.length) {
       const sol = r.imgs[0].sol;
-      h.push(`${this.esc(this.rovT(1))} · sol ${sol}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px">${r.imgs.map((x) =>
+      h.push(`${this.esc(this.rovT(1))} · sol ${this.esc(sol)}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px">${r.imgs.map((x) =>
         `<a href="${this.esc(safeUrl(x.href || x.src))}" target="_blank" rel="noopener" title="${this.esc(`${x.cam} · sol ${x.sol} · ${this.rovT(3)}`)}"><img src="${this.esc(safeUrl(x.src))}" loading="lazy" alt="${this.esc(x.cam || "")}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block"></a>`).join("")}</div>`);
     }
     return { title: r.name, sub: `NASA · ${this.ev("act")}`, note: `${r.agency} · MMGIS` };

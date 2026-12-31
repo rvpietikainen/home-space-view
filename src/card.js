@@ -1409,6 +1409,7 @@ class HomeSpaceView extends HTMLElement {
     if (lo1 - lo0 > 120 || la1 - la0 > 80) return; // wide views: the global image is already sharp enough
     const pad = 0.12; let dl = (lo1 - lo0) * pad + 0.5, da = (la1 - la0) * pad + 0.5;
     lo0 = Math.max(-180, lo0 - dl); lo1 = Math.min(180, lo1 + dl); if (lo1 - lo0 < 2) return; la0 = Math.max(-90, la0 - da); la1 = Math.min(90, la1 + da);
+    const G = 0.5; lo0 = Math.max(-180, Math.floor(lo0 / G) * G); lo1 = Math.min(180, Math.ceil(lo1 / G) * G); la0 = Math.max(-90, Math.floor(la0 / G) * G); la1 = Math.min(90, Math.ceil(la1 / G) * G); // a coarse grid: the request does not pinpoint the view (or a home it is centred on)
     const cur = this.det?.box;
     if (cur && lo0 >= cur[0] && lo1 <= cur[2] && la0 >= cur[1] && la1 <= cur[3] && (cur[2] - cur[0]) < (lo1 - lo0) * 2.5) return; // still covered and not too coarse
     const mx = Math.min(2048, this.gl.maxTex), ar = (lo1 - lo0) / (la1 - la0), w = ar >= 1 ? mx : Math.max(256, Math.round(mx * ar)), h = ar >= 1 ? Math.max(256, Math.round(mx / ar)) : mx;

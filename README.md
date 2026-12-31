@@ -406,7 +406,7 @@ Some things on the globe are fetched data and some are computed by the card:
 
 ## Data sources and licenses
 
-Your browser fetches all data directly from these free services. Only the request itself is sent to them. Your location and your Home Assistant data never leave your network.
+Your browser fetches all data directly from these free services. Only the request itself is sent to them, and your Home Assistant data never leaves your network. Your home's coordinates are not sent anywhere, with one exception that works like any online map: when you zoom the Earth in closely (from zoom 2.4), the card asks NASA GIBS for a sharper image of the area on screen. That request names the area's corners, rounded outward to whole half degrees (about 55 km), so if you have zoomed in on your home, the area is roughly centred on it.
 
 | Data | Source | License / terms |
 |---|---|---|
