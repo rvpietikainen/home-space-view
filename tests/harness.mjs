@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const NAMES = ["VERSION", "ll2v", "v2ll", "days", "planetXYZ", "PLANETS", "decodeTZ", "STR", "LY", "SS", "EV", "FL", "CZ", "BD", "PHASES", "SCENE_LAYERS", "CZ_LYR", "HomeSpaceView"];
+const NAMES = ["CHUNK_SET", "decodeStars", "BSC_DIST", "farStars", "VERSION", "ll2v", "v2ll", "days", "planetXYZ", "PLANETS", "decodeTZ", "STR", "LY", "SS", "EV", "FL", "CZ", "BD", "PHASES", "SCENE_LAYERS", "CZ_LYR", "HomeSpaceView"];
 
 let cached;
 export function load() {
