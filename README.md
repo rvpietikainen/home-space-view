@@ -501,6 +501,10 @@ installed it refreshes that data from the source, so the card stays current betw
 
 `dist/home-space-view.js` is built from `src/` by `python3 tools/build.py` (plain concatenation, no npm). The large embedded data files become `dist/hsv-<name>.js` modules that the card imports when a view first needs them; the card asks for them with the build's hash in the URL, so a browser never mixes an old data file with a new card. The embedded map data comes from `tools/wikidata_labels.py` and `tools/build_data.py`, the spacecraft table from `tools/build_ephem.py` (queries JPL Horizons; rerun it to extend the table), the stars from `tools/build_stars.py` (Yale Bright Star Catalogue file as argument), the Milky Way glow from `tools/build_skyglow.py` (Tycho-2 file from HEASARC as argument) and the cosmos table from `tools/build_cosmos.py` (2MRS catalogue file as argument, queries the JPL Small-Body Database). The catalogue files are not part of this repository.
 
+**Tests.** `node --test tests/` (Node 20, no packages) loads the built `dist/` file, the one users get, in a sandbox and checks the
+translations (all 14 languages have every entry), positions against known values, the CME model, the time zones and the build
+itself. CI runs them on every push, after checking that `dist/` is a fresh build of `src/`.
+
 ## Translations
 
 The translations were written for this card and have not been checked by native speakers. Corrections are welcome: see `src/i18n.js`.
