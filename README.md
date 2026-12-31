@@ -456,13 +456,20 @@ No Wikipedia text, Wikimedia Commons images or other copyrighted material is use
 
 ## Roadmap
 
-Ideas for coming versions, roughly in order. Nothing here is promised, and suggestions are welcome in the issues.
+Ideas for coming versions. Nothing here is promised, and suggestions are welcome in the issues.
+
+**Next**
 
 - **Your own camera, calibrated by the stars.** The sky view already lays an all-sky camera image under the computed sky, fitted by
   hand. Next: point a Home Assistant camera (fisheye or an ordinary lens) at the sky, give a rough place and direction, and the card
   fits it to the stars it sees, locally in the browser. A pan-tilt camera could then be steered from the map and follow a planet or the Moon.
+
+**Later**
+
 - **Closer to Earth:** a cloud-free satellite mosaic for sharp detail of your own town and landscape.
 - **More about each body:** temperatures and their range, gravity, atmosphere, the length of the year and other facts in the panel.
+- **Exoplanets:** the 6,000-odd confirmed planets of the NASA Exoplanet Archive at their stars, with size, orbit and temperature, among
+  the nearest stars and in the Milky Way view.
 - **Moons of the other planets:** Jupiter's Galilean moons and the rest, in their real places.
 - **Images of satellites** where they exist.
 - **Time travel in the solar system:** play the past at any speed with the paths drawn behind, run freely into the future with
