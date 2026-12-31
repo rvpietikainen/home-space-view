@@ -4,6 +4,8 @@ A live 3D Earth, Moon, Mars and solar system for your Home Assistant dashboard, 
 
 <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/earth.jpg" alt="The Earth with today’s clouds, city lights on the night side, satellites, a launch and aurora">
 
+**[Try the live demo in your browser →](https://enneforge.com/space/)** (the same card, without Home Assistant)
+
 ## Getting started
 
 ### 1. What you need
