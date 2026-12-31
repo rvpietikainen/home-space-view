@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; }, tz: (m) => { TZ_ZONES = m.TZ_ZONES; TZ_NAMES = m.TZ_NAMES; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=fa95c9f2c9`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=b126fdbf45`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -1825,7 +1825,7 @@ const ControlMixin = {
   renderSearch() {
     const q = this.srIn.value, list = this.search(q);
     this.srHits = list;
-    this.srList.innerHTML = !q.trim() ? "" : list.length ? list.map((it, i) => `<div class="it${i === 0 ? " on" : ""}" data-i="${i}"><span class="ic">${it.ic}</span>${this.esc(it.name)}</div>`).join("") : `<div class="em">${this.esc(this.ct(3))}</div>`;
+    this.srList.innerHTML = !q.trim() ? "" : list.length ? list.map((it, i) => `<div class="it${i === 0 ? " on" : ""}" data-i="${i}"><span class="ic">${this.esc(it.ic)}</span>${this.esc(it.name)}</div>`).join("") : `<div class="em">${this.esc(this.ct(3))}</div>`;
   },
   pickSearch(i) { const it = this.srHits?.[i]; if (!it) return; this.srEl.hidden = true; this.lastInput = performance.now(); this.searchGo(it); },
 };

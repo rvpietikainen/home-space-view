@@ -239,7 +239,7 @@ const ControlMixin = {
   renderSearch() {
     const q = this.srIn.value, list = this.search(q);
     this.srHits = list;
-    this.srList.innerHTML = !q.trim() ? "" : list.length ? list.map((it, i) => `<div class="it${i === 0 ? " on" : ""}" data-i="${i}"><span class="ic">${it.ic}</span>${this.esc(it.name)}</div>`).join("") : `<div class="em">${this.esc(this.ct(3))}</div>`;
+    this.srList.innerHTML = !q.trim() ? "" : list.length ? list.map((it, i) => `<div class="it${i === 0 ? " on" : ""}" data-i="${i}"><span class="ic">${this.esc(it.ic)}</span>${this.esc(it.name)}</div>`).join("") : `<div class="em">${this.esc(this.ct(3))}</div>`;
   },
   pickSearch(i) { const it = this.srHits?.[i]; if (!it) return; this.srEl.hidden = true; this.lastInput = performance.now(); this.searchGo(it); },
 };
