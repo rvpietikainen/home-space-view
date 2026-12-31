@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=24d6f842ea`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=e8a1568f23`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -3496,35 +3496,39 @@ class HomeSpaceView extends HTMLElement {
       if (hot || n < 3) this.label(g, this.cmeLabel(c, now), fq[0] + 6 * dp, fq[1] - 6 * dp, { col: hot ? "#ffb39e" : "rgba(255,210,160,.85)", size: 9.5, weight: 500, avoid: true, align: "left" });
     });
   }
-  /* CMEs seen from the Earth view: a schematic front coming from the Sun's direction. Along the Sun–Earth line its distance is
-     squeezed (the last 0.8 AU fit into a few Earth radii on screen); sideways, its axis sits where the cone's real direction puts it, so a
-     CME that will hit has the Earth inside its front, a glancing blow brushes it with the edge, and the others pass by. */
+  /* CMEs seen from the Earth view: thin streaks of particles coming in from the Sun's direction on screen, their heads glinting
+     where the front is. The front reaches the Earth's limb at NASA's arrival time (the last 0.6 AU squeezed into a few Earth radii).
+     Sideways the stream sits where the cone's direction puts it: over the Earth for a head-on hit, brushing its edge for a
+     glancing blow, faintly past it for one that misses. Nothing is drawn over the globe. */
   drawCmeEarth(g, K, S, now, z) {
-    const vis = clamp((3.2 - z) / 1.2, 0, 1) * this.nearA(); if (vis <= 0 || !this.cmes?.length) return;
+    const vis = clamp((3.4 - z) / 1.2, 0, 1) * this.nearA(); if (vis <= 0 || !this.cmes?.length) return;
     const o = K.proj([0, 0, 0]), qs = K.proj(S), qr = K.proj(K.R); if (!o || !qs || !qr) return;
     const d = days(now), Np = bodyVec({ ra: 270, dec: 90 - 23.4393 }, d), V = norm(cross(S, Np)), Nq = cross(V, S), dp = K.dpr, T = performance.now() / 1000;
-    const Re = Math.hypot(qr[0] - o[0], qr[1] - o[1]), fs = dot(S, K.F), side = Math.sqrt(Math.max(0, 1 - fs * fs)); // Earth's radius on screen; how sideways the Sun is
-    let ex = qs[0] - o[0], ey = qs[1] - o[1]; const el = Math.hypot(ex, ey); if (el < 1e-3) { ex = -1; ey = 0; } else { ex /= el; ey /= el; } // towards the Sun on screen
-    const px = (v) => { const q = K.proj(v); return q ? [q[0] - o[0], q[1] - o[1]] : [0, 0]; }, Vs = px(V), Ns = px(Nq), Rw = 1.25 * Re, flat = Math.max(0.22, Math.abs(fs));
-    const prev = g.globalCompositeOperation; g.globalCompositeOperation = "lighter"; let any = false;
+    const Re = Math.hypot(qr[0] - o[0], qr[1] - o[1]), fs = dot(S, K.F), side = Math.max(0.35, Math.sqrt(Math.max(0, 1 - fs * fs)));
+    let ex = qs[0] - o[0], ey = qs[1] - o[1]; const el = Math.hypot(ex, ey); if (el < 1e-3) { ex = -1; ey = 0; } else { ex /= el; ey /= el; }
+    const nx = -ey, ny = ex, px = (v) => { const q = K.proj(v); return q ? [q[0] - o[0], q[1] - o[1]] : [0, 0]; }, Vs = px(V), Ns = px(Nq);
+    const prev = g.globalCompositeOperation; g.globalCompositeOperation = "lighter"; g.lineCap = "round"; let any = false;
+    const out = (x, y) => Math.hypot(x - o[0], y - o[1]) > Re * 1.02; // not over the globe
+    const edge = (x0, y0) => Math.min(ex < -1e-6 ? -x0 / ex : ex > 1e-6 ? (K.W - x0) / ex : 1e9, ey < -1e-6 ? -y0 / ey : ey > 1e-6 ? (K.H - y0) / ey : 1e9); // along the Sun's direction to the screen's edge
     for (const c of this.cmes) {
-      const r = this.cmeFront(c, now), dl = 0.985 - r; if (dl > 0.8 || dl < -0.35 || now - c.t > 6 * 864e5) continue;
-      const sep = Math.acos(Math.cos(c.lat * RAD) * Math.cos(c.lon * RAD)), ha = Math.min(60, c.ha) * RAD, k = sep / ha; if (k > 3.2) continue;
-      const ul = Math.cos(c.lat * RAD) * Math.sin(c.lon * RAD), un = Math.sin(c.lat * RAD), uh = Math.hypot(ul, un) || 1, hit0 = this.cmeHit(c), off = 1.25 * (hit0 === 1 ? 0.95 : k); // Earth radii between the Earth and the front's centre: a glancing blow brushes the Earth with its edge
-      const along = (dl >= 0 ? 1.15 + 1.6 * Math.sqrt(dl / 0.8) : -1.2 - 2 * Math.sqrt(-dl / 0.35)) * Re * Math.max(0.3, side);
-      const cx = o[0] + ex * along + (Vs[0] * ul + Ns[0] * un) / uh * off, cy = o[1] + ey * along + (Vs[1] * ul + Ns[1] * un) / uh * off;
-      if (dl < 0 && Math.hypot(cx - o[0], cy - o[1]) < Re * 1.1) continue; // passed behind the Earth
-      const fade = (dl >= 0 ? Math.min(1, (0.8 - dl) / 0.15) : 1 + dl / 0.35) * vis * clamp((3.2 - k) / 1.2, 0, 1); if (fade <= 0.02) continue; any = true;
-      const col = this.cmeCol(c), hit = this.cmeHit(c), pulse = 0.8 + 0.2 * Math.sin(T * 2.2 + c.v), a0 = (hit === 2 ? 0.17 : hit ? 0.12 : 0.06) * fade, ang = Math.atan2(ey, ex);
-      g.save(); g.translate(cx, cy); g.rotate(ang); g.scale(flat, 1); // the front: a disc facing the Sun, seen at an angle
-      const gr = g.createRadialGradient(0, 0, 0, 0, 0, Rw); gr.addColorStop(0, `rgba(${col},${(a0 * 0.25).toFixed(3)})`); gr.addColorStop(0.75, `rgba(${col},${(a0 * 0.6).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},${(a0 * pulse).toFixed(3)})`);
-      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, Rw, 0, 7); g.fill(); g.restore();
-      g.save(); g.translate(cx, cy); g.rotate(ang); g.strokeStyle = `rgba(${col},${(2.2 * a0 * pulse).toFixed(3)})`; g.lineWidth = 1.2 * dp; g.beginPath(); g.ellipse(0, 0, Rw * flat, Rw, 0, 0, 7); g.stroke();
-      g.lineCap = "round"; for (let j = 0; j < 16; j++) { // wisps streaming on, away from the Sun
-        const h = Math.sin(j * 91.7 + c.v) * 43758.5, fr = h - Math.floor(h), y0 = (fr * 2 - 1) * Rw * 0.9, ph = (T * 0.3 + fr * 3 + j * 0.37) % 1, x0 = -ph * Re * 0.9;
-        g.strokeStyle = `rgba(${col},${(a0 * 1.8 * Math.sin(Math.PI * ph)).toFixed(3)})`; g.lineWidth = 2 * dp; g.beginPath(); g.moveTo(x0, y0 * Math.sqrt(1 - ph * 0.3)); g.lineTo(x0 - Re * 0.28, y0 * Math.sqrt(1 - ph * 0.3)); g.stroke(); }
-      g.restore();
-      if (c.arr && fade > 0.3) this.label(g, this.cmeLabel(c, now), clamp(cx, 110 * dp, K.W - 110 * dp), clamp(cy - Rw - 8 * dp, 20 * dp, K.H - 20 * dp), { col: hit === 2 ? "#ff9a8a" : "#ffbf9e", size: 10, weight: 500, avoid: true });
+      const r = this.cmeFront(c, now), dl = 0.985 - r; if (dl > 0.6 || dl < -0.25 || now - c.t > 6 * 864e5) continue;
+      const sep = Math.acos(Math.cos(c.lat * RAD) * Math.cos(c.lon * RAD)), k = sep / (Math.min(60, c.ha) * RAD), hit = this.cmeHit(c); if (!hit && k > 2.4) continue;
+      const ul = Math.cos(c.lat * RAD) * Math.sin(c.lon * RAD), un = Math.sin(c.lat * RAD), uh = Math.hypot(ul, un) || 1;
+      let lx = (Vs[0] * ul + Ns[0] * un) / uh, ly = (Vs[1] * ul + Ns[1] * un) / uh; const lp = lx * nx + ly * ny, sg = lp >= 0 ? 1 : -1; // sideways, perpendicular to the Sun's direction on screen
+      const offR = hit === 2 ? 0.7 * k : hit === 1 ? 1.15 : 1.6 + 1.2 * (k - 1), Rb = hit === 2 ? 0.9 : 0.45; // band centre and half-width, in Earth radii
+      const xf = dl >= 0 ? 0.8 * Math.sqrt(dl / 0.6) : -0.5 * Math.sqrt(-dl / 0.25), start = 1.25, fade = vis * (dl >= 0 ? Math.min(1, (0.6 - dl) / 0.1) : 1 + dl / 0.25) * (hit ? 1 : 0.4); if (fade <= 0.02) continue;
+      const col = this.cmeCol(c); let seed = Math.round(c.v * 7 + c.lon * 13 + 1000); const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; any = true;
+      const bx = o[0] + nx * sg * offR * Re, by = o[1] + ny * sg * offR * Re, A0 = Re * Math.sqrt(Math.max(0, 1 - offR * offR)), span = Math.max(Re * 0.5, Math.min(edge(bx, by), 4 * Re) - A0); // along the stream's own line: the limb (or the Earth's side) to the screen's edge
+      if (edge(bx, by) < 0) continue; // the stream's line is off screen
+      const at = (a, l) => { const A = a >= 0 ? A0 + a * span : A0 + a * 2 * Re; return [bx + ex * A + nx * l * Re, by + ey * A + ny * l * Re]; }; // a: 0 at the Earth, 1 at the screen's edge
+      for (let j = 0; j < 30; j++) {
+        const l = (rnd() * 2 - 1) * Rb, sp = 0.8 + 0.4 * rnd(), ph = rnd(), len = 0.08 + 0.08 * rnd(), head = start - ((T * 0.11 * sp + ph) % 1) * (start + 1.2), lo = xf; if (head < lo - len) continue;
+        const hd = Math.max(head, lo), a = at(hd, l), b = at(Math.min(start, hd + len), l); if (!out(a[0], a[1]) && !out(b[0], b[1])) continue;
+        const lg = g.createLinearGradient(a[0], a[1], b[0], b[1]); lg.addColorStop(0, `rgba(255,225,200,${(0.5 * fade).toFixed(3)})`); lg.addColorStop(0.3, `rgba(${col},${(0.35 * fade).toFixed(3)})`); lg.addColorStop(1, `rgba(${col},0)`);
+        g.strokeStyle = lg; g.lineWidth = 0.9 * dp; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+        if (head <= lo + 0.05 && out(a[0], a[1])) { const tw = Math.max(0, Math.sin(T * (3 + j % 5) + j)) ** 4; if (tw > 0.05) { g.fillStyle = `rgba(255,240,220,${(0.85 * tw * fade).toFixed(3)})`; g.beginPath(); g.arc(a[0], a[1], 1.2 * dp, 0, 7); g.fill(); } } // glints along the front
+      }
+      if (c.arr && fade > 0.3) { const lq = at(Math.max(xf, 0.1) + 0.12, Rb + 0.2); this.label(g, this.cmeLabel(c, now), clamp(lq[0], 110 * dp, K.W - 110 * dp), clamp(lq[1], 20 * dp, K.H - 20 * dp), { col: hit === 2 ? "#ff9a8a" : "#ffbf9e", size: 10, weight: 500, avoid: true }); }
     }
     g.globalCompositeOperation = prev; if (any) this.cmeVis = true;
   }
@@ -3908,11 +3912,13 @@ class HomeSpaceView extends HTMLElement {
       const kind = o[1], ism = o[3] >= 1, ca = o[10]?.ld != null, col = ism ? "rgba(120,240,205," : ca ? "rgba(255,170,95," : ["rgba(205,205,205,", "rgba(130,225,255,", "rgba(215,195,255,"][kind];
       if (s.orbits && this.orbA > 0 && (this.sel?.ref === o || ism || (ca && z > 8) || (kind === 2 && z < 3) || (kind === 0 && !ca && z > 2.5))) { g.globalAlpha = this.orbA; g.strokeStyle = col + (this.sel?.ref === o ? ".5)" : ".14)"); g.lineWidth = dp; path((k) => sbXYZ(o, d, (k / 240) * 2 * Math.PI), 240); g.globalAlpha = 1; }
       const v = sbXYZ(o, d), q = P(v); if (!on(q, 10)) continue; const r = len3(v);
-      if (kind === 1 && r < 5) { // tail away from the Sun: a faint haze drifting outwards
-        const t = P(scale(v, 1 + Math.min(0.5, 0.25 / r))), dx = t[0] - q[0], dy = t[1] - q[1], Lt = Math.hypot(dx, dy), T = performance.now() / 1000, prev = g.globalCompositeOperation; g.globalCompositeOperation = "lighter";
-        if (Lt > 2 * dp) for (let j = 0; j < 9; j++) { const ph = (j / 9 + T * 0.12) % 1, x = q[0] + dx * ph, y = q[1] + dy * ph, R = (2 + Lt * 0.22 * ph) + 1.5 * dp, hz = g.createRadialGradient(x, y, 0, x, y, R);
-          hz.addColorStop(0, `rgba(150,215,255,${(0.16 * Math.sin(Math.PI * ph) * (1 - 0.5 * ph)).toFixed(3)})`); hz.addColorStop(1, "rgba(150,215,255,0)"); g.fillStyle = hz; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); }
-        g.globalCompositeOperation = prev; this.tailVis = true; }
+      if (kind === 1 && r < 5) { // tail away from the Sun: a thin faint trail with a few glints drifting out along it
+        const t = P(scale(v, 1 + Math.min(0.5, 0.25 / r))), dx = t[0] - q[0], dy = t[1] - q[1], Lt = Math.hypot(dx, dy), T = performance.now() / 1000, prev = g.globalCompositeOperation;
+        if (Lt > 3 * dp) { g.globalCompositeOperation = "lighter"; const lg = g.createLinearGradient(q[0], q[1], t[0], t[1]); lg.addColorStop(0, "rgba(160,220,255,.32)"); lg.addColorStop(1, "rgba(160,220,255,0)");
+          g.strokeStyle = lg; g.lineCap = "round"; g.lineWidth = 2.2 * dp; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(t[0], t[1]); g.stroke(); g.lineWidth = 0.8 * dp; g.stroke();
+          for (let j = 0; j < 6; j++) { const ph = (j / 6 + T * 0.07) % 1, tw = Math.max(0, Math.sin(T * (2.3 + j * 0.7) + j * 1.9)) ** 6, a = 0.8 * tw * (1 - ph); if (a < 0.03) continue;
+            const x = q[0] + dx * ph, y = q[1] + dy * ph; g.fillStyle = `rgba(225,245,255,${a.toFixed(3)})`; g.beginPath(); g.arc(x, y, 1.1 * dp, 0, 7); g.fill(); }
+          g.globalCompositeOperation = prev; this.tailVis = true; } }
       this.dot(g, q, kind === 2 ? 2.2 : 1.7, col + ".95)");
       if (s.labels && (kind !== 0 || ism || z > 2.5) && !(ca && !o[10].n && Date.parse(o[10].t) - Date.now() > 60 * 864e5 && this.sel?.ref !== o)) lab(sbName(o[0]), [q[0] + 5 * dp, q[1] + 3.5 * dp], { col: col + ".8)", size: 9, align: "left" });
       this.hits.push({ x: q[0], y: q[1], r: 6 * dp, kind: "small", ref: o }); if (this.sel?.ref === o) this.sel.pos = q;
