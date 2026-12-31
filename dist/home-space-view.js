@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; }, tz: (m) => { TZ_ZONES = m.TZ_ZONES; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=218f5b0bd1`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=f1ed0922c9`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -3490,7 +3490,7 @@ class HomeSpaceView extends HTMLElement {
     const dp = K.dpr, rmax = 200 / this.view.zoom, E = planetXYZ(PLANETS[2], d), eLon = Math.atan2(E[1], E[0]);
     const poly = (pts, close) => { g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); if (close) g.closePath(); };
     // flare light fronts: the X-ray light reached GOES (1 AU) at the peak, so its front is now 1 AU + c·Δt from the Sun
-    for (const f of this.flares || []) {
+    for (const f of this.cfg.show.cme_cones !== false ? this.flares || [] : []) { // the flares' light fronts go with the cones layer
       const cl = f.max_class || "", v = parseFloat(cl.slice(1)) || 0; if (!(cl[0] === "X" || cl[0] === "M" || (cl[0] === "C" && v >= 5))) continue;
       const age = (now - Date.parse(f.max_time)) / 1000, r = 1 + age / 499.005; if (age < 0 || age > 3 * 86400 || r > rmax * 1.05) continue;
       const big = cl[0] === "X" ? 1 : cl[0] === "M" ? 0.55 : 0.25, pts = []; for (let k = 0; k <= 96; k++) { const a = (k / 96) * 2 * Math.PI; pts.push(P([r * Math.cos(a), r * Math.sin(a), 0])); }

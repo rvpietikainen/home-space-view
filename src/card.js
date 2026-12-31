@@ -1011,7 +1011,7 @@ class HomeSpaceView extends HTMLElement {
     const dp = K.dpr, rmax = 200 / this.view.zoom, E = planetXYZ(PLANETS[2], d), eLon = Math.atan2(E[1], E[0]);
     const poly = (pts, close) => { g.beginPath(); pts.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); if (close) g.closePath(); };
     // flare light fronts: the X-ray light reached GOES (1 AU) at the peak, so its front is now 1 AU + c·Δt from the Sun
-    for (const f of this.flares || []) {
+    for (const f of this.cfg.show.cme_cones !== false ? this.flares || [] : []) { // the flares' light fronts go with the cones layer
       const cl = f.max_class || "", v = parseFloat(cl.slice(1)) || 0; if (!(cl[0] === "X" || cl[0] === "M" || (cl[0] === "C" && v >= 5))) continue;
       const age = (now - Date.parse(f.max_time)) / 1000, r = 1 + age / 499.005; if (age < 0 || age > 3 * 86400 || r > rmax * 1.05) continue;
       const big = cl[0] === "X" ? 1 : cl[0] === "M" ? 0.55 : 0.25, pts = []; for (let k = 0; k <= 96; k++) { const a = (k / 96) * 2 * Math.PI; pts.push(P([r * Math.cos(a), r * Math.sin(a), 0])); }
