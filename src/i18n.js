@@ -92,22 +92,22 @@ const STR = {
 };
 const pickLang = (l) => { l = (l || "en").toLowerCase(); if (l === "no" || l === "nn" || l.startsWith("nb")) return "nb"; const b = l.split(/[-_]/)[0]; return STR[l] ? l : STR[b] ? b : "en"; };
 // layer menu: title, reset, and names in the order of LAYER_KEYS
-const LAYER_KEYS = ["night_lights", "today", "sun", "aurora", "satellites", "iss", "launches", "earthquakes", "borders", "labels", "people", "stars", "grid", "info", "temperature", "wind"];
+const LAYER_KEYS = ["night_lights", "today", "sun", "aurora", "satellites", "iss", "launches", "earthquakes", "borders", "labels", "people", "stars", "grid", "info", "temperature", "wind", "date_line"];
 const LY = {
-  en: ["Layers", "Reset", ["Night lights", "Today's clouds", "Sunlight", "Aurora", "Satellites", "ISS", "Launches", "Earthquakes", "Borders & coasts", "Place names", "People", "Stars", "Grid", "Info panel", "Temperature", "Wind"]],
-  fi: ["Tasot", "Palauta", ["Yövalot", "Tämän päivän pilvet", "Auringonvalo", "Revontulet", "Satelliitit", "ISS", "Laukaisut", "Maanjäristykset", "Rajat ja rannat", "Paikannimet", "Ihmiset", "Tähdet", "Ruudukko", "Tietopaneeli", "Lämpötila", "Tuuli"]],
-  sv: ["Lager", "Återställ", ["Nattljus", "Dagens moln", "Solljus", "Norrsken", "Satelliter", "ISS", "Uppskjutningar", "Jordbävningar", "Gränser och kuster", "Ortnamn", "Personer", "Stjärnor", "Rutnät", "Infopanel", "Temperatur", "Vind"]],
-  nb: ["Lag", "Tilbakestill", ["Nattlys", "Dagens skyer", "Sollys", "Nordlys", "Satellitter", "ISS", "Oppskytinger", "Jordskjelv", "Grenser og kyster", "Stedsnavn", "Personer", "Stjerner", "Rutenett", "Infopanel", "Temperatur", "Vind"]],
-  da: ["Lag", "Nulstil", ["Natlys", "Dagens skyer", "Sollys", "Nordlys", "Satellitter", "ISS", "Opsendelser", "Jordskælv", "Grænser og kyster", "Stednavne", "Personer", "Stjerner", "Gitter", "Infopanel", "Temperatur", "Vind"]],
-  de: ["Ebenen", "Zurücksetzen", ["Nachtlichter", "Heutige Wolken", "Sonnenlicht", "Polarlicht", "Satelliten", "ISS", "Starts", "Erdbeben", "Grenzen & Küsten", "Ortsnamen", "Personen", "Sterne", "Gitter", "Infofeld", "Temperatur", "Wind"]],
-  fr: ["Calques", "Réinitialiser", ["Lumières nocturnes", "Nuages du jour", "Lumière du Soleil", "Aurores", "Satellites", "ISS", "Lancements", "Séismes", "Frontières et côtes", "Noms de lieux", "Personnes", "Étoiles", "Grille", "Panneau d'infos", "Température", "Vent"]],
-  es: ["Capas", "Restablecer", ["Luces nocturnas", "Nubes de hoy", "Luz solar", "Auroras", "Satélites", "ISS", "Lanzamientos", "Terremotos", "Fronteras y costas", "Topónimos", "Personas", "Estrellas", "Cuadrícula", "Panel de información", "Temperatura", "Viento"]],
-  it: ["Livelli", "Ripristina", ["Luci notturne", "Nuvole di oggi", "Luce solare", "Aurora", "Satelliti", "ISS", "Lanci", "Terremoti", "Confini e coste", "Toponimi", "Persone", "Stelle", "Griglia", "Pannello info", "Temperatura", "Vento"]],
-  nl: ["Lagen", "Herstellen", ["Nachtverlichting", "Wolken van vandaag", "Zonlicht", "Poollicht", "Satellieten", "ISS", "Lanceringen", "Aardbevingen", "Grenzen en kusten", "Plaatsnamen", "Personen", "Sterren", "Raster", "Infopaneel", "Temperatuur", "Wind"]],
-  pt: ["Camadas", "Repor", ["Luzes noturnas", "Nuvens de hoje", "Luz solar", "Auroras", "Satélites", "ISS", "Lançamentos", "Sismos", "Fronteiras e costas", "Topónimos", "Pessoas", "Estrelas", "Grelha", "Painel de informação", "Temperatura", "Vento"]],
-  pl: ["Warstwy", "Przywróć", ["Światła nocą", "Dzisiejsze chmury", "Światło słoneczne", "Zorza", "Satelity", "ISS", "Starty", "Trzęsienia ziemi", "Granice i wybrzeża", "Nazwy miejsc", "Osoby", "Gwiazdy", "Siatka", "Panel informacji", "Temperatura", "Wiatr"]],
-  zh: ["图层", "重置", ["夜间灯光", "今日云图", "阳光", "极光", "卫星", "国际空间站", "发射", "地震", "边界与海岸线", "地名", "人员", "星空", "经纬网", "信息面板", "气温", "风"]],
-  ja: ["レイヤー", "リセット", ["夜の明かり", "今日の雲", "太陽光", "オーロラ", "人工衛星", "ISS", "打ち上げ", "地震", "国境と海岸線", "地名", "人物", "星", "経緯線", "情報パネル", "気温", "風"]],
+  en: ["Layers", "Reset", ["Night lights", "Today's clouds", "Sunlight", "Aurora", "Satellites", "ISS", "Launches", "Earthquakes", "Borders & coasts", "Place names", "People", "Stars", "Grid", "Info panel", "Temperature", "Wind", "New day"]],
+  fi: ["Tasot", "Palauta", ["Yövalot", "Tämän päivän pilvet", "Auringonvalo", "Revontulet", "Satelliitit", "ISS", "Laukaisut", "Maanjäristykset", "Rajat ja rannat", "Paikannimet", "Ihmiset", "Tähdet", "Ruudukko", "Tietopaneeli", "Lämpötila", "Tuuli", "Vuorokauden vaihde"]],
+  sv: ["Lager", "Återställ", ["Nattljus", "Dagens moln", "Solljus", "Norrsken", "Satelliter", "ISS", "Uppskjutningar", "Jordbävningar", "Gränser och kuster", "Ortnamn", "Personer", "Stjärnor", "Rutnät", "Infopanel", "Temperatur", "Vind", "Ny dag"]],
+  nb: ["Lag", "Tilbakestill", ["Nattlys", "Dagens skyer", "Sollys", "Nordlys", "Satellitter", "ISS", "Oppskytinger", "Jordskjelv", "Grenser og kyster", "Stedsnavn", "Personer", "Stjerner", "Rutenett", "Infopanel", "Temperatur", "Vind", "Ny dag"]],
+  da: ["Lag", "Nulstil", ["Natlys", "Dagens skyer", "Sollys", "Nordlys", "Satellitter", "ISS", "Opsendelser", "Jordskælv", "Grænser og kyster", "Stednavne", "Personer", "Stjerner", "Gitter", "Infopanel", "Temperatur", "Vind", "Ny dag"]],
+  de: ["Ebenen", "Zurücksetzen", ["Nachtlichter", "Heutige Wolken", "Sonnenlicht", "Polarlicht", "Satelliten", "ISS", "Starts", "Erdbeben", "Grenzen & Küsten", "Ortsnamen", "Personen", "Sterne", "Gitter", "Infofeld", "Temperatur", "Wind", "Neuer Tag"]],
+  fr: ["Calques", "Réinitialiser", ["Lumières nocturnes", "Nuages du jour", "Lumière du Soleil", "Aurores", "Satellites", "ISS", "Lancements", "Séismes", "Frontières et côtes", "Noms de lieux", "Personnes", "Étoiles", "Grille", "Panneau d'infos", "Température", "Vent", "Nouveau jour"]],
+  es: ["Capas", "Restablecer", ["Luces nocturnas", "Nubes de hoy", "Luz solar", "Auroras", "Satélites", "ISS", "Lanzamientos", "Terremotos", "Fronteras y costas", "Topónimos", "Personas", "Estrellas", "Cuadrícula", "Panel de información", "Temperatura", "Viento", "Nuevo día"]],
+  it: ["Livelli", "Ripristina", ["Luci notturne", "Nuvole di oggi", "Luce solare", "Aurora", "Satelliti", "ISS", "Lanci", "Terremoti", "Confini e coste", "Toponimi", "Persone", "Stelle", "Griglia", "Pannello info", "Temperatura", "Vento", "Nuovo giorno"]],
+  nl: ["Lagen", "Herstellen", ["Nachtverlichting", "Wolken van vandaag", "Zonlicht", "Poollicht", "Satellieten", "ISS", "Lanceringen", "Aardbevingen", "Grenzen en kusten", "Plaatsnamen", "Personen", "Sterren", "Raster", "Infopaneel", "Temperatuur", "Wind", "Nieuwe dag"]],
+  pt: ["Camadas", "Repor", ["Luzes noturnas", "Nuvens de hoje", "Luz solar", "Auroras", "Satélites", "ISS", "Lançamentos", "Sismos", "Fronteiras e costas", "Topónimos", "Pessoas", "Estrelas", "Grelha", "Painel de informação", "Temperatura", "Vento", "Novo dia"]],
+  pl: ["Warstwy", "Przywróć", ["Światła nocą", "Dzisiejsze chmury", "Światło słoneczne", "Zorza", "Satelity", "ISS", "Starty", "Trzęsienia ziemi", "Granice i wybrzeża", "Nazwy miejsc", "Osoby", "Gwiazdy", "Siatka", "Panel informacji", "Temperatura", "Wiatr", "Nowy dzień"]],
+  zh: ["图层", "重置", ["夜间灯光", "今日云图", "阳光", "极光", "卫星", "国际空间站", "发射", "地震", "边界与海岸线", "地名", "人员", "星空", "经纬网", "信息面板", "气温", "风", "新的一天"]],
+  ja: ["レイヤー", "リセット", ["夜の明かり", "今日の雲", "太陽光", "オーロラ", "人工衛星", "ISS", "打ち上げ", "地震", "国境と海岸線", "地名", "人物", "星", "経緯線", "情報パネル", "気温", "風", "日付の変わり目"]],
 };
 // solar system and Mars: [Sun, Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto], then other words
 const SS = {

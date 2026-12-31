@@ -2,7 +2,7 @@
 const DEFAULTS = {
   zoom: 1, texture_size: 4096, max_fps: 30, nasa_api_key: "", transition_speed: 1, idle_return: 60, spin: 0, min_magnitude: 2.5,
   satellites: ["stations", "visual"], launches: 10, pass_min_elevation: 10,
-  show: { sky: true, temperature: false, wind: false, redshift: false, dipole: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, cme_cones: true, heliosphere: true, sites: true, auto_return: true },
+  show: { sky: true, temperature: false, wind: false, redshift: false, dipole: false, milky_way: true, constellations: true, const_names: true, ground: true, atmosphere: true, night_mode: false, night_lights: true, today: false, aurora: true, iss: true, satellites: true, launches: true, moon: true, mars: true, solar: true, sun: true, earthquakes: true, people: true, home: true, stars: true, info: true, borders: true, labels: true, grid: false, date_line: false, orbits: true, probes: true, belts: true, small_bodies: true, space_weather: true, cme_cones: true, heliosphere: true, sites: true, auto_return: true },
 };
 const SHOW_KEYS = Object.keys(DEFAULTS.show);
 const SAT_GROUPS = ["stations", "visual", "starlink", "oneweb", "gps-ops", "galileo", "glo-ops", "beidou", "weather", "noaa", "geo", "science", "amateur"];
@@ -684,8 +684,18 @@ class HomeSpaceView extends HTMLElement {
   }
   /* a comet near the Sun, seen close to the nucleus (illustration): a faint haze, gas jets from the sunlit side, and the start of
    * the tail pointing away from the Sun. Stronger nearer the Sun; none beyond 5 AU. */
-  drawComa(g, K, sun, r) {
-    if (r > 5) return; const q = K.proj([0, 0, 0]); if (!q) return;
+  drawComa(g0, K, sun, r) { // soft glows only: drawn at a quarter of the resolution and kept until the view or the Sun's direction changes
+    if (r > 5) return; const q0 = K.proj([0, 0, 0]); if (!q0) return;
+    const D = 4, w = Math.ceil(K.W / D), h = Math.ceil(K.H / D), key = [q0[0], q0[1], K.f, ...K.C, ...sun, r, w, h].map((x) => Math.round(x * 100)).join(",");
+    if (!this.comaCv) this.comaCv = document.createElement("canvas");
+    const cv = this.comaCv;
+    if (this.comaKey !== key) {
+      this.comaKey = key; cv.width = w; cv.height = h; const g = cv.getContext("2d"); g.clearRect(0, 0, w, h); g.scale(1 / D, 1 / D);
+      this.comaPaint(g, K, sun, r, q0);
+    }
+    g0.save(); g0.globalCompositeOperation = "lighter"; g0.imageSmoothingEnabled = true; g0.drawImage(cv, 0, 0, K.W, K.H); g0.restore();
+  }
+  comaPaint(g, K, sun, r, q) {
     const a = clamp(1.5 / (r * r), 0.06, 1), Rs = K.f / Math.sqrt(Math.max(1.0001, dot(K.C, K.C)) - 1), tx = -dot(sun, K.R), ty = dot(sun, K.U), sl = Math.hypot(tx, ty);
     const ux = sl > 1e-3 ? tx / sl : 0, uy = sl > 1e-3 ? ty / sl : 1, L = Math.hypot(K.W, K.H) * sl; // (ux, uy): away from the Sun on screen
     g.save(); g.globalCompositeOperation = "lighter";
@@ -949,6 +959,7 @@ class HomeSpaceView extends HTMLElement {
       }
     }
     // earthquakes: size by magnitude, newest ones pulse
+    if (s.date_line) this.drawNewDay(g, K, now);
     if (s.earthquakes && this.quakes) {
       let top = null;
       for (const qk of this.quakes) {
@@ -975,6 +986,30 @@ class HomeSpaceView extends HTMLElement {
     for (const [q, txt, col] of marks) { this.dot(g, q, 4.5, "#4df0b4", "#ffffff"); this.label(g, txt, q[0], q[1] - 11 * dp, { col, size: 12 }); }
   }
 
+  /* the new day sweeping west: the time zones where the newest date has begun are tinted, the zone that has just passed
+     midnight glows, and the label counts down to midnight at home (at the new year, to the new year). Zones are Natural
+     Earth's, with summer time added in each hemisphere's summer. */
+  drawNewDay(g, K, now) {
+    if (!this.tz) { this.useChunk("tz", () => { this.tz = decodeTZ(TZ_ZONES); }); return; }
+    const dp = K.dpr, C = K.C, D = len3(C), Ch = scale(C, 1 / D), hr = Math.sqrt(Math.max(0, 1 - 1 / (D * D))), T = performance.now() / 1000;
+    const y = new Date(now).getUTCFullYear(), sun = (yy, m, last) => { const d = new Date(Date.UTC(yy, m, last ? 31 : 1)); if (last) d.setUTCDate(31 - ((d.getUTCDay() + 7) % 7)); else d.setUTCDate(1 + ((7 - d.getUTCDay()) % 7)); return d.getTime(); };
+    const north = now >= sun(y, 2, 1) + 36e5 && now < sun(y, 9, 1) + 36e5, south = now < sun(y, 3, 0) || now >= sun(y, 9, 0); // Europe's dates for the north, Australia's for the south
+    const toScreen = (v) => K.onSide(v) ? K.proj(v) : K.proj(add(scale(Ch, 1 / D), norm(add(v, Ch, -dot(v, Ch))), hr)); // hidden points slide to the limb, so fills stay whole
+    const day = (z) => Math.floor((now / 36e5 + z.off + (z.dst === 1 && north ? 1 : z.dst === -1 && south ? 1 : 0)) / 24), hour = (z) => (((now / 36e5 + z.off + (z.dst === 1 && north ? 1 : z.dst === -1 && south ? 1 : 0)) % 24) + 24) % 24;
+    let newest = -1e9; for (const z of this.tz) newest = Math.max(newest, day(z));
+    const path = (zs) => { g.beginPath(); for (const z of zs) for (const r of z.rings) { let first = true; for (let i = 0; i < r.length; i += 3) { const q = toScreen([r[i], r[i + 1], r[i + 2]]); if (!q) continue; if (first) { g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]); } g.closePath(); } };
+    const fresh = this.tz.filter((z) => day(z) === newest), mid = fresh.filter((z) => hour(z) < 1);
+    g.save(); g.fillStyle = "rgba(255,214,140,.09)"; path(fresh); g.fill("nonzero");
+    if (mid.length) { const pl = 0.75 + 0.25 * Math.sin(T * 2.5); g.globalCompositeOperation = "lighter"; path(mid); g.fillStyle = `rgba(255,200,110,${(0.08 * pl).toFixed(3)})`; g.fill("nonzero");
+      g.lineJoin = "round"; g.strokeStyle = `rgba(255,190,90,${(0.25 * pl).toFixed(3)})`; g.lineWidth = 5 * dp; g.stroke(); g.strokeStyle = `rgba(255,236,190,${(0.7 * pl).toFixed(3)})`; g.lineWidth = 1.3 * dp; g.stroke(); }
+    g.restore();
+    const nd = new Date(newest * 864e5), ny = nd.getUTCMonth() === 0 && nd.getUTCDate() === 1, tz = this._hass?.config?.time_zone; // newest is the date number of the new day
+    if (mid.length) { const lc = mid.map((z) => z.c).find((v) => K.onSide(v)); const q = lc && K.proj(lc); if (q) this.label(g, ny ? `✦ ${nd.getUTCFullYear()}` : "00:00", q[0], q[1], { col: "#ffe2a8", size: ny ? 13 : 11, weight: 600, avoid: true }); }
+    if (this.home) { let left = null; try { const f = new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)), gv = (t) => +f.find((x) => x.type === t).value; left = 86400 - (gv("hour") * 3600 + gv("minute") * 60 + gv("second")); } catch (e) { /* unknown zone */ }
+      const p = ll2v(...this.home); if (left != null && K.onSide(p)) { const q = K.proj(p), hny = new Date(now + left * 1000 + 6e4); const yr = (() => { try { return +new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(hny).find((x) => x.type === "year").value; } catch (e) { return 0; } })();
+        const isNY = (() => { try { const f2 = new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined, month: "numeric", day: "numeric" }).formatToParts(hny); return +f2.find((x) => x.type === "month").value === 1 && +f2.find((x) => x.type === "day").value === 1; } catch (e) { return false; } })();
+        if (q) this.label(g, `${isNY ? yr : "00:00"} · ${left >= 3600 ? `${Math.floor(left / 3600)} h ${Math.floor((left % 3600) / 60)} min` : `${Math.floor(left / 60)} min ${left % 60} s`}`, q[0], q[1] + 16 * dp, { col: "#ffe2a8", size: 10.5, weight: 500 }); } }
+  }
   /* flares and CMEs in the solar system view */
   drawSpaceWeather(g, K, P, d, now) {
     const dp = K.dpr, rmax = 200 / this.view.zoom, E = planetXYZ(PLANETS[2], d), eLon = Math.atan2(E[1], E[0]);
@@ -1451,10 +1486,22 @@ class HomeSpaceView extends HTMLElement {
       const kind = o[1], ism = o[3] >= 1, ca = o[10]?.ld != null, col = ism ? "rgba(120,240,205," : ca ? "rgba(255,170,95," : ["rgba(205,205,205,", "rgba(130,225,255,", "rgba(215,195,255,"][kind];
       if (s.orbits && this.orbA > 0 && (this.sel?.ref === o || ism || (ca && z > 8) || (kind === 2 && z < 3) || (kind === 0 && !ca && z > 2.5))) { g.globalAlpha = this.orbA; g.strokeStyle = col + (this.sel?.ref === o ? ".5)" : ".14)"); g.lineWidth = dp; path((k) => sbXYZ(o, d, (k / 240) * 2 * Math.PI), 240); g.globalAlpha = 1; }
       const v = sbXYZ(o, d), q = P(v); if (!on(q, 10)) continue; const r = len3(v);
-      if (kind === 1 && r < 5) { // tail away from the Sun: a thin faint trail with a few glints drifting out along it
-        const t = P(scale(v, 1 + Math.min(0.5, 0.25 / r))), dx = t[0] - q[0], dy = t[1] - q[1], Lt = Math.hypot(dx, dy), T = performance.now() / 1000, prev = g.globalCompositeOperation;
-        if (Lt > 3 * dp) { g.globalCompositeOperation = "lighter"; const lg = g.createLinearGradient(q[0], q[1], t[0], t[1]); lg.addColorStop(0, "rgba(160,220,255,.32)"); lg.addColorStop(1, "rgba(160,220,255,0)");
-          g.strokeStyle = lg; g.lineCap = "round"; g.lineWidth = 2.2 * dp; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(t[0], t[1]); g.stroke(); g.lineWidth = 0.8 * dp; g.stroke();
+      if (kind === 1 && r < 5) { // two tails: the ion tail straight away from the Sun, the dust tail a broader haze curving back along the orbit
+        const tl = Math.min(0.5, 0.25 / r), t = P(scale(v, 1 + tl)), dx = t[0] - q[0], dy = t[1] - q[1], Lt = Math.hypot(dx, dy), T = performance.now() / 1000, prev = g.globalCompositeOperation;
+        if (Lt > 3 * dp) {
+          g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+          if (Lt > 40 * dp) { // close enough for the shape: the coma and the dust fan
+            const m = norm(add(v, sbXYZ(o, d - 2), -1)), tD = P(add(scale(v, 1 + 0.8 * tl), m, -0.45 * tl * r)), cM = P(scale(v, 1 + 0.4 * tl)), fx = tD[0] - q[0], fy = tD[1] - q[1], fl = Math.hypot(fx, fy) || 1, nx = -fy / fl, ny = fx / fl;
+            for (const [wf, al] of [[0.34, 0.07], [0.2, 0.08], [0.09, 0.09]]) { // soft edges from layers
+              const hw = fl * wf, gd = g.createLinearGradient(q[0], q[1], tD[0], tD[1]); gd.addColorStop(0, `rgba(255,240,215,${al})`); gd.addColorStop(0.5, `rgba(240,225,200,${al * 0.55})`); gd.addColorStop(1, "rgba(230,215,190,0)");
+              g.fillStyle = gd; g.beginPath(); g.moveTo(q[0], q[1]); g.quadraticCurveTo(cM[0] + nx * hw * 0.45, cM[1] + ny * hw * 0.45, tD[0] + nx * hw, tD[1] + ny * hw);
+              g.lineTo(tD[0] - nx * hw, tD[1] - ny * hw); g.quadraticCurveTo(cM[0] - nx * hw * 0.45, cM[1] - ny * hw * 0.45, q[0], q[1]); g.fill();
+            }
+            const R = clamp(Lt * 0.05, 4 * dp, 36 * dp), gc = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], R); gc.addColorStop(0, "rgba(220,245,255,.55)"); gc.addColorStop(0.35, "rgba(170,225,255,.18)"); gc.addColorStop(1, "rgba(150,210,255,0)");
+            g.fillStyle = gc; g.beginPath(); g.arc(q[0], q[1], R, 0, 7); g.fill();
+          }
+          const lg = g.createLinearGradient(q[0], q[1], t[0], t[1]); lg.addColorStop(0, "rgba(140,200,255,.4)"); lg.addColorStop(1, "rgba(140,200,255,0)"); // the ion tail
+          g.strokeStyle = lg; g.lineWidth = (Lt > 40 * dp ? 3.2 : 2.2) * dp; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(t[0], t[1]); g.stroke(); g.lineWidth = 0.8 * dp; g.stroke();
           for (let j = 0; j < 6; j++) { const ph = (j / 6 + T * 0.07) % 1, tw = Math.max(0, Math.sin(T * (2.3 + j * 0.7) + j * 1.9)) ** 6, a = 0.8 * tw * (1 - ph); if (a < 0.03) continue;
             const x = q[0] + dx * ph, y = q[1] + dy * ph; g.fillStyle = `rgba(225,245,255,${a.toFixed(3)})`; g.beginPath(); g.arc(x, y, 1.1 * dp, 0, 7); g.fill(); }
           g.globalCompositeOperation = prev; this.tailVis = true; } }

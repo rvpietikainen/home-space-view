@@ -39,8 +39,8 @@ header = f"""/*!
  */
 const VERSION = "{version}";
 """
-parts = ["i18n.js", "astro.js", "planets.js", "events.js", "ephem.js", "cosmos.js", "stars.js", "stardist.js", "skyglow.js", "pluto.js", "cosmic.js", "bodies.js", "sgp4.js", "data.js", "services.js", "grib.js", "weather.js", "gl.js", "control.js", "constellations.js", "sky.js", "skycam.js", "redshift.js", "rovers.js", "card.js"]
-CHUNKS = {"geo": ["data.js"], "stars": ["stars.js", "stardist.js"], "deep": ["cosmos.js", "ephem.js"], "sky": ["skyglow.js", "constellations.js"], "pluto": ["pluto.js"]}
+parts = ["i18n.js", "astro.js", "planets.js", "events.js", "ephem.js", "cosmos.js", "stars.js", "stardist.js", "skyglow.js", "pluto.js", "cosmic.js", "bodies.js", "sgp4.js", "data.js", "tz.js", "services.js", "grib.js", "weather.js", "gl.js", "control.js", "constellations.js", "sky.js", "skycam.js", "redshift.js", "rovers.js", "card.js"]
+CHUNKS = {"geo": ["data.js"], "stars": ["stars.js", "stardist.js"], "deep": ["cosmos.js", "ephem.js"], "sky": ["skyglow.js", "constellations.js"], "pluto": ["pluto.js"], "tz": ["tz.js"]}
 in_chunk = {f: c for c, fs in CHUNKS.items() for f in fs}
 dist = root / "dist"
 chunk_src, names, core = {c: [] for c in CHUNKS}, {c: [] for c in CHUNKS}, []

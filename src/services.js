@@ -178,6 +178,24 @@ function decodeBorders(b64) {
   return lines;
 }
 
+/* time zones from tools/build_tz.py: rings of unit vectors, edges cut to 2° so long meridian edges bend with the globe */
+function decodeTZ(b64) {
+  const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const a = new Int16Array(u8.buffer), out = [];
+  for (let i = 0; i < a.length; ) {
+    const nr = a[i++], off = a[i++] / 4, dst = a[i++], rings = []; let c = [0, 0, 0];
+    for (let k = 0; k < nr; k++) {
+      const m = a[i++], pts = []; for (let j = 0; j < m; j++, i += 2) pts.push([a[i] / 100, a[i + 1] / 100]);
+      const v = [];
+      for (let j = 0; j < m; j++) { const [x0, y0] = pts[j], [x1, y1] = pts[(j + 1) % m], st = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2));
+        for (let s = 0; s < st; s++) { const q = ll2v(y0 + ((y1 - y0) * s) / st, x0 + ((x1 - x0) * s) / st); v.push(q[0], q[1], q[2]); c = add(c, q); } }
+      rings.push(new Float32Array(v));
+    }
+    out.push({ off, dst, rings, c: norm(c) });
+  }
+  return out;
+}
+
 /* ---------------------------------------------------------------- credits */
 const SOURCES = [
   { k: "earth", name: "NASA GIBS", url: "https://earthdata.nasa.gov/gibs", what: "Blue Marble: Next Generation (NASA Earth Observatory) and Black Marble night lights (NASA Earth Observatory, Suomi NPP VIIRS)", lic: "NASA imagery, no copyright. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS)." },
