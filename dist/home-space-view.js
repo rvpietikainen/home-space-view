@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; }, tz: (m) => { TZ_ZONES = m.TZ_ZONES; TZ_NAMES = m.TZ_NAMES; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=e5ff0b8872`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=fd586c3267`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -3514,7 +3514,7 @@ class HomeSpaceView extends HTMLElement {
     const txt = rem >= 60 ? `${nm} → ${tag} · ${Math.ceil(rem / 60)} min` : `${tag} · ${Math.ceil(rem)}`;
     if (big) { const la0 = clamp((big.s + big.n) / 2, -55, 65); let q = null; for (const dl of [0, 10, -10, 20, -20, 30, -30]) { const v = ll2v(clamp(la0 + dl, big.s, big.n), L); if (K.onSide(v)) { q = K.proj(v); break; } }
       if (q) this.label(g, txt, q[0] + 8 * dp, q[1], { col: "#ffe2a8", size: rem < 60 ? (rem < 10 ? 18 : 15) : 11, weight: 600, align: "left", avoid: true }); }
-    if (since < 120 && mid.length) { const nd = yearOf(eff(mid[0]), now), lc = mid.map((z) => z.c).find((v) => K.onSide(v)), q = lc && K.proj(lc); if (q) this.label(g, nd.ny ? `✦ ${nd.y}` : "00:00", q[0], q[1], { col: "#fff0c8", size: nd.ny ? 16 : 12, weight: 600, avoid: true }); }
+    if (since < 120 && mid.length) { const nd = yearOf(eff(mid[0]), now), lz = mid.filter((z) => K.onSide(z.c)).sort((a, b) => b.np * (1 + dot(b.c, Ch)) - a.np * (1 + dot(a.c, Ch)))[0], q = lz && K.proj(lz.c); if (q) this.label(g, nd.ny ? `✦ ${nd.y}` : "00:00", q[0], q[1], { col: "#fff0c8", size: nd.ny ? 16 : 12, weight: 600, avoid: true }); } // the label goes on the biggest part in view, not a speck of island
     const tz = this._hass?.config?.time_zone;
     if (this.home) { let lft = null; try { const f = new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)), gv = (t) => +f.find((x) => x.type === t).value; lft = 86400 - (gv("hour") * 3600 + gv("minute") * 60 + gv("second")); } catch (e) { /* unknown zone */ }
       const pv = ll2v(...this.home); if (lft != null && K.onSide(pv)) { const q = K.proj(pv), hny = new Date(now + lft * 1000 + 6e4); let yr = 0, isNY = false;
