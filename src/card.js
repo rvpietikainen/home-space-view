@@ -1006,25 +1006,37 @@ class HomeSpaceView extends HTMLElement {
     const dp = K.dpr, C = K.C, D = len3(C), Ch = scale(C, 1 / D), hr = Math.sqrt(Math.max(0, 1 - 1 / (D * D))), T = performance.now() / 1000;
     const y = new Date(now).getUTCFullYear(), sun = (yy, m, last) => { const d = new Date(Date.UTC(yy, m, last ? 31 : 1)); if (last) d.setUTCDate(31 - ((d.getUTCDay() + 7) % 7)); else d.setUTCDate(1 + ((7 - d.getUTCDay()) % 7)); return d.getTime(); };
     const north = now >= sun(y, 2, 1) + 36e5 && now < sun(y, 9, 1) + 36e5, south = now < sun(y, 3, 0) || now >= sun(y, 9, 0); // Europe's dates for the north, Australia's for the south
-    /* Rings are clipped to the visible half: where one goes behind the globe, it follows the limb (counter-clockwise as the
-       camera sees it, the rings turning that way too) from where it left to where it comes back, never a chord across the disc. */
-    const th = 1.0005 / D, u1 = norm(cross(Ch, Math.abs(Ch[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), u2 = cross(Ch, u1), ang = (v) => Math.atan2(dot(v, u2), dot(v, u1));
-    const rim = (t) => K.proj(add(add(scale(Ch, 1 / D), u1, hr * Math.cos(t)), u2, hr * Math.sin(t)));
-    const ringPath = (vs, stroke) => { const n = vs.length, vis = vs.map((v) => dot(v, Ch) > th); let st = vis.indexOf(true); if (st < 0) return;
-      const cut = (a, b) => { const sa = dot(a, Ch) - th, sb = dot(b, Ch) - th, m = add(scale(a, 1 - sa / (sa - sb)), b, sa / (sa - sb)); return norm(add(m, Ch, -dot(m, Ch))); }; // the crossing, as a direction across the view
-      let t0 = null, first = true; const to = (q) => { if (!q) return; if (first) { g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]); };
-      for (let k = 0; k <= n; k++) { const i = (st + k) % n, j = (st + k + 1) % n;
-        if (vis[i]) to(K.proj(vs[i]));
-        if (k === n) break;
-        if (vis[i] && !vis[j]) { const c = cut(vs[i], vs[j]); t0 = Math.atan2(dot(c, u2), dot(c, u1)); to(rim(t0)); }
-        else if (!vis[i] && vis[j]) { const c = cut(vs[j], vs[i]); let t1 = Math.atan2(dot(c, u2), dot(c, u1)); while (t1 < t0) t1 += 2 * Math.PI;
-          if (stroke) { const q = rim(t1); if (q) { g.moveTo(q[0], q[1]); } } else { for (let t = t0 + 0.05; t < t1; t += 0.05) to(rim(t)); to(rim(t1)); } } }
-      if (!stroke) g.closePath(); };
+    /* Fills: a point behind the globe is drawn outside the disc, pushed out along its own direction across the view (further the deeper
+       it lies), and the whole drawing is clipped to the disc. A ring then never cuts across the globe, whatever its winding. */
+    const th = 1.0005 / D, u1 = norm(cross(Ch, Math.abs(Ch[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), u2 = cross(Ch, u1);
+    const O = K.proj([0, 0, 0]), rim = (t) => K.proj(add(add(scale(Ch, 1 / D), u1, hr * Math.cos(t)), u2, hr * Math.sin(t)));
+    const far = (v) => { const dv = dot(v, Ch); if (dv > th) return K.proj(v); const w = norm(add(v, Ch, -dv)), ql = K.proj(add(scale(Ch, 1 / D), w, hr)); if (!ql || !O) return null;
+      const sd = th - dv, f = Math.min(400, 1 + (6 * sd) / Math.max(1e-4, 1 + th - sd)); return [O[0] + (ql[0] - O[0]) * f, O[1] + (ql[1] - O[1]) * f]; };
+    const insideLL = (ll, la, lo) => { let c = false; for (let a = 0, b = ll.length - 1; a < ll.length; b = a++) { const [ya, xa] = ll[a], [yb, xb] = ll[b]; if ((ya > la) !== (yb > la) && lo < ((xb - xa) * (la - ya)) / (yb - ya) + xa) c = !c; } return c; };
+    const pip = (qs, x, y) => { let c = false; for (let a = 0, b = qs.length - 1; a < qs.length; b = a++) { const [xa, ya] = qs[a], [xb, yb] = qs[b]; if ((ya > y) !== (yb > y) && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) c = !c; } return c; };
+    const limb = () => { g.beginPath(); for (let t = 0; t < 6.283; t += 0.05) { const q = rim(t); if (q) g.lineTo(q[0], q[1]); } g.closePath(); };
+    const tv = norm(add(add(Ch, u1, 0.0137), u2, 0.0071)), Pc = K.proj(tv), cLL = v2ll(tv); // the test point sits just off the middle, never on a meridian a ring follows
+    /* rings: [{ vs, has(lat, lon) }]. Whether a ring's drawn loop takes in the point facing the camera is checked against the ring itself:
+       where they differ, the loop has wrapped round infinity (the ring takes in the point behind the globe) and a frame round it flips it. */
+    const region = (rings) => { g.beginPath(); let wrap = false;
+      for (const r of rings) { if (!r.vs.some((v) => dot(v, Ch) > th)) continue; const qs = []; let pa = null;
+        for (const v of r.vs) { const q = far(v); if (!q) continue; const an = Math.atan2(q[1] - O[1], q[0] - O[0]), rq = Math.hypot(q[0] - O[0], q[1] - O[1]);
+          if (pa && dot(v, Ch) <= th && pa.hid && Math.abs(wrap180((an - pa.an) / RAD)) > 60) { const R = Math.max(rq, pa.r) * 2, dA = wrap180((an - pa.an) / RAD) * RAD; // it passed behind the far side: go round outside, never across the disc
+            for (let s2 = 1; s2 < 12; s2++) { const t = pa.an + (dA * s2) / 12; qs.push([O[0] + R * Math.cos(t), O[1] + R * Math.sin(t)]); } }
+          qs.push(q); pa = { an, r: rq, hid: dot(v, Ch) <= th }; }
+        if (qs.length < 3) continue;
+        g.moveTo(qs[0][0], qs[0][1]); for (let k = 1; k < qs.length; k++) g.lineTo(qs[k][0], qs[k][1]); g.closePath();
+        if (Pc && pip(qs, Pc[0], Pc[1]) !== r.has(cLL[0], cLL[1])) wrap = !wrap; }
+      if (wrap) g.rect(-1e9, -1e9, 2e9, 2e9); };
+    const outline = (rings) => { g.beginPath(); for (const r of rings) { const n = r.vs.length; for (let k = 0; k < n; k++) { const a = r.vs[k], b = r.vs[(k + 1) % n]; if (dot(a, Ch) > th && dot(b, Ch) > th) { const qa = K.proj(a), qb = K.proj(b); if (qa && qb) { g.moveTo(qa[0], qa[1]); g.lineTo(qb[0], qb[1]); } } } } };
     const eff = (z) => z.off + (z.dst === 1 && north ? 1 : z.dst === -1 && south ? 1 : 0), secs = (o) => ((((now / 1000 + o * 3600) % 86400) + 86400) % 86400); // seconds since local midnight
     const day = (z) => Math.floor((now / 36e5 + eff(z)) / 24);
     let newest = -1e9; for (const z of this.tz) newest = Math.max(newest, day(z));
-    const vecs = (r) => r.vs || (r.vs = Array.from({ length: r.length / 3 }, (_, i) => [r[3 * i], r[3 * i + 1], r[3 * i + 2]]));
-    const path = (zs, stroke) => { g.beginPath(); for (const z of zs) for (const r of z.rings) ringPath(vecs(r), stroke); };
+    const ringOf = (r) => { if (!r.vs) { r.vs = Array.from({ length: r.length / 3 }, (_, i) => [r[3 * i], r[3 * i + 1], r[3 * i + 2]]); let pl = null; r.ll = r.vs.map((v) => { const [la, lo] = v2ll(v), x = pl == null ? lo : pl + wrap180(lo - pl); pl = x; return [la, x]; }); } /* longitudes kept continuous: a ring touching 180° must not jump round the globe */
+      return { vs: r.vs, has: (la, lo) => insideLL(r.ll, la, lo) || insideLL(r.ll, la, lo + 360) || insideLL(r.ll, la, lo - 360) }; };
+    const rings = (zs) => zs.flatMap((z) => z.rings.map(ringOf));
+    const fillZ = (zs, style) => { g.save(); limb(); g.clip(); region(rings(zs)); g.fillStyle = style; g.fill("evenodd"); g.restore(); };
+    const strokeZ = (zs) => { outline(rings(zs)); g.stroke(); };
     const offs = [...new Set(this.tz.map(eff))], left = (o) => 86400 - secs(o) || 86400;
     const oNext = offs.reduce((m, o) => (left(o) < left(m) ? o : m)), rem = left(oNext), since = Math.min(...offs.map(secs)), p = since / (since + rem);
     const next = this.tz.filter((z) => eff(z) === oNext), ce = oNext * 15, wr = (x) => ce + ((((x - ce + 540) % 360) + 360) % 360) - 180;
@@ -1033,14 +1045,15 @@ class HomeSpaceView extends HTMLElement {
     const nyN = yearOf(oNext, now + rem * 1000 + 1000), fresh = this.tz.filter((z) => day(z) === newest), mid = fresh.filter((z) => secs(eff(z)) < 3600);
     const gold = (al) => `rgba(255,214,140,${al.toFixed(3)})`, fin = rem < 10 ? 0.6 + 0.4 * Math.sin(T * 12) : 1;
     this.ndFast = rem < 75 || since < 10; // the count and the flash want a smooth rate
-    g.save(); g.lineJoin = "round"; g.fillStyle = gold(0.08); path(fresh); g.fill("nonzero");
+    g.save(); g.lineJoin = "round"; fillZ(fresh, gold(0.08));
     g.globalCompositeOperation = "lighter";
-    if (mid.length) { path(mid, true); g.strokeStyle = gold(0.3); g.lineWidth = 1.1 * dp; g.stroke(); }
-    if (since < 8) { const k = (1 - since / 8) ** 2, just = this.tz.filter((z) => secs(eff(z)) < 8); path(just); g.fillStyle = `rgba(255,236,190,${(0.45 * k).toFixed(3)})`; g.fill("nonzero"); path(just, true); g.strokeStyle = `rgba(255,246,220,${(0.9 * k).toFixed(3)})`; g.lineWidth = (2 + 6 * k) * dp; g.stroke(); } // the flash
-    path(next, true); g.strokeStyle = gold(0.22); g.lineWidth = 1 * dp; g.stroke();
-    g.save(); path(next); g.clip("nonzero");
-    { const band = []; for (let la = -89; la <= 89; la += 2) band.push(ll2v(la, E)); for (let la = 89; la >= -89; la -= 2) band.push(ll2v(la, L)); g.beginPath(); ringPath(band, false); }
-    g.fillStyle = gold(0.1 + 0.08 * p); g.fill(); // the part midnight has crossed
+    if (mid.length) { g.strokeStyle = gold(0.3); g.lineWidth = 1.1 * dp; strokeZ(mid); }
+    if (since < 8) { const k = (1 - since / 8) ** 2, just = this.tz.filter((z) => secs(eff(z)) < 8); fillZ(just, `rgba(255,236,190,${(0.45 * k).toFixed(3)})`); g.strokeStyle = `rgba(255,246,220,${(0.9 * k).toFixed(3)})`; g.lineWidth = (2 + 6 * k) * dp; strokeZ(just); } // the flash
+    g.strokeStyle = gold(0.22); g.lineWidth = 1 * dp; strokeZ(next);
+    g.save(); limb(); g.clip(); region(rings(next)); g.clip("evenodd");
+    { const band = []; for (let la = -89; la <= 89; la += 2) band.push(ll2v(la, E)); for (let la = 89; la >= -89; la -= 2) band.push(ll2v(la, L));
+      region([{ vs: band, has: (la, lo) => { const x = wr(lo); return x <= E && x >= L; } }]); } // the swept band, E to L
+    g.fillStyle = gold(0.1 + 0.08 * p); g.fill("evenodd"); // the part midnight has crossed
     const line = () => { g.beginPath(); let on = false; for (let la = -89; la <= 89; la += 1.5) { const v = ll2v(la, L), q = K.onSide(v) && K.proj(v); if (!q) { on = false; continue; } if (on) g.lineTo(q[0], q[1]); else { g.moveTo(q[0], q[1]); on = true; } } };
     line(); g.strokeStyle = gold(0.28 * fin); g.lineWidth = 6 * dp; g.stroke(); g.strokeStyle = `rgba(255,244,214,${(0.95 * fin).toFixed(3)})`; g.lineWidth = 1.6 * dp; g.stroke();
     g.restore(); g.restore();
