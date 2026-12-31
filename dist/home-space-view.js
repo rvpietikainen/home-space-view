@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; }, tz: (m) => { TZ_ZONES = m.TZ_ZONES; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=53920f72f2`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=f8a044722a`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -3163,32 +3163,23 @@ class HomeSpaceView extends HTMLElement {
   }
   /* a comet near the Sun, seen close to the nucleus (illustration): a faint haze, gas jets from the sunlit side, and the start of
    * the tail pointing away from the Sun. Stronger nearer the Sun; none beyond 5 AU. */
-  drawComa(g0, K, sun, r) { // soft glows only: drawn at a quarter of the resolution and kept until the view or the Sun's direction changes
-    if (r > 5) return; const q0 = K.proj([0, 0, 0]); if (!q0) return;
-    const D = 4, w = Math.ceil(K.W / D), h = Math.ceil(K.H / D), key = [q0[0], q0[1], K.f, ...K.C, ...sun, r, w, h].map((x) => Math.round(x * 100)).join(",");
-    if (!this.comaCv) this.comaCv = document.createElement("canvas");
-    const cv = this.comaCv;
-    if (this.comaKey !== key) {
-      this.comaKey = key; cv.width = w; cv.height = h; const g = cv.getContext("2d"); g.clearRect(0, 0, w, h); g.scale(1 / D, 1 / D);
-      this.comaPaint(g, K, sun, r, q0);
-    }
-    g0.save(); g0.globalCompositeOperation = "lighter"; g0.imageSmoothingEnabled = true; g0.drawImage(cv, 0, 0, K.W, K.H); g0.restore();
-  }
-  comaPaint(g, K, sun, r, q) {
+  drawComa(g, K, sun, r) {
+    if (r > 5) return; const q = K.proj([0, 0, 0]); if (!q) return;
     const a = clamp(1.5 / (r * r), 0.06, 1), Rs = K.f / Math.sqrt(Math.max(1.0001, dot(K.C, K.C)) - 1), tx = -dot(sun, K.R), ty = dot(sun, K.U), sl = Math.hypot(tx, ty);
     const ux = sl > 1e-3 ? tx / sl : 0, uy = sl > 1e-3 ? ty / sl : 1, L = Math.hypot(K.W, K.H) * sl; // (ux, uy): away from the Sun on screen
     g.save(); g.globalCompositeOperation = "lighter";
     const gc = g.createRadialGradient(q[0], q[1], Rs * 0.4, q[0], q[1], Rs * 5); gc.addColorStop(0, `rgba(200,225,255,${0.1 * a})`); gc.addColorStop(1, "rgba(200,225,255,0)");
     g.fillStyle = gc; g.beginPath(); g.arc(q[0], q[1], Rs * 5, 0, 7); g.fill();
     const blob = (x, y, rad, al, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
-    if (L > 4) for (let i = 1; i <= 14; i++) { const t = i / 14, d = L * Math.pow(t, 1.3); blob(q[0] + ux * d, q[1] + uy * d, Rs * (0.9 + 4.5 * t), 0.07 * a * (1 - t), "170,210,255"); } // the tail: soft, widening, fading
+    if (L > 4) for (let i = 1; i <= 10; i++) { const t = i / 10, d = L * Math.pow(t, 1.3); blob(q[0] + ux * d, q[1] + uy * d, Rs * (0.9 + 4.5 * t), 0.085 * a * (1 - t), "170,210,255"); } // the tail: soft, widening, fading
     const s0 = Math.atan2(-uy, -ux); // jets leave the sunlit side: rows of small glows, no hard edges
     for (const [o, len] of [[-0.75, 2.4], [-0.38, 3.2], [0.04, 2.0], [0.42, 2.8], [0.8, 2.2]]) {
       const th = s0 + o * Math.min(1, 0.4 + sl), cx = Math.cos(th), cy = Math.sin(th), l = Rs * len * (0.6 + 0.4 * sl);
-      for (let i = 0; i < 24; i++) { const t = i / 23, d = Rs * 0.4 + l * t; blob(q[0] + cx * d, q[1] + cy * d, Rs * (0.16 + 0.3 * t), 0.06 * a * (1 - t), "215,235,255"); }
+      for (let i = 0; i < 12; i++) { const t = i / 11, d = Rs * 0.4 + l * t; blob(q[0] + cx * d, q[1] + cy * d, Rs * (0.2 + 0.36 * t), 0.075 * a * (1 - t), "215,235,255"); } // 12 glows a jet: about half the work, still soft
     }
     g.restore();
   }
+
   /* the Sun today: the latest SDO/HMI image (via Helioviewer) where you look at it from Earth's side; elsewhere it fades to the drawn surface */
   loadSdo() {
     this.sdoReq = 1; const im = new Image(), t = new Date(Date.now() - 30 * 60e3).toISOString().slice(0, 19) + "Z";
