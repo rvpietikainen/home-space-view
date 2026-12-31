@@ -458,6 +458,9 @@ No Wikipedia text, Wikimedia Commons images or other copyrighted material is use
 
 Ideas for coming versions. Nothing here is promised, and suggestions are welcome in the issues.
 
+One rule runs through them: data a browser cannot fetch by itself comes built into each release, and when the companion integration is
+installed it refreshes that data from the source, so the card stays current between releases.
+
 **Next**
 
 - **Your own camera, calibrated by the stars.** The sky view already lays an all-sky camera image under the computed sky, fitted by
@@ -469,7 +472,7 @@ Ideas for coming versions. Nothing here is promised, and suggestions are welcome
 - **Closer to Earth:** a cloud-free satellite mosaic for sharp detail of your own town and landscape.
 - **More about each body:** temperatures and their range, gravity, atmosphere, the length of the year and other facts in the panel.
 - **Exoplanets:** the 6,000-odd confirmed planets of the NASA Exoplanet Archive at their stars, with size, orbit and temperature, among
-  the nearest stars and in the Milky Way view.
+  the nearest stars and in the Milky Way view. A snapshot comes with each release; with the integration, new discoveries arrive within a day.
 - **Moons of the other planets:** Jupiter's Galilean moons and the rest, in their real places.
 - **Images of satellites** where they exist.
 - **Time travel in the solar system:** play the past at any speed with the paths drawn behind, run freely into the future with
