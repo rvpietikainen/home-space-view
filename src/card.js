@@ -684,22 +684,27 @@ class HomeSpaceView extends HTMLElement {
   }
   /* a comet near the Sun, seen close to the nucleus (illustration): a faint haze, gas jets from the sunlit side, and the start of
    * the tail pointing away from the Sun. Stronger nearer the Sun; none beyond 5 AU. */
-  drawComa(g, K, sun, r) {
+  drawComa(g, K, sun, r) { // soft stretched glows: one continuous tail and five jets, no separate puffs
     if (r > 5) return; const q = K.proj([0, 0, 0]); if (!q) return;
     const a = clamp(1.5 / (r * r), 0.06, 1), Rs = K.f / Math.sqrt(Math.max(1.0001, dot(K.C, K.C)) - 1), tx = -dot(sun, K.R), ty = dot(sun, K.U), sl = Math.hypot(tx, ty);
     const ux = sl > 1e-3 ? tx / sl : 0, uy = sl > 1e-3 ? ty / sl : 1, L = Math.hypot(K.W, K.H) * sl; // (ux, uy): away from the Sun on screen
     g.save(); g.globalCompositeOperation = "lighter";
     const gc = g.createRadialGradient(q[0], q[1], Rs * 0.4, q[0], q[1], Rs * 5); gc.addColorStop(0, `rgba(200,225,255,${0.1 * a})`); gc.addColorStop(1, "rgba(200,225,255,0)");
     g.fillStyle = gc; g.beginPath(); g.arc(q[0], q[1], Rs * 5, 0, 7); g.fill();
-    const blob = (x, y, rad, al, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
-    if (L > 4) for (let i = 1; i <= 10; i++) { const t = i / 10, d = L * Math.pow(t, 1.3); blob(q[0] + ux * d, q[1] + uy * d, Rs * (0.9 + 4.5 * t), 0.085 * a * (1 - t), "170,210,255"); } // the tail: soft, widening, fading
-    const s0 = Math.atan2(-uy, -ux); // jets leave the sunlit side: rows of small glows, no hard edges
+    const glow = (cx, cy, ang, len, wid, al, col) => { // an ellipse len × wid, soft all round (a radial gradient stretched along ang)
+      g.save(); g.translate(cx, cy); g.rotate(ang); g.scale(len / wid, 1); const gr = g.createRadialGradient(0, 0, 0, 0, 0, wid);
+      gr.addColorStop(0, `rgba(${col},${al})`); gr.addColorStop(0.5, `rgba(${col},${al * 0.45})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, wid, 0, 7); g.fill(); g.restore();
+    };
+    const ta = Math.atan2(uy, ux);
+    if (L > 4) for (const [t0, t1, w, al] of [[0, 0.3, 1.3, 0.1], [0.05, 0.6, 2.4, 0.07], [0.15, 1, 4.2, 0.05]]) { const m = (L * (t0 + t1)) / 2; glow(q[0] + ux * m, q[1] + uy * m, ta, (L * (t1 - t0)) / 2 + Rs * w * 0.5, Rs * w, al * a, "170,210,255"); } // the tail widens and fades away from the Sun
+    const s0 = Math.atan2(-uy, -ux); // jets leave the sunlit side
     for (const [o, len] of [[-0.75, 2.4], [-0.38, 3.2], [0.04, 2.0], [0.42, 2.8], [0.8, 2.2]]) {
-      const th = s0 + o * Math.min(1, 0.4 + sl), cx = Math.cos(th), cy = Math.sin(th), l = Rs * len * (0.6 + 0.4 * sl);
-      for (let i = 0; i < 12; i++) { const t = i / 11, d = Rs * 0.4 + l * t; blob(q[0] + cx * d, q[1] + cy * d, Rs * (0.2 + 0.36 * t), 0.075 * a * (1 - t), "215,235,255"); } // 12 glows a jet: about half the work, still soft
+      const th = s0 + o * Math.min(1, 0.4 + sl), cx = Math.cos(th), cy = Math.sin(th), l = Rs * len * (0.6 + 0.4 * sl), m = Rs * 0.4 + l / 2;
+      glow(q[0] + cx * m, q[1] + cy * m, th, l / 2 + Rs * 0.15, Rs * 0.28, 0.13 * a, "215,235,255");
     }
     g.restore();
   }
+
 
   /* the Sun today: the latest SDO/HMI image (via Helioviewer) where you look at it from Earth's side; elsewhere it fades to the drawn surface */
   loadSdo() {
