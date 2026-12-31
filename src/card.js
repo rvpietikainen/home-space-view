@@ -1006,11 +1006,25 @@ class HomeSpaceView extends HTMLElement {
     const dp = K.dpr, C = K.C, D = len3(C), Ch = scale(C, 1 / D), hr = Math.sqrt(Math.max(0, 1 - 1 / (D * D))), T = performance.now() / 1000;
     const y = new Date(now).getUTCFullYear(), sun = (yy, m, last) => { const d = new Date(Date.UTC(yy, m, last ? 31 : 1)); if (last) d.setUTCDate(31 - ((d.getUTCDay() + 7) % 7)); else d.setUTCDate(1 + ((7 - d.getUTCDay()) % 7)); return d.getTime(); };
     const north = now >= sun(y, 2, 1) + 36e5 && now < sun(y, 9, 1) + 36e5, south = now < sun(y, 3, 0) || now >= sun(y, 9, 0); // Europe's dates for the north, Australia's for the south
-    const toScreen = (v) => K.onSide(v) ? K.proj(v) : K.proj(add(scale(Ch, 1 / D), norm(add(v, Ch, -dot(v, Ch))), hr)); // hidden points slide to the limb, so fills stay whole
+    /* Rings are clipped to the visible half: where one goes behind the globe, it follows the limb (counter-clockwise as the
+       camera sees it, the rings turning that way too) from where it left to where it comes back, never a chord across the disc. */
+    const th = 1.0005 / D, u1 = norm(cross(Ch, Math.abs(Ch[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), u2 = cross(Ch, u1), ang = (v) => Math.atan2(dot(v, u2), dot(v, u1));
+    const rim = (t) => K.proj(add(add(scale(Ch, 1 / D), u1, hr * Math.cos(t)), u2, hr * Math.sin(t)));
+    const ringPath = (vs, stroke) => { const n = vs.length, vis = vs.map((v) => dot(v, Ch) > th); let st = vis.indexOf(true); if (st < 0) return;
+      const cut = (a, b) => { const sa = dot(a, Ch) - th, sb = dot(b, Ch) - th, m = add(scale(a, 1 - sa / (sa - sb)), b, sa / (sa - sb)); return norm(add(m, Ch, -dot(m, Ch))); }; // the crossing, as a direction across the view
+      let t0 = null, first = true; const to = (q) => { if (!q) return; if (first) { g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]); };
+      for (let k = 0; k <= n; k++) { const i = (st + k) % n, j = (st + k + 1) % n;
+        if (vis[i]) to(K.proj(vs[i]));
+        if (k === n) break;
+        if (vis[i] && !vis[j]) { const c = cut(vs[i], vs[j]); t0 = Math.atan2(dot(c, u2), dot(c, u1)); to(rim(t0)); }
+        else if (!vis[i] && vis[j]) { const c = cut(vs[j], vs[i]); let t1 = Math.atan2(dot(c, u2), dot(c, u1)); while (t1 < t0) t1 += 2 * Math.PI;
+          if (stroke) { const q = rim(t1); if (q) { g.moveTo(q[0], q[1]); } } else { for (let t = t0 + 0.05; t < t1; t += 0.05) to(rim(t)); to(rim(t1)); } } }
+      if (!stroke) g.closePath(); };
     const eff = (z) => z.off + (z.dst === 1 && north ? 1 : z.dst === -1 && south ? 1 : 0), secs = (o) => ((((now / 1000 + o * 3600) % 86400) + 86400) % 86400); // seconds since local midnight
     const day = (z) => Math.floor((now / 36e5 + eff(z)) / 24);
     let newest = -1e9; for (const z of this.tz) newest = Math.max(newest, day(z));
-    const path = (zs) => { g.beginPath(); for (const z of zs) for (const r of z.rings) { let first = true; for (let i = 0; i < r.length; i += 3) { const q = toScreen([r[i], r[i + 1], r[i + 2]]); if (!q) continue; if (first) { g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]); } g.closePath(); } };
+    const vecs = (r) => r.vs || (r.vs = Array.from({ length: r.length / 3 }, (_, i) => [r[3 * i], r[3 * i + 1], r[3 * i + 2]]));
+    const path = (zs, stroke) => { g.beginPath(); for (const z of zs) for (const r of z.rings) ringPath(vecs(r), stroke); };
     const offs = [...new Set(this.tz.map(eff))], left = (o) => 86400 - secs(o) || 86400;
     const oNext = offs.reduce((m, o) => (left(o) < left(m) ? o : m)), rem = left(oNext), since = Math.min(...offs.map(secs)), p = since / (since + rem);
     const next = this.tz.filter((z) => eff(z) === oNext), ce = oNext * 15, wr = (x) => ce + ((((x - ce + 540) % 360) + 360) % 360) - 180;
@@ -1021,12 +1035,12 @@ class HomeSpaceView extends HTMLElement {
     this.ndFast = rem < 75 || since < 10; // the count and the flash want a smooth rate
     g.save(); g.lineJoin = "round"; g.fillStyle = gold(0.08); path(fresh); g.fill("nonzero");
     g.globalCompositeOperation = "lighter";
-    if (mid.length) { path(mid); g.strokeStyle = gold(0.3); g.lineWidth = 1.1 * dp; g.stroke(); }
-    if (since < 8) { const k = (1 - since / 8) ** 2, just = this.tz.filter((z) => secs(eff(z)) < 8); path(just); g.fillStyle = `rgba(255,236,190,${(0.45 * k).toFixed(3)})`; g.fill("nonzero"); g.strokeStyle = `rgba(255,246,220,${(0.9 * k).toFixed(3)})`; g.lineWidth = (2 + 6 * k) * dp; g.stroke(); } // the flash
-    path(next); g.strokeStyle = gold(0.22); g.lineWidth = 1 * dp; g.stroke();
+    if (mid.length) { path(mid, true); g.strokeStyle = gold(0.3); g.lineWidth = 1.1 * dp; g.stroke(); }
+    if (since < 8) { const k = (1 - since / 8) ** 2, just = this.tz.filter((z) => secs(eff(z)) < 8); path(just); g.fillStyle = `rgba(255,236,190,${(0.45 * k).toFixed(3)})`; g.fill("nonzero"); path(just, true); g.strokeStyle = `rgba(255,246,220,${(0.9 * k).toFixed(3)})`; g.lineWidth = (2 + 6 * k) * dp; g.stroke(); } // the flash
+    path(next, true); g.strokeStyle = gold(0.22); g.lineWidth = 1 * dp; g.stroke();
     g.save(); path(next); g.clip("nonzero");
-    g.beginPath(); for (let la = -89; la <= 89; la += 4) { const q = toScreen(ll2v(la, E)); if (q) g.lineTo(q[0], q[1]); } for (let la = 89; la >= -89; la -= 4) { const q = toScreen(ll2v(la, L)); if (q) g.lineTo(q[0], q[1]); }
-    g.closePath(); g.fillStyle = gold(0.1 + 0.08 * p); g.fill(); // the part midnight has crossed
+    { const band = []; for (let la = -89; la <= 89; la += 2) band.push(ll2v(la, E)); for (let la = 89; la >= -89; la -= 2) band.push(ll2v(la, L)); g.beginPath(); ringPath(band, false); }
+    g.fillStyle = gold(0.1 + 0.08 * p); g.fill(); // the part midnight has crossed
     const line = () => { g.beginPath(); let on = false; for (let la = -89; la <= 89; la += 1.5) { const v = ll2v(la, L), q = K.onSide(v) && K.proj(v); if (!q) { on = false; continue; } if (on) g.lineTo(q[0], q[1]); else { g.moveTo(q[0], q[1]); on = true; } } };
     line(); g.strokeStyle = gold(0.28 * fin); g.lineWidth = 6 * dp; g.stroke(); g.strokeStyle = `rgba(255,244,214,${(0.95 * fin).toFixed(3)})`; g.lineWidth = 1.6 * dp; g.stroke();
     g.restore(); g.restore();
