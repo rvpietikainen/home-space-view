@@ -461,3 +461,5 @@ The translations were written for this card and have not been checked by native 
 MIT. See [LICENSE](LICENSE). Data sources keep their own terms, listed above.
 
 Built with Claude Code (Anthropic's AI coding assistant), directed and tested by the author.
+
+If it brightens your dashboard, you can [buy me a coffee on Ko-fi](https://ko-fi.com/ravpie) ☕
