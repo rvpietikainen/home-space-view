@@ -8,7 +8,7 @@ Stream (Int16 little-endian): per zone [rings, offset in quarter hours, summer t
 then per ring [count, lon*100, lat*100, ...], outer rings only, all turning the same way.
 
 Usage: build_tz.py ne_10m_time_zones.geojson src/tz.js"""
-import json, struct, sys, base64, math
+import json, struct, sys, base64, math, re
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 src, out_path = sys.argv[1], sys.argv[2]
 
@@ -25,7 +25,15 @@ def simplify(pts, tol):
 
 def area(r): return sum(r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1] for i in range(len(r) - 1)) / 2
 
-out, nz, npts = [], 0, 0
+out, nz, npts, names = [], 0, 0, []
+
+def short(pl):  # "Russia (Novosibirsk Oblast), Mongolia (western part)" -> "Russia, Mongolia"; oceans, Antarctica and stations get none
+    seen = []
+    for x in re.sub(r"\([^)]*\)", "", pl or "").split(","):
+        x = " ".join(x.split())
+        if x and x not in seen and not any(k in x for k in ("Antarctica", "Ocean", "Station", "Base")): seen.append(x)
+    return ", ".join(seen[:2])
+
 for f in json.load(open(src))["features"]:
     p, g = f["properties"], f["geometry"]
     polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
@@ -40,12 +48,13 @@ for f in json.load(open(src))["features"]:
     if not rings: continue
     dp = p.get("dst_places") or ""  # Natural Earth's notes are from 2012: Iran, Samoa and the Falklands have dropped summer time since
     st = 0 if not dp or any(k in dp for k in ("Iran", "Samoa", "Polynesia", "Halley", "Falkland", "Palmer")) else -1 if any(k in dp for k in ("New South Wales", "South Australia", "Lord Howe", "New Zealand", "Chatham", "McMurdo")) else 1
-    out += [len(rings), round(p["zone"] * 4), st]; nz += 1
+    out += [len(rings), round(p["zone"] * 4), st]; nz += 1; names.append(short(p.get("places")).replace("|", " "))
     for r in rings:
         out.append(len(r)); npts += len(r)
         for x, y in r: out += [round(x * 100), round(y * 100)]
 data = base64.b64encode(struct.pack(f"<{len(out)}h", *out)).decode()
 open(out_path, "w").write(f"""/* Time zones: Natural Earth 1:10m time zones (public domain), simplified by tools/build_tz.py. {nz} zones, {npts} points. */
 const TZ_ZONES = "{data}";
+const TZ_NAMES = {json.dumps("|".join(names), ensure_ascii=False)};
 """)
 print(nz, "zones", npts, "points", len(data), "bytes")

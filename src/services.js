@@ -179,19 +179,19 @@ function decodeBorders(b64) {
 }
 
 /* time zones from tools/build_tz.py: rings of unit vectors, edges cut to 2° so long meridian edges bend with the globe */
-function decodeTZ(b64) {
+function decodeTZ(b64, names) {
   const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const a = new Int16Array(u8.buffer), out = [];
   for (let i = 0; i < a.length; ) {
-    const nr = a[i++], off = a[i++] / 4, dst = a[i++], rings = []; let c = [0, 0, 0];
+    const nr = a[i++], off = a[i++] / 4, dst = a[i++], rings = [], c0 = off * 15; let c = [0, 0, 0], e = -999, w = 999, s = 90, n = -90, np = 0;
     for (let k = 0; k < nr; k++) {
-      const m = a[i++], pts = []; for (let j = 0; j < m; j++, i += 2) pts.push([a[i] / 100, a[i + 1] / 100]);
+      const m = a[i++], pts = []; for (let j = 0; j < m; j++, i += 2) { const x = a[i] / 100, y = a[i + 1] / 100, d = ((((x - c0 + 540) % 360) + 360) % 360) - 180; pts.push([x, y]); e = Math.max(e, d); w = Math.min(w, d); s = Math.min(s, y); n = Math.max(n, y); } np += m;
       const v = [];
       for (let j = 0; j < m; j++) { const [x0, y0] = pts[j], [x1, y1] = pts[(j + 1) % m], st = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2));
         for (let s = 0; s < st; s++) { const q = ll2v(y0 + ((y1 - y0) * s) / st, x0 + ((x1 - x0) * s) / st); v.push(q[0], q[1], q[2]); c = add(c, q); } }
       rings.push(new Float32Array(v));
     }
-    out.push({ off, dst, rings, c: norm(c) });
+    out.push({ off, dst, rings, c: norm(c), e: c0 + e, w: c0 + w, s, n, np, name: (names || [])[out.length] || "" }); // e, w: east and west edges in degrees, unwrapped about the zone's own meridian
   }
   return out;
 }

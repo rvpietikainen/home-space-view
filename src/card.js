@@ -790,7 +790,7 @@ class HomeSpaceView extends HTMLElement {
     requestAnimationFrame((t) => this.frame(t));
     if (this.onScreen === false || document.hidden || !this.home || !this.gl || this.gl.broken) return;
     const sinceInput = performance.now() - (this.lastInput || 0), flying = this.scene === "earth" && this.launches?.some((L) => L.flying);
-    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving || this.glide || this.pending, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : (this.cmeVis && this.cfg.show.space_weather && (this.scene === "solar" || this.scene === "earth")) || (this.scene === "solar" && this.tailVis) ? 15 : Math.min(4, this.cfg.max_fps), fpsWant = Math.min(this.cfg.max_fps, Math.max(fps, this.wantFps || 0)); // a layer that moves asks for its own rate
+    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving || this.glide || this.pending, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : (this.cmeVis && this.cfg.show.space_weather && (this.scene === "solar" || this.scene === "earth")) || (this.scene === "solar" && this.tailVis) || (this.ndFast && this.scene === "earth" && this.cfg.show.date_line) ? 15 : Math.min(4, this.cfg.max_fps), fpsWant = Math.min(this.cfg.max_fps, Math.max(fps, this.wantFps || 0)); // a layer that moves asks for its own rate
     if (ts - (this.lastFrame || 0) < 1000 / fpsWant && !this.dirty) return;
     const dt = Math.min(0.1, (ts - (this.lastFrame || ts)) / 1000); this.lastFrame = ts; this.dirty = false;
     const idle = sinceInput / 1000;
@@ -998,27 +998,52 @@ class HomeSpaceView extends HTMLElement {
   /* the new day sweeping west: the time zones where the newest date has begun are tinted, the zone that has just passed
      midnight glows, and the label counts down to midnight at home (at the new year, to the new year). Zones are Natural
      Earth's, with summer time added in each hemisphere's summer. */
+  /* New day: the zones already in the newest date are tinted; the zone midnight reaches next gets a line that sweeps across it
+     from its east edge to its west edge as its midnight nears (from the last zone's midnight to its own), a count of the last
+     seconds, and a flash when it gets there. On 31 December it is a New Year countdown. */
   drawNewDay(g, K, now) {
-    if (!this.tz) { this.useChunk("tz", () => { this.tz = decodeTZ(TZ_ZONES); }); return; }
+    if (!this.tz) { this.useChunk("tz", () => { this.tz = decodeTZ(TZ_ZONES, TZ_NAMES.split("|")); }); return; }
     const dp = K.dpr, C = K.C, D = len3(C), Ch = scale(C, 1 / D), hr = Math.sqrt(Math.max(0, 1 - 1 / (D * D))), T = performance.now() / 1000;
     const y = new Date(now).getUTCFullYear(), sun = (yy, m, last) => { const d = new Date(Date.UTC(yy, m, last ? 31 : 1)); if (last) d.setUTCDate(31 - ((d.getUTCDay() + 7) % 7)); else d.setUTCDate(1 + ((7 - d.getUTCDay()) % 7)); return d.getTime(); };
     const north = now >= sun(y, 2, 1) + 36e5 && now < sun(y, 9, 1) + 36e5, south = now < sun(y, 3, 0) || now >= sun(y, 9, 0); // Europe's dates for the north, Australia's for the south
     const toScreen = (v) => K.onSide(v) ? K.proj(v) : K.proj(add(scale(Ch, 1 / D), norm(add(v, Ch, -dot(v, Ch))), hr)); // hidden points slide to the limb, so fills stay whole
-    const day = (z) => Math.floor((now / 36e5 + z.off + (z.dst === 1 && north ? 1 : z.dst === -1 && south ? 1 : 0)) / 24), hour = (z) => (((now / 36e5 + z.off + (z.dst === 1 && north ? 1 : z.dst === -1 && south ? 1 : 0)) % 24) + 24) % 24;
+    const eff = (z) => z.off + (z.dst === 1 && north ? 1 : z.dst === -1 && south ? 1 : 0), secs = (o) => ((((now / 1000 + o * 3600) % 86400) + 86400) % 86400); // seconds since local midnight
+    const day = (z) => Math.floor((now / 36e5 + eff(z)) / 24);
     let newest = -1e9; for (const z of this.tz) newest = Math.max(newest, day(z));
     const path = (zs) => { g.beginPath(); for (const z of zs) for (const r of z.rings) { let first = true; for (let i = 0; i < r.length; i += 3) { const q = toScreen([r[i], r[i + 1], r[i + 2]]); if (!q) continue; if (first) { g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]); } g.closePath(); } };
-    const fresh = this.tz.filter((z) => day(z) === newest), mid = fresh.filter((z) => hour(z) < 1);
-    g.save(); g.fillStyle = "rgba(255,214,140,.09)"; path(fresh); g.fill("nonzero");
-    if (mid.length) { const pl = 0.75 + 0.25 * Math.sin(T * 2.5); g.globalCompositeOperation = "lighter"; path(mid); g.fillStyle = `rgba(255,200,110,${(0.08 * pl).toFixed(3)})`; g.fill("nonzero");
-      g.lineJoin = "round"; g.strokeStyle = `rgba(255,190,90,${(0.25 * pl).toFixed(3)})`; g.lineWidth = 5 * dp; g.stroke(); g.strokeStyle = `rgba(255,236,190,${(0.7 * pl).toFixed(3)})`; g.lineWidth = 1.3 * dp; g.stroke(); }
-    g.restore();
-    const nd = new Date(newest * 864e5), ny = nd.getUTCMonth() === 0 && nd.getUTCDate() === 1, tz = this._hass?.config?.time_zone; // newest is the date number of the new day
-    if (mid.length) { const lc = mid.map((z) => z.c).find((v) => K.onSide(v)); const q = lc && K.proj(lc); if (q) this.label(g, ny ? `✦ ${nd.getUTCFullYear()}` : "00:00", q[0], q[1], { col: "#ffe2a8", size: ny ? 13 : 11, weight: 600, avoid: true }); }
-    if (this.home) { let left = null; try { const f = new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)), gv = (t) => +f.find((x) => x.type === t).value; left = 86400 - (gv("hour") * 3600 + gv("minute") * 60 + gv("second")); } catch (e) { /* unknown zone */ }
-      const p = ll2v(...this.home); if (left != null && K.onSide(p)) { const q = K.proj(p), hny = new Date(now + left * 1000 + 6e4); const yr = (() => { try { return +new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(hny).find((x) => x.type === "year").value; } catch (e) { return 0; } })();
-        const isNY = (() => { try { const f2 = new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined, month: "numeric", day: "numeric" }).formatToParts(hny); return +f2.find((x) => x.type === "month").value === 1 && +f2.find((x) => x.type === "day").value === 1; } catch (e) { return false; } })();
-        if (q) this.label(g, `${isNY ? yr : "00:00"} · ${left >= 3600 ? `${Math.floor(left / 3600)} h ${Math.floor((left % 3600) / 60)} min` : `${Math.floor(left / 60)} min ${left % 60} s`}`, q[0], q[1] + 16 * dp, { col: "#ffe2a8", size: 10.5, weight: 500 }); } }
+    const offs = [...new Set(this.tz.map(eff))], left = (o) => 86400 - secs(o) || 86400;
+    const oNext = offs.reduce((m, o) => (left(o) < left(m) ? o : m)), rem = left(oNext), since = Math.min(...offs.map(secs)), p = since / (since + rem);
+    const next = this.tz.filter((z) => eff(z) === oNext), ce = oNext * 15, wr = (x) => ce + ((((x - ce + 540) % 360) + 360) % 360) - 180;
+    const E = Math.max(...next.map((z) => wr(z.e))), W = Math.min(...next.map((z) => wr(z.w))), L = E - p * (E - W);
+    const yearOf = (o, t) => { const d = new Date(t + o * 36e5); return { ny: d.getUTCMonth() === 0 && d.getUTCDate() === 1, y: d.getUTCFullYear() }; };
+    const nyN = yearOf(oNext, now + rem * 1000 + 1000), fresh = this.tz.filter((z) => day(z) === newest), mid = fresh.filter((z) => secs(eff(z)) < 3600);
+    const gold = (al) => `rgba(255,214,140,${al.toFixed(3)})`, fin = rem < 10 ? 0.6 + 0.4 * Math.sin(T * 12) : 1;
+    this.ndFast = rem < 75 || since < 10; // the count and the flash want a smooth rate
+    g.save(); g.lineJoin = "round"; g.fillStyle = gold(0.08); path(fresh); g.fill("nonzero");
+    g.globalCompositeOperation = "lighter";
+    if (mid.length) { path(mid); g.strokeStyle = gold(0.3); g.lineWidth = 1.1 * dp; g.stroke(); }
+    if (since < 8) { const k = (1 - since / 8) ** 2, just = this.tz.filter((z) => secs(eff(z)) < 8); path(just); g.fillStyle = `rgba(255,236,190,${(0.45 * k).toFixed(3)})`; g.fill("nonzero"); g.strokeStyle = `rgba(255,246,220,${(0.9 * k).toFixed(3)})`; g.lineWidth = (2 + 6 * k) * dp; g.stroke(); } // the flash
+    path(next); g.strokeStyle = gold(0.22); g.lineWidth = 1 * dp; g.stroke();
+    g.save(); path(next); g.clip("nonzero");
+    g.beginPath(); for (let la = -89; la <= 89; la += 4) { const q = toScreen(ll2v(la, E)); if (q) g.lineTo(q[0], q[1]); } for (let la = 89; la >= -89; la -= 4) { const q = toScreen(ll2v(la, L)); if (q) g.lineTo(q[0], q[1]); }
+    g.closePath(); g.fillStyle = gold(0.1 + 0.08 * p); g.fill(); // the part midnight has crossed
+    const line = () => { g.beginPath(); let on = false; for (let la = -89; la <= 89; la += 1.5) { const v = ll2v(la, L), q = K.onSide(v) && K.proj(v); if (!q) { on = false; continue; } if (on) g.lineTo(q[0], q[1]); else { g.moveTo(q[0], q[1]); on = true; } } };
+    line(); g.strokeStyle = gold(0.28 * fin); g.lineWidth = 6 * dp; g.stroke(); g.strokeStyle = `rgba(255,244,214,${(0.95 * fin).toFixed(3)})`; g.lineWidth = 1.6 * dp; g.stroke();
+    g.restore(); g.restore();
+    const near = (z) => dot(z.c, Ch) + (z.name ? 0.05 : 0), big = next.slice().sort((a, b) => near(b) - near(a))[0]; // name the part nearest the middle of the view
+    const sgn = oNext < 0 ? "−" : "+", ab = Math.abs(oNext), tag = nyN.ny ? `✦ ${nyN.y}` : "00:00", nm = big?.name || `UTC${sgn}${Math.floor(ab)}${ab % 1 ? ":" + String(Math.round((ab % 1) * 60)).padStart(2, "0") : ""}`;
+    const txt = rem >= 60 ? `${nm} → ${tag} · ${Math.ceil(rem / 60)} min` : `${tag} · ${Math.ceil(rem)}`;
+    if (big) { const la0 = clamp((big.s + big.n) / 2, -55, 65); let q = null; for (const dl of [0, 10, -10, 20, -20, 30, -30]) { const v = ll2v(clamp(la0 + dl, big.s, big.n), L); if (K.onSide(v)) { q = K.proj(v); break; } }
+      if (q) this.label(g, txt, q[0] + 8 * dp, q[1], { col: "#ffe2a8", size: rem < 60 ? (rem < 10 ? 18 : 15) : 11, weight: 600, align: "left", avoid: true }); }
+    if (since < 120 && mid.length) { const nd = yearOf(eff(mid[0]), now), lc = mid.map((z) => z.c).find((v) => K.onSide(v)), q = lc && K.proj(lc); if (q) this.label(g, nd.ny ? `✦ ${nd.y}` : "00:00", q[0], q[1], { col: "#fff0c8", size: nd.ny ? 16 : 12, weight: 600, avoid: true }); }
+    const tz = this._hass?.config?.time_zone;
+    if (this.home) { let lft = null; try { const f = new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now)), gv = (t) => +f.find((x) => x.type === t).value; lft = 86400 - (gv("hour") * 3600 + gv("minute") * 60 + gv("second")); } catch (e) { /* unknown zone */ }
+      const pv = ll2v(...this.home); if (lft != null && K.onSide(pv)) { const q = K.proj(pv), hny = new Date(now + lft * 1000 + 6e4); let yr = 0, isNY = false;
+        try { const f2 = new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(hny), gv = (t) => +f2.find((x) => x.type === t).value; yr = gv("year"); isNY = gv("month") === 1 && gv("day") === 1; } catch (e) { /* unknown zone */ }
+        if (lft < 75) this.ndFast = true;
+        if (q) this.label(g, `${isNY ? yr : "00:00"} · ${lft >= 3600 ? `${Math.floor(lft / 3600)} h ${Math.floor((lft % 3600) / 60)} min` : lft >= 60 ? `${Math.floor(lft / 60)} min ${lft % 60} s` : `${lft} s`}`, q[0], q[1] + 16 * dp, { col: "#ffe2a8", size: lft < 60 ? 14 : 10.5, weight: 500 }); } }
   }
+
   /* flares and CMEs in the solar system view */
   drawSpaceWeather(g, K, P, d, now) {
     const dp = K.dpr, rmax = 200 / this.view.zoom, E = planetXYZ(PLANETS[2], d), eLon = Math.atan2(E[1], E[0]);
