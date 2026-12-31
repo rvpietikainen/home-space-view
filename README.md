@@ -482,7 +482,7 @@ installed it refreshes that data from the source, so the card stays current betw
 - **Scale in the solar system:** rings at 1, 5 and 30 au, where a scale bar cannot work on a log scale.
 - **Size comparison as a layer:** next to a star such as Altair, our Sun drawn to the same scale; likewise the Earth beside a planet
   or a moon, so sizes can be read at a glance.
-- **A clearer view menu:** the buttons at the top as groups: the Earth; the sky from the surface; the planets (with their symbols),
+- **A clearer view menu:** the buttons at the top as groups: the Earth; the sky from the surface; the planets (each with its symbol and name),
   asteroids and comets, spacecraft (the ISS among them), other objects; the stars, the Sun first.
 - **The sky from anywhere:** with a body or a spacecraft in focus, the surface button opens the sky as seen from it: from aboard the
   ISS looking down at the Earth, from Voyager looking back at the Sun, from the surface of Mars, from the Sun itself.
