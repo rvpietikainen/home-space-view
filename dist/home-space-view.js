@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=e8a1568f23`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=dca31ba705`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -3467,8 +3467,8 @@ class HomeSpaceView extends HTMLElement {
       const col = this.cmeCol(c), hit = this.cmeHit(c), cone = this.cfg.show.cme_cones !== false, gr = g.createRadialGradient(sc[0], sc[1], 0, sc[0], sc[1], L * 1.08);
       // the cone: a faint shell, brighter towards the front, outlined from the Sun to the rim
       const ca = (hit === 2 ? 1.6 : hit ? 1.2 : 0.75) * al;
-      gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.6, `rgba(${col},${0.012 * ca})`); gr.addColorStop(1, `rgba(${col},${0.05 * ca})`);
-      const H = hull([sc, ...rim]); if (cone) { g.fillStyle = gr; poly(H, true); g.fill(); g.strokeStyle = `rgba(${col},${0.13 * ca})`; g.lineWidth = 0.7 * dp; poly(H, true); g.stroke(); }
+      gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.6, `rgba(${col},${0.004 * ca})`); gr.addColorStop(1, `rgba(${col},${0.018 * ca})`);
+      const H = hull([sc, ...rim]); if (cone) { g.fillStyle = gr; poly(H, true); g.fill(); g.strokeStyle = `rgba(${col},${0.045 * ca})`; g.lineWidth = 0.7 * dp; poly(H, true); g.stroke(); }
       const prev = g.globalCompositeOperation; g.globalCompositeOperation = "lighter"; g.lineCap = "round";
       // inside: now and then a jet of fire bursts from the Sun towards a new place in the cone, snakes a little, fades and is gone for a while
       const rad = Math.tan(ha), per = 7 - 2.5 * Math.min(1, c.v / 2000), u = T / per + n * 0.37, cyc = Math.floor(u), ph = u - cyc;
@@ -3490,7 +3490,7 @@ class HomeSpaceView extends HTMLElement {
       }
       // the front: a shock glowing where the ejection meets the solar wind
       const pulse = 0.75 + 0.25 * Math.sin(T * 2.4 + n);
-      if (cone) { g.strokeStyle = `rgba(${col},${(0.2 * ca * pulse).toFixed(3)})`; g.lineWidth = 3 * dp; poly(rim); g.stroke(); g.strokeStyle = `rgba(255,225,190,${(0.22 * ca).toFixed(3)})`; g.lineWidth = 0.8 * dp; poly(rim); g.stroke(); }
+      if (cone) { g.strokeStyle = `rgba(${col},${(0.06 * ca * pulse).toFixed(3)})`; g.lineWidth = 2.5 * dp; poly(rim); g.stroke(); g.strokeStyle = `rgba(255,225,190,${(0.08 * ca).toFixed(3)})`; g.lineWidth = 0.7 * dp; poly(rim); g.stroke(); }
       g.globalCompositeOperation = prev;
       this.hits.push({ x: fq[0], y: fq[1], r: 10 * dp, kind: "cme", ref: c }); if (this.sel?.kind === "cme" && this.sel.ref.id === c.id) this.sel.pos = fq;
       if (hot || n < 3) this.label(g, this.cmeLabel(c, now), fq[0] + 6 * dp, fq[1] - 6 * dp, { col: hot ? "#ffb39e" : "rgba(255,210,160,.85)", size: 9.5, weight: 500, avoid: true, align: "left" });
