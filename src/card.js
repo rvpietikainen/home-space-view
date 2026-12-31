@@ -777,7 +777,7 @@ class HomeSpaceView extends HTMLElement {
     requestAnimationFrame((t) => this.frame(t));
     if (this.onScreen === false || document.hidden || !this.home || !this.gl || this.gl.broken) return;
     const sinceInput = performance.now() - (this.lastInput || 0), flying = this.scene === "earth" && this.launches?.some((L) => L.flying);
-    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving || this.glide || this.pending, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : Math.min(4, this.cfg.max_fps), fpsWant = Math.min(this.cfg.max_fps, Math.max(fps, this.wantFps || 0)); // a layer that moves asks for its own rate
+    const busy = sinceInput < 1500 || this.easing || this.tour || this.trip || this.leaving || this.glide || this.pending, fps = busy ? this.cfg.max_fps : flying || (this.scene === "earth" && this.cfg.show.sun && this.view.zoom < 3) || this.tour || (this.scene === "solar" && this.xrLevel()) ? 10 : this.scene === "solar" && this.cmeVis && this.cfg.show.space_weather ? 15 : Math.min(4, this.cfg.max_fps), fpsWant = Math.min(this.cfg.max_fps, Math.max(fps, this.wantFps || 0)); // a layer that moves asks for its own rate
     if (ts - (this.lastFrame || 0) < 1000 / fpsWant && !this.dirty) return;
     const dt = Math.min(0.1, (ts - (this.lastFrame || ts)) / 1000); this.lastFrame = ts; this.dirty = false;
     const idle = sinceInput / 1000;
@@ -982,16 +982,48 @@ class HomeSpaceView extends HTMLElement {
     // coronal mass ejections: a cone from the Sun in the measured direction, its front where a constant speed would have taken it
     const soon = (c) => c.arr && c.arr > now - 12 * 36e5;
     const list = (this.cmes || []).map((c) => ({ c, r: this.cmeFront(c, now) })).filter(({ c, r }) => r > 0.1 && r < 2.2 && now - c.t < 5 * 864e5 && (c.type !== "S" || soon(c))).sort((a, b) => soon(b.c) - soon(a.c) || b.c.v - a.c.v).slice(0, 6);
-    const sc = P([0, 0, 0]);
+    const sc = P([0, 0, 0]), T = performance.now() / 1000;
+    this.cmeVis = list.length > 0; // the flux ropes move: frame() keeps the solar view at 15 fps while one is shown
+    const hull = (pts) => { // convex hull (monotone chain): the cone's outline as seen from the camera
+      const q = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+      for (const p of q) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (let k = q.length - 1; k >= 0; k--) { const p = q[k]; while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      return lo.slice(0, -1).concat(up.slice(0, -1));
+    };
     list.forEach(({ c, r }, n) => {
       const lon = eLon + c.lon * RAD, lat = c.lat * RAD, D = [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
       const A = norm(cross(D, Math.abs(D[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), B = cross(D, A), ha = Math.min(60, c.ha) * RAD, rim = [];
       for (let k = 0; k <= 36; k++) { const f = (k / 36) * 2 * Math.PI, u = add(add(scale(D, Math.cos(ha)), A, Math.cos(f) * Math.sin(ha)), B, Math.sin(f) * Math.sin(ha)); rim.push(P(scale(u, r))); }
       const fq = P(scale(D, r)), L = Math.hypot(fq[0] - sc[0], fq[1] - sc[1]) || 1, al = clamp(1.5 - r / 2, 0.3, 1), hot = soon(c);
       const col = hot ? "255,120,90" : "255,175,100", gr = g.createRadialGradient(sc[0], sc[1], 0, sc[0], sc[1], L * 1.08);
-      gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.7, `rgba(${col},${0.03 * al})`); gr.addColorStop(1, `rgba(${col},${0.17 * al})`);
-      g.fillStyle = gr; poly([sc, ...rim], true); g.fill();
-      g.strokeStyle = `rgba(${col},${0.6 * al})`; g.lineWidth = 1.1 * dp; poly(rim); g.stroke();
+      // the cone: a faint shell, brighter towards the front, outlined from the Sun to the rim
+      gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.6, `rgba(${col},${0.025 * al})`); gr.addColorStop(1, `rgba(${col},${0.09 * al})`);
+      const H = hull([sc, ...rim]); g.fillStyle = gr; poly(H, true); g.fill();
+      g.strokeStyle = `rgba(${col},${0.28 * al})`; g.lineWidth = 0.8 * dp; poly(H, true); g.stroke();
+      const prev = g.globalCompositeOperation; g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      // inside: now and then a jet of fire bursts from the Sun towards a new place in the cone, snakes a little, fades and is gone for a while
+      const rad = Math.tan(ha), per = 7 - 2.5 * Math.min(1, c.v / 2000), u = T / per + n * 0.37, cyc = Math.floor(u), ph = u - cyc;
+      const h = (m) => { const x = Math.sin((cyc * 7.31 + m) * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); };
+      if (ph < 0.72) {
+        const grow = Math.min(1, ph / 0.38), head = 1 - (1 - grow) ** 2.2, tail = ph < 0.4 ? 0 : ((ph - 0.4) / 0.32) ** 1.6 * 0.85, life = ph < 0.4 ? 1 : 1 - (ph - 0.4) / 0.32;
+        const q = 0.8 * Math.sqrt(h(1)), ang = h(2) * 2 * Math.PI, fr = 1.2 + 1.3 * h(3), tw = (h(4) - 0.5) * 2, ph0 = h(5) * 6.28;
+        const at = (s1) => { const d0 = Math.max(0.012, s1) * r, ps = ang + s1 * tw * 2 * Math.PI, wob = d0 * rad * 0.11 * Math.sin(s1 * fr * 2 * Math.PI - T * 2.2 + ph0);
+          return P(add(add(add(scale(D, d0), A, Math.cos(ang) * d0 * rad * q), A, Math.cos(ps) * wob), B, Math.sin(ang) * d0 * rad * q + Math.sin(ps) * wob)); };
+        const N = 42, pts = []; for (let k = 0; k <= N; k++) pts.push(at(tail + (head * r > 0 ? (head - tail) * k / N : 0)));
+        for (const [wm, am] of [[9, 0.07], [4, 0.2], [1.6, 0.75]]) for (let k = 1; k <= N; k++) { // glow, flame, white-hot core
+          const s1 = tail + (head - tail) * k / N, hot2 = 1 - s1, fl = 0.85 + 0.15 * Math.sin(k * 0.9 - T * 9), rgb = [255, Math.round(140 + 105 * hot2 * hot2), Math.round(30 + 190 * hot2 ** 3)].join(",");
+          const edge = Math.min(1, k / 6) * Math.min(1, (N - k + 1) / 4);
+          g.strokeStyle = `rgba(${rgb},${(am * life * al * fl * edge).toFixed(3)})`; g.lineWidth = wm * (0.55 + 0.6 * s1) * dp;
+          g.beginPath(); g.moveTo(pts[k - 1][0], pts[k - 1][1]); g.lineTo(pts[k][0], pts[k][1]); g.stroke();
+        }
+        const hp = pts[N], hg = g.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], 12 * dp); // the bright head while it is still flying
+        hg.addColorStop(0, `rgba(255,235,200,${(0.55 * life * al).toFixed(3)})`); hg.addColorStop(1, "rgba(255,140,60,0)"); g.fillStyle = hg; g.beginPath(); g.arc(hp[0], hp[1], 12 * dp, 0, 7); g.fill();
+      }
+      // the front: a shock glowing where the ejection meets the solar wind
+      const pulse = 0.75 + 0.25 * Math.sin(T * 2.4 + n);
+      g.strokeStyle = `rgba(${col},${(0.35 * al * pulse).toFixed(3)})`; g.lineWidth = 3.2 * dp; poly(rim); g.stroke();
+      g.strokeStyle = `rgba(255,225,190,${(0.5 * al).toFixed(3)})`; g.lineWidth = 0.9 * dp; poly(rim); g.stroke();
+      g.globalCompositeOperation = prev;
       this.hits.push({ x: fq[0], y: fq[1], r: 10 * dp, kind: "cme", ref: c }); if (this.sel?.kind === "cme" && this.sel.ref.id === c.id) this.sel.pos = fq;
       if (hot || n < 3) this.label(g, `${this.fl(2)} ${this.num(c.v)} km/s${hot ? ` → ${this.fmt("day", c.arr)}` : ""}`, fq[0] + 6 * dp, fq[1] - 6 * dp, { col: hot ? "#ffb39e" : "rgba(255,210,160,.85)", size: 9.5, weight: 500, avoid: true, align: "left" });
     });
