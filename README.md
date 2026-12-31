@@ -155,6 +155,8 @@ It is one JavaScript file with no dependencies, and it needs WebGL2.
 
 All pictures are screenshots of the card, centred on Helsinki.
 
+Like them? [Eight 4K desktop wallpapers rendered with the card](https://ko-fi.com/s/dd2ac436a7) are on Ko-fi, pay what you want (from €3).
+
 | | |
 |---|---|
 | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/japan.jpg" alt="Japan zoomed in, with today’s satellite clouds and city names"> | <img src="https://raw.githubusercontent.com/rvpietikainen/home-space-view/refs/heads/main/docs/images/weather.jpg" alt="Temperature and wind over Europe, with the colour key"> |
