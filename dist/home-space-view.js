@@ -38,7 +38,7 @@ let NE_BORDERS = "", NE_COAST = "", NE_LAKES = "", NE_COUNTRIES = [], NE_PLACES 
 const CHUNK_SET = { geo: (m) => { NE_BORDERS = m.NE_BORDERS; NE_COAST = m.NE_COAST; NE_LAKES = m.NE_LAKES; NE_COUNTRIES = m.NE_COUNTRIES; NE_PLACES = m.NE_PLACES; }, stars: (m) => { BSC = m.BSC; BSC_NAMES = m.BSC_NAMES; BSC_DIST = m.BSC_DIST; }, deep: (m) => { PROBES = m.PROBES; COSMOS_STARS = m.COSMOS_STARS; COSMOS_LOCAL = m.COSMOS_LOCAL; COSMOS_CLUSTERS = m.COSMOS_CLUSTERS; SMALL_BODIES = m.SMALL_BODIES; }, sky: (m) => { SKYGLOW = m.SKYGLOW; CONSTELLATIONS = m.CONSTELLATIONS; }, pluto: (m) => { PLUTO_MAP = m.PLUTO_MAP; PLUTO_EDGE = m.PLUTO_EDGE; }, tz: (m) => { TZ_ZONES = m.TZ_ZONES; } };
 const chunkP = {}, chunkOk = {};
 function loadChunk(c) {
-  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=d3ec3f8538`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
+  return chunkP[c] || (chunkP[c] = import(new URL(`./hsv-${c}.js?v=6c07f95005`, import.meta.url).href).then((m) => { CHUNK_SET[c](m); chunkOk[c] = true; return true; }, (e) => { delete chunkP[c]; throw e; }));
 }
 /* ------------------------------------------------------------------ i18n
  * Translations written for this card. Native speakers: corrections welcome.
@@ -3336,6 +3336,19 @@ class HomeSpaceView extends HTMLElement {
     g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
     if (this.scene === "sky") this.drawSkyScene(g, K); else if (this.scene === "moon") this.drawMoonScene(g, K); else if (this.scene === "mars") this.drawMarsScene(g, K); else if (this.scene === "solar") this.drawSolar(g, K); else if (this.scene === "body") this.drawBodyScene(g, K); else this.drawEarthScene(g, K);
     if (this.sel?.pos) { const q = this.sel.pos; g.lineWidth = 2 * dpr; g.strokeStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.arc(q[0], q[1], 13 * dpr, 0, 7); g.stroke(); }
+    if (this.cfg.show.info) this.drawScale(g, K);
+  }
+  /* scale bar with the info panel: true at the middle of the globe facing the camera (the limb is foreshortened). Not in the
+     solar system, whose distances are on a log scale, nor in the sky. */
+  drawScale(g, K) {
+    const Rkm = this.scene === "earth" ? R_EARTH : this.scene === "moon" ? 1737.4 : this.scene === "mars" ? 3389.5 : this.scene === "body" ? this.body?.r : 0;
+    if (!Rkm || !K.C || this.leaving) return;
+    const dp = K.dpr, h = len3(K.C) - 1; if (h <= 0) return;
+    const kmpx = (Rkm * h) / K.f, want = 110 * dp * kmpx, e = Math.pow(10, Math.floor(Math.log10(want))), nice = [5, 2, 1].map((m) => m * e).find((v) => v <= want) || e, w = nice / kmpx;
+    const txt = nice >= 1 ? `${this.num(nice)} km` : `${this.num(Math.round(nice * 1000))} m`, x = 14 * dp, y = K.H - 26 * dp;
+    g.save(); g.lineCap = "round"; g.strokeStyle = "rgba(0,0,0,.45)"; g.lineWidth = 4 * dp; const bar = () => { g.beginPath(); g.moveTo(x, y - 4 * dp); g.lineTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w, y - 4 * dp); g.stroke(); };
+    bar(); g.strokeStyle = "rgba(235,242,255,.85)"; g.lineWidth = 1.4 * dp; bar(); g.restore();
+    this.label(g, txt, x + w / 2, y - 8 * dp, { col: "rgba(235,242,255,.9)", size: 10.5, weight: 500 });
   }
   /* text label with a dark outline; with `avoid`, skipped when it would overlap an earlier one */
   label(g, txt, x, y, { col = "#e8f0ff", size = 12, weight = 600, avoid = false, align = "center", alpha = 1 } = {}) {
@@ -3619,7 +3632,7 @@ class HomeSpaceView extends HTMLElement {
   drawSunlight(g, K, S, z, rAU = 1) { // rAU: distance from the Sun; the light falls as 1/r², shown as fewer and fainter streaks
     const fx = this.fx(); if (fx <= 0) return; // the streaks are an illustration: the realistic and minimal styles leave them out
     const flux = 1 / (rAU * rAU), nR = clamp(Math.round(40 * Math.sqrt(flux) * Math.max(1, fx)), 3, 100), amp = clamp(Math.pow(flux, 0.3), 0.25, 1.8) * Math.min(1.3, fx);
-    const lv = this.xrLevel(), dp = K.dpr, a = clamp((3 - z) / 1.2, 0, 1) * clamp((1 - Math.abs(dot(S, K.F))) / 0.35, 0, 1) * (1 + 0.5 * lv) * amp, t = performance.now() / 1000; // foreshortened rays (Sun near the line of sight) fade out
+    const lv = this.xrLevel(), dp = K.dpr, Rsp = K.f / Math.sqrt(Math.max(1.0001, dot(K.C, K.C)) - 1), a = clamp((3 - z) / 1.2, 0, 1) * clamp((1 - Math.abs(dot(S, K.F))) / 0.35, 0, 1) * clamp((Rsp - 60 * dp) / (120 * dp), 0, 1) * (1 + 0.5 * lv) * amp, t = performance.now() / 1000; // a body small on screen gets no streaks (they would pile into a blaze around it); // foreshortened rays (Sun near the line of sight) fade out
     if (!this.rays) { let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; this.rays = Array.from({ length: 100 }, () => { const rr = 1.3 * Math.sqrt(r()), f = r() * 6.2832; return { u: rr * Math.cos(f), v: rr * Math.sin(f), ph: r() }; }); }
     const E1 = norm(Math.abs(S[2]) < 0.9 ? cross(S, [0, 0, 1]) : cross(S, [1, 0, 0])), E2 = cross(S, E1);
     if (a > 0) {
