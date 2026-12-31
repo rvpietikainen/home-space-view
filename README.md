@@ -135,7 +135,8 @@ the computed stars. Add it with `sky_cameras` and press 📷 in the sky view; [L
 - **Mars:** the side that faces Earth right now, with its real phase, IAU feature names, every landing site from Mars 3 to Perseverance and Zhurong, the season (Lₛ) and the local solar time at Perseverance and Curiosity (Mars24 algorithm), distance, light time, when Mars is in your night sky and the next opposition
 - **Solar system:** planets in their true directions on a log distance scale, so Mercury and Voyager 1 fit on one screen. 14 spacecraft from NASA/JPL Horizons (Voyager 1 and 2, Pioneer 10 and 11, New Horizons, Parker Solar Probe, Solar Orbiter, BepiColombo, Juno, Europa Clipper, Juice, Lucy, Psyche, Hera) with their recent paths. Tap a planet or a probe for distances and light time, tap the Sun for the latest NASA SDO image and today's solar flares. Also the asteroid belt with its Kirkwood gaps, Jupiter's Trojans, the Kuiper belt, 21 comets, dwarf planets and asteroids on their JPL orbits, and the heliosphere
 - **Zoom out to the edge of the observable universe:** keep zooming out of the solar system, or press ▶ for the journey (one power of ten every 2.5 seconds): heliosphere, Oort cloud, the 29 nearest stars in their real places, the Milky Way seen from above with a "you are here" marker, the Local Group, 7,000 real galaxies from the 2MASS Redshift Survey and the big clusters, and finally the edge of the observable universe 46.5 billion light years away. The info panel shows the view's width and how long light takes to cross it
-- **Space weather:** X-ray flares from the GOES satellites (light fronts spreading at the speed of light in the solar system view; the Sun glows brighter and the sunlight on Earth strengthens during an M- or X-class flare, with the radio blackout level), coronal mass ejections from NASA DONKI drawn as cones in their measured direction, and the WSA-Enlil forecast of when one reaches Earth
+- **Space weather:** X-ray flares from the GOES satellites (light fronts spreading at the speed of light in the solar system view; the Sun glows brighter and the sunlight on Earth strengthens during an M- or X-class flare, with the radio blackout level), coronal mass ejections from NASA DONKI drawn as see-through cones in their measured direction, each with a jet of fire that bursts, snakes and fades, and the WSA-Enlil forecast of when one reaches Earth: the front is timed to that arrival, a direct hit is red, a glancing blow orange, and a countdown and a glow round the Earth mark the arrival. CMEs on their way also show in the Earth view as thin glinting streaks from the Sun's side. The *CME info* layer hides the cones, the flare fronts and their labels, leaving only the jets
+- **New day** (optional layer, ☰ in the Earth view): the zones already in the newest date are tinted, and a line sweeps across the zone midnight reaches next, from its east edge to its west edge, with the minutes left, a count of the last 60 seconds and a flash when it gets there. On 31 December it counts down to the new year zone by zone, and at home to your own midnight
 - **Sunlight:** soft light streaming from the Sun's direction onto the day side; the Sun itself in the sky, or a glow on the screen edge on its side
 - **Sky events** (📅): eclipses as seen from your home (how much of the Sun is covered and when, with a small picture of the greatest phase, the zenith up), a switch to list only what is visible at home, meteor shower peaks with moonlight, equinoxes and solstices, moon phases, oppositions, launches and the next ISS pass
 - **Layers menu** (☰) in the card to turn layers on and off without editing the dashboard, with its own layers in each view (Earth, Moon, Mars, solar system); the choice is remembered per browser
@@ -145,6 +146,7 @@ the computed stars. Add it with `sky_cameras` and press 📷 in the sky view; [L
 - Sunrise, sunset and day length, including midnight sun and polar night
 - **The sky from your home** (✧): stars, planets, the Moon, satellites and the ISS where you would see them from the ground, with constellations and a red night mode. Add a **live all-sky camera** (📷) and its real image lies under the computed sky
 - **Real stars** in every view: all 9,096 naked-eye stars of the Yale Bright Star Catalogue and the glow of the Milky Way from 2.5 million Tycho-2 stars, in their true places, turned to match Earth's rotation, the ecliptic, or the Moon's and Mars's own rotation
+- A **scale bar** with the info panel in the Earth, Moon, Mars and body views (true at the middle of the globe)
 - Drag to rotate, pinch or scroll to zoom, double-tap to return home, tap things for details
 - **14 languages:** English, Finnish, Swedish, Norwegian, Danish, German, French, Spanish, Italian, Dutch, Portuguese, Polish, Chinese and Japanese. Country and city names follow the language
 
@@ -198,9 +200,9 @@ That is enough: the view centres on the location set in Home Assistant. Everythi
 | `control_id` | none | Name of this card, so a command with `"card"` reaches only it |
 | `satellite_source` | CelesTrak | URL template for orbital elements in CelesTrak CSV format, `{group}` = group name. Use your own cache or proxy if many devices in your network show the card |
 | `launch_source` | `https://ll.thespacedevs.com/2.3.0` | Launch Library 2 base URL, e.g. your own caching proxy |
-| `nasa_api_key` | `DEMO_KEY` | Key for NASA's API (coronal mass ejections). DEMO_KEY allows 30 requests an hour per IP address; the card asks at most once every 3 hours per browser, and not at all when the Home Space View integration is installed: it then takes the integration's list (`sensor.home_space_view_cme_arrival`, attribute `cmes`). A free key: [api.nasa.gov](https://api.nasa.gov/) |
+| `nasa_api_key` | `DEMO_KEY` | Key for NASA's API (coronal mass ejections). DEMO_KEY allows only 10 requests an hour per IP address (since late 2026), shared by everything on your network, so a free key of your own from [api.nasa.gov](https://api.nasa.gov) is recommended; the card asks at most once every 3 hours per browser, and not at all when the Home Space View integration is installed: it then takes the integration's list (`sensor.home_space_view_cme_arrival`, attribute `cmes`). A free key: [api.nasa.gov](https://api.nasa.gov/) |
 | `sky_cameras` | none | Live all-sky camera images for the sky view (see [Live all-sky cameras](#live-all-sky-cameras)) |
-| `show` | all on except `grid` and `today` | Layers: `night_lights`, `today`, `aurora`, `iss`, `satellites`, `launches`, `moon`, `mars`, `solar`, `sun`, `earthquakes`, `people`, `home`, `stars`, `info`, `borders`, `labels`, `grid`, `temperature`, `wind` (both off by default); sky view: `milky_way`, `constellations`, `const_names`, `ground`, `atmosphere`, `night_mode`; solar system: `orbits`, `probes`, `belts`, `small_bodies`, `space_weather`, `heliosphere`; Moon and Mars: `sites`. `moon`, `mars` and `solar` also turn those views on or off. The in-card ☰ menu overrides these per browser |
+| `show` | all on except `grid` and `today` | Layers: `night_lights`, `today`, `aurora`, `iss`, `satellites`, `launches`, `moon`, `mars`, `solar`, `sun`, `earthquakes`, `people`, `home`, `stars`, `info`, `borders`, `labels`, `grid`, `temperature`, `wind` (both off by default), `date_line` (the new day, off by default); sky view: `milky_way`, `constellations`, `const_names`, `ground`, `atmosphere`, `night_mode`; solar system: `orbits`, `probes`, `belts`, `small_bodies`, `space_weather`, `cme_cones` (CME info: the cones, flare fronts and labels), `heliosphere`; Moon and Mars: `sites`. `moon`, `mars` and `solar` also turn those views on or off. The in-card ☰ menu overrides these per browser |
 
 ```yaml
 type: custom:home-space-view
@@ -422,6 +424,7 @@ Your browser fetches all data directly from these free services. Only the reques
 | Orbital elements | [CelesTrak](https://celestrak.org/) | Free. Following the [usage policy](https://celestrak.org/usage-policy.php), each browser downloads a group at most every 12 h and backs off after errors |
 | Launches | [Launch Library 2](https://thespacedevs.com/llapi) by The Space Devs | Free API, 15 requests per hour. Responses are cached and shared between cards and tabs |
 | Coastlines, lakes, borders, countries, places (embedded) | [Natural Earth](https://www.naturalearthdata.com/) | Public domain. Made with Natural Earth |
+| Time zones for the new day layer (embedded, simplified) | [Natural Earth](https://www.naturalearthdata.com/) 1:10m time zones | Public domain. Made with Natural Earth |
 | City names in 14 languages (embedded) | [Wikidata](https://www.wikidata.org/) | CC0 1.0 |
 | Country names, date and time formats | Unicode CLDR, via the browser's `Intl` API | Unicode License |
 | Stars (embedded): positions, brightness, colour | [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html), 5th rev. ed. (Hoffleit & Warren 1991, NASA ADC V/50); names from the IAU Working Group on Star Names | Public domain |
@@ -450,6 +453,23 @@ Your browser fetches all data directly from these free services. Only the reques
 - Meteor showers: International Meteor Organization, working list of visual meteor showers (peak solar longitudes, ZHR, radiants)
 
 No Wikipedia text, Wikimedia Commons images or other copyrighted material is used. Facts such as coordinates, dates and orbital parameters are not subject to copyright.
+
+## Roadmap
+
+Ideas for coming versions, roughly in order. Nothing here is promised, and suggestions are welcome in the issues.
+
+- **Your own camera, calibrated by the stars.** The sky view already lays an all-sky camera image under the computed sky, fitted by
+  hand. Next: point a Home Assistant camera (fisheye or an ordinary lens) at the sky, give a rough place and direction, and the card
+  fits it to the stars it sees, locally in the browser. A pan-tilt camera could then be steered from the map and follow a planet or the Moon.
+- **Closer to Earth:** a cloud-free satellite mosaic for sharp detail of your own town and landscape.
+- **More about each body:** temperatures and their range, gravity, atmosphere, the length of the year and other facts in the panel.
+- **Moons of the other planets:** Jupiter's Galilean moons and the rest, in their real places.
+- **Images of satellites** where they exist.
+- **Time travel in the solar system:** play the past at any speed with the paths drawn behind, run freely into the future with
+  everything computed, or fast-forward to a chosen date; planned paths (for example a probe's) dashed.
+- **A flight plan:** pick the places to visit and the card flies smoothly past the bodies, pausing at each.
+- **More cities on Earth:** smaller towns appear as you zoom in.
+- **Scale in the solar system:** rings at 1, 5 and 30 au, where a scale bar cannot work on a log scale.
 
 ## Building
 
