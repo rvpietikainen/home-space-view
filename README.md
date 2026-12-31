@@ -488,6 +488,8 @@ installed it refreshes that data from the source, so the card stays current betw
   tropics of Cancer and Capricorn.
 - **A flat map:** the globe unrolled onto a Mercator (or other) map.
 - **Aircraft:** live planes from an open ADS-B source, if one with suitable terms can be found.
+- **Your own looks:** the styles editable, presets included, and saved as your own; the panels and menus following Home Assistant's
+  light or dark theme; the colours of lines, labels and layers adjustable, with colour presets to start from.
 - **A menu on a place:** press and hold a spot on the globe to open it in a map service, or drop a named pin there to keep as a
   landmark.
 
