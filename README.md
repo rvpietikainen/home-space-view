@@ -470,6 +470,16 @@ Ideas for coming versions, roughly in order. Nothing here is promised, and sugge
 - **A flight plan:** pick the places to visit and the card flies smoothly past the bodies, pausing at each.
 - **More cities on Earth:** smaller towns appear as you zoom in.
 - **Scale in the solar system:** rings at 1, 5 and 30 au, where a scale bar cannot work on a log scale.
+- **Size comparison as a layer:** next to a star such as Altair, our Sun drawn to the same scale; likewise the Earth beside a planet
+  or a moon, so sizes can be read at a glance.
+- **A tidier layers menu:** the Earth's list has grown long, so layers in groups (lights and weather, objects in orbit, lines and
+  labels…) with a switch for the whole group.
+- **Lines on the globe:** the twilight band (civil, nautical and astronomical) on the surface as the Earth turns, the equator and the
+  tropics of Cancer and Capricorn.
+- **A flat map:** the globe unrolled onto a Mercator (or other) map.
+- **Aircraft:** live planes from an open ADS-B source, if one with suitable terms can be found.
+- **A menu on a place:** press and hold a spot on the globe to open it in a map service, or drop a named pin there to keep as a
+  landmark.
 
 ## Building
 
