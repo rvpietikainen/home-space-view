@@ -499,6 +499,10 @@ installed it refreshes that data from the source, so the card stays current betw
   facts; then the choice to fly there, turn to face it or highlight it.
 - **Routes through highlighted objects:** several objects highlighted together make a path in the order picked, drawn as a figure
   like a constellation in whatever view is open, with the total distance along it. The path can be plotted (the flight plan above).
+- **Numbers on the grids:** degree values along the latitude and longitude lines, and along the sky's grids.
+- **Your own points of interest:** mark a place or an object by coordinates, or by a direction and distance from where you are,
+  name it and keep it on the card.
+- **A cosmic web that forms:** the large-scale view of the universe drawn as matter that gravity gathers into filaments and clusters.
 - **A menu on a place:** press and hold a spot on the globe to open it in a map service, or drop a named pin there to keep as a
   landmark.
 
