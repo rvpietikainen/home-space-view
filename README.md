@@ -494,6 +494,11 @@ installed it refreshes that data from the source, so the card stays current betw
 - **Aircraft:** live planes from an open ADS-B source, if one with suitable terms can be found.
 - **Your own looks:** the styles editable, presets included, and saved as your own; the panels and menus following Home Assistant's
   light or dark theme; the colours of lines, labels and layers adjustable, with colour presets to start from.
+- **Search that knows where you are:** away from the Earth, places on the ground drop out of the results. A result opens first as
+  information: what it is (star, asteroid, moon, spacecraft…), how far and in which direction from where you look, with its other
+  facts; then the choice to fly there, turn to face it or highlight it.
+- **Routes through highlighted objects:** several objects highlighted together make a path in the order picked, drawn as a figure
+  like a constellation in whatever view is open, with the total distance along it. The path can be plotted (the flight plan above).
 - **A menu on a place:** press and hold a spot on the globe to open it in a map service, or drop a named pin there to keep as a
   landmark.
 
